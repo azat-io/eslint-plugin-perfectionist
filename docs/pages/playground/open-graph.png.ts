@@ -1,7 +1,5 @@
-import type { ImageResponse } from '@vercel/og'
-
 import { openGraph } from '../../utils/open-graph'
 
-export async function GET(): Promise<ImageResponse> {
-  return await openGraph('Playground')
+export function GET(): Response {
+  return openGraph('Playground')
 }

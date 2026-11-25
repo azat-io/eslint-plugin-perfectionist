@@ -36,6 +36,7 @@ export default defineConfig({
     'specv',
     'styl',
     'subresponse',
+    'takumi',
     'tinyexec',
     'tses',
     'uncategorized',

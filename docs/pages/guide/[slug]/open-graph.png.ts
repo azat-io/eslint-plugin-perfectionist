@@ -1,5 +1,4 @@
 import type { CollectionEntry } from 'astro:content'
-import type { ImageResponse } from '@vercel/og'
 
 import { getCollection } from 'astro:content'
 
@@ -29,6 +28,6 @@ export async function getStaticPaths(): Promise<
   }))
 }
 
-export async function GET({ props }: Props): Promise<ImageResponse> {
-  return await openGraph(props.id)
+export function GET({ props }: Props): Response {
+  return openGraph(props.id)
 }

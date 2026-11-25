@@ -13,6 +13,7 @@ interface Props {
   type?: 'article' | 'website'
   description: string
   keywords?: string[]
+  social?: boolean
   title?: string
 }
 
@@ -29,7 +30,13 @@ let markdownPathname =
   )
 let markdownURL = new URL(markdownPathname, Astro.site)
 
-let { type = 'website', description, keywords, title } = Astro.props
+let {
+  type = 'website',
+  social = true,
+  description,
+  keywords,
+  title,
+} = Astro.props
 let websiteName = 'ESLint Plugin Perfectionist'
 
 let pageTitle = title ? `${title} | ${websiteName}` : websiteName
@@ -138,94 +145,98 @@ let isProduction = import.meta.env.PROD
     name="author"
   />
 
-  <meta
-    property="og:locale"
-    content="en"
-  />
-  <meta
-    property="og:type"
-    content={type}
-  />
-  <meta
-    content={canonicalURL}
-    property="og:url"
-  />
-  <meta
-    property="og:title"
-    content={pageTitle}
-  />
-  <meta
-    property="og:description"
-    content={description}
-  />
-  <meta
-    property="og:image"
-    content={image}
-  />
-  <meta
-    property="og:image:type"
-    content="image/png"
-  />
-  <meta
-    property="og:image:width"
-    content="1200"
-  />
-  <meta
-    property="og:image:height"
-    content="630"
-  />
-  <meta
-    content={`Cover for ${title ?? websiteName}`}
-    property="og:image:alt"
-  />
-
-  {type === 'article' && (
+  {social && (
     <>
       <meta
-        property="article:author"
-        content={author}
-      />
-      {keywords?.map(keyword => (
-        <meta
-          property="article:tag"
-          content={keyword}
-        />
-      ))}
-      <meta
-        property="article:section"
-        content="Technology"
+        property="og:locale"
+        content="en"
       />
       <meta
-        property="article:opinion"
-        content="true"
+        property="og:type"
+        content={type}
+      />
+      <meta
+        content={canonicalURL}
+        property="og:url"
+      />
+      <meta
+        property="og:title"
+        content={pageTitle}
+      />
+      <meta
+        property="og:description"
+        content={description}
+      />
+      <meta
+        property="og:image"
+        content={image}
+      />
+      <meta
+        property="og:image:type"
+        content="image/png"
+      />
+      <meta
+        property="og:image:width"
+        content="1200"
+      />
+      <meta
+        property="og:image:height"
+        content="630"
+      />
+      <meta
+        content={`Cover for ${title ?? websiteName}`}
+        property="og:image:alt"
+      />
+
+      {type === 'article' && (
+        <>
+          <meta
+            property="article:author"
+            content={author}
+          />
+          {keywords?.map(keyword => (
+            <meta
+              property="article:tag"
+              content={keyword}
+            />
+          ))}
+          <meta
+            property="article:section"
+            content="Technology"
+          />
+          <meta
+            property="article:opinion"
+            content="true"
+          />
+        </>
+      )}
+
+      <meta
+        content="summary_large_image"
+        name="twitter:card"
+      />
+      <meta
+        content={canonicalURL}
+        name="twitter:url"
+      />
+      <meta
+        name="twitter:creator"
+        content="@azat_io_en"
+      />
+      <meta
+        name="twitter:title"
+        content={pageTitle}
+      />
+      <meta
+        name="twitter:description"
+        content={description}
+      />
+      <meta
+        name="twitter:image"
+        content={image}
       />
     </>
   )}
-
-  <meta
-    content="summary_large_image"
-    name="twitter:card"
-  />
-  <meta
-    content={canonicalURL}
-    name="twitter:url"
-  />
-  <meta
-    name="twitter:creator"
-    content="@azat_io_en"
-  />
-  <meta
-    name="twitter:title"
-    content={pageTitle}
-  />
-  <meta
-    name="twitter:description"
-    content={description}
-  />
-  <meta
-    name="twitter:image"
-    content={image}
-  />
 
   <script is:inline>
     let getTheme = () => {
