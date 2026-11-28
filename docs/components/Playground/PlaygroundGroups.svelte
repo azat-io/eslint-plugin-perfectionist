@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { ProblemGroups } from './lint-config'
+  import type { ProblemGroups } from './lint-code'
 
   interface Props {
     /**

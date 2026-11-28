@@ -1816,11 +1816,11 @@ describe('sort-objects', () => {
       await valid({
         code: dedent`
           let obj = {
-            e = 'e',
-            f = 'f',
+            e: 'e',
+            f: 'f',
             // I am a partition comment because I don't have f o o
-            a = 'a',
-            b = 'b',
+            a: 'a',
+            b: 'b',
           }
         `,
         options: [
@@ -2177,9 +2177,9 @@ describe('sort-objects', () => {
       await valid({
         code: dedent`
           let obj = {
-            _a = 'a',
-            b = 'b',
-            _c = 'c',
+            _a: 'a',
+            b: 'b',
+            _c: 'c',
           }
         `,
         options: [
@@ -2201,8 +2201,8 @@ describe('sort-objects', () => {
         ],
         code: dedent`
           let obj = {
-            ab = 'ab',
-            a_c = 'ac',
+            ab: 'ab',
+            a_c: 'ac',
           }
         `,
       })
@@ -2212,12 +2212,12 @@ describe('sort-objects', () => {
       await valid({
         code: dedent`
           let obj = {
-            你好 = '你好',
-            世界 = '世界',
-            a = 'a',
-            A = 'A',
-            b = 'b',
-            B = 'B',
+            你好: '你好',
+            世界: '世界',
+            a: 'a',
+            A: 'A',
+            b: 'b',
+            B: 'B',
           }
         `,
         options: [{ ...options, locales: 'zh-CN' }],
@@ -6681,11 +6681,11 @@ describe('sort-objects', () => {
       await valid({
         code: dedent`
           let obj = {
-            e = 'e',
-            f = 'f',
+            e: 'e',
+            f: 'f',
             // I am a partition comment because I don't have f o o
-            a = 'a',
-            b = 'b',
+            a: 'a',
+            b: 'b',
           }
         `,
         options: [
@@ -6954,9 +6954,9 @@ describe('sort-objects', () => {
       await valid({
         code: dedent`
           let obj = {
-            _a = 'a',
-            b = 'b',
-            _c = 'c',
+            _a: 'a',
+            b: 'b',
+            _c: 'c',
           }
         `,
         options: [
@@ -6978,8 +6978,8 @@ describe('sort-objects', () => {
         ],
         code: dedent`
           let obj = {
-            ab = 'ab',
-            a_c = 'ac',
+            ab: 'ab',
+            a_c: 'ac',
           }
         `,
       })
@@ -6989,12 +6989,12 @@ describe('sort-objects', () => {
       await valid({
         code: dedent`
           let obj = {
-            你好 = '你好',
-            世界 = '世界',
-            a = 'a',
-            A = 'A',
-            b = 'b',
-            B = 'B',
+            你好: '你好',
+            世界: '世界',
+            a: 'a',
+            A: 'A',
+            b: 'b',
+            B: 'B',
           }
         `,
         options: [{ ...options, locales: 'zh-CN' }],
@@ -9530,11 +9530,11 @@ describe('sort-objects', () => {
       await valid({
         code: dedent`
           let obj = {
-            e = 'e',
-            f = 'f',
+            e: 'e',
+            f: 'f',
             // I am a partition comment because I don't have f o o
-            a = 'a',
-            b = 'b',
+            a: 'a',
+            b: 'b',
           }
         `,
         options: [
@@ -9803,9 +9803,9 @@ describe('sort-objects', () => {
       await valid({
         code: dedent`
           let obj = {
-            _a = 'a',
-            bb = 'b',
-            _c = 'c',
+            _a: 'a',
+            bb: 'b',
+            _c: 'c',
           }
         `,
         options: [
@@ -9827,8 +9827,8 @@ describe('sort-objects', () => {
         ],
         code: dedent`
           let obj = {
-            abc = 'ab',
-            a_c = 'ac',
+            abc: 'ab',
+            a_c: 'ac',
           }
         `,
       })
@@ -9838,12 +9838,12 @@ describe('sort-objects', () => {
       await valid({
         code: dedent`
           let obj = {
-            你好 = '你好',
-            世界 = '世界',
-            a = 'a',
-            A = 'A',
-            b = 'b',
-            B = 'B',
+            你好: '你好',
+            世界: '世界',
+            a: 'a',
+            A: 'A',
+            b: 'b',
+            B: 'B',
           }
         `,
         options: [{ ...options, locales: 'zh-CN' }],
@@ -12060,10 +12060,10 @@ describe('sort-objects', () => {
       await valid({
         code: dedent`
           let obj = {
-            b = 'b',
-            c = 'c',
+            b: 'b',
+            c: 'c',
             // eslint-disable-next-line
-            a = 'a',
+            a: 'a',
           }
         `,
       })
@@ -12071,18 +12071,18 @@ describe('sort-objects', () => {
       await invalid({
         output: dedent`
           let obj = {
-            b = 'b',
-            c = 'c',
+            b: 'b',
+            c: 'c',
             // eslint-disable-next-line
-            a = 'a'
+            a: 'a'
           }
         `,
         code: dedent`
           let obj = {
-            c = 'c',
-            b = 'b',
+            c: 'c',
+            b: 'b',
             // eslint-disable-next-line
-            a = 'a'
+            a: 'a'
           }
         `,
         errors: [
@@ -12133,18 +12133,18 @@ describe('sort-objects', () => {
       await invalid({
         output: dedent`
           let obj = {
-            b = a,
-            c = 'c',
+            b: a,
+            c: 'c',
             // eslint-disable-next-line
-            a = 'a'
+            a: 'a'
           }
         `,
         code: dedent`
           let obj = {
-            c = 'c',
-            b = a,
+            c: 'c',
+            b: a,
             // eslint-disable-next-line
-            a = 'a'
+            a: 'a'
           }
         `,
         errors: [
@@ -12159,16 +12159,16 @@ describe('sort-objects', () => {
       await invalid({
         output: dedent`
           let obj = {
-            b = 'b',
-            c = 'c',
-            a = 'a' // eslint-disable-line
+            b: 'b',
+            c: 'c',
+            a: 'a' // eslint-disable-line
           }
         `,
         code: dedent`
           let obj = {
-            c = 'c',
-            b = 'b',
-            a = 'a' // eslint-disable-line
+            c: 'c',
+            b: 'b',
+            a: 'a' // eslint-disable-line
           }
         `,
         errors: [
@@ -12183,18 +12183,18 @@ describe('sort-objects', () => {
       await invalid({
         output: dedent`
           let obj = {
-            b = 'b',
-            c = 'c',
+            b: 'b',
+            c: 'c',
             /* eslint-disable-next-line */
-            a = 'a'
+            a: 'a'
           }
         `,
         code: dedent`
           let obj = {
-            c = 'c',
-            b = 'b',
+            c: 'c',
+            b: 'b',
             /* eslint-disable-next-line */
-            a = 'a'
+            a: 'a'
           }
         `,
         errors: [
@@ -12209,16 +12209,16 @@ describe('sort-objects', () => {
       await invalid({
         output: dedent`
           let obj = {
-            b = 'b',
-            c = 'c',
-            a = 'a' /* eslint-disable-line */
+            b: 'b',
+            c: 'c',
+            a: 'a' /* eslint-disable-line */
           }
         `,
         code: dedent`
           let obj = {
-            c = 'c',
-            b = 'b',
-            a = 'a' /* eslint-disable-line */
+            c: 'c',
+            b: 'b',
+            a: 'a' /* eslint-disable-line */
           }
         `,
         errors: [
@@ -12233,26 +12233,26 @@ describe('sort-objects', () => {
       await invalid({
         output: dedent`
           let obj = {
-            a = 'a',
-            d = 'd',
+            a: 'a',
+            d: 'd',
             /* eslint-disable */
-            c = 'c',
-            b = 'b',
+            c: 'c',
+            b: 'b',
             // Shouldn't move
             /* eslint-enable */
-            e = 'e'
+            e: 'e'
           }
         `,
         code: dedent`
           let obj = {
-            d = 'd',
-            e = 'e',
+            d: 'd',
+            e: 'e',
             /* eslint-disable */
-            c = 'c',
-            b = 'b',
+            c: 'c',
+            b: 'b',
             // Shouldn't move
             /* eslint-enable */
-            a = 'a'
+            a: 'a'
           }
         `,
         errors: [
@@ -12269,18 +12269,18 @@ describe('sort-objects', () => {
       await invalid({
         output: dedent`
           let obj = {
-            b = 'b',
-            c = 'c',
+            b: 'b',
+            c: 'c',
             // eslint-disable-next-line rule-to-test/sort-objects
-            a = 'a'
+            a: 'a'
           }
         `,
         code: dedent`
           let obj = {
-            c = 'c',
-            b = 'b',
+            c: 'c',
+            b: 'b',
             // eslint-disable-next-line rule-to-test/sort-objects
-            a = 'a'
+            a: 'a'
           }
         `,
         errors: [
@@ -12295,16 +12295,16 @@ describe('sort-objects', () => {
       await invalid({
         output: dedent`
           let obj = {
-            b = 'b',
-            c = 'c',
-            a = 'a' // eslint-disable-line rule-to-test/sort-objects
+            b: 'b',
+            c: 'c',
+            a: 'a' // eslint-disable-line rule-to-test/sort-objects
           }
         `,
         code: dedent`
           let obj = {
-            c = 'c',
-            b = 'b',
-            a = 'a' // eslint-disable-line rule-to-test/sort-objects
+            c: 'c',
+            b: 'b',
+            a: 'a' // eslint-disable-line rule-to-test/sort-objects
           }
         `,
         errors: [
@@ -12319,18 +12319,18 @@ describe('sort-objects', () => {
       await invalid({
         output: dedent`
           let obj = {
-            b = 'b',
-            c = 'c',
+            b: 'b',
+            c: 'c',
             /* eslint-disable-next-line rule-to-test/sort-objects */
-            a = 'a'
+            a: 'a'
           }
         `,
         code: dedent`
           let obj = {
-            c = 'c',
-            b = 'b',
+            c: 'c',
+            b: 'b',
             /* eslint-disable-next-line rule-to-test/sort-objects */
-            a = 'a'
+            a: 'a'
           }
         `,
         errors: [
@@ -12345,16 +12345,16 @@ describe('sort-objects', () => {
       await invalid({
         output: dedent`
           let obj = {
-            b = 'b',
-            c = 'c',
-            a = 'a' /* eslint-disable-line rule-to-test/sort-objects */
+            b: 'b',
+            c: 'c',
+            a: 'a' /* eslint-disable-line rule-to-test/sort-objects */
           }
         `,
         code: dedent`
           let obj = {
-            c = 'c',
-            b = 'b',
-            a = 'a' /* eslint-disable-line rule-to-test/sort-objects */
+            c: 'c',
+            b: 'b',
+            a: 'a' /* eslint-disable-line rule-to-test/sort-objects */
           }
         `,
         errors: [
@@ -12369,26 +12369,26 @@ describe('sort-objects', () => {
       await invalid({
         output: dedent`
           let obj = {
-            a = 'a',
-            d = 'd',
+            a: 'a',
+            d: 'd',
             /* eslint-disable rule-to-test/sort-objects */
-            c = 'c',
-            b = 'b',
+            c: 'c',
+            b: 'b',
             // Shouldn't move
             /* eslint-enable */
-            e = 'e'
+            e: 'e'
           }
         `,
         code: dedent`
           let obj = {
-            d = 'd',
-            e = 'e',
+            d: 'd',
+            e: 'e',
             /* eslint-disable rule-to-test/sort-objects */
-            c = 'c',
-            b = 'b',
+            c: 'c',
+            b: 'b',
             // Shouldn't move
             /* eslint-enable */
-            a = 'a'
+            a: 'a'
           }
         `,
         errors: [
@@ -12405,18 +12405,18 @@ describe('sort-objects', () => {
       await invalid({
         output: dedent`
           let obj = {
-            b = 'b',
-            c = 'c',
+            b: 'b',
+            c: 'c',
             // eslint-disable-next-line rule-to-test/sort-objects -- Pinned.
-            a = 'a'
+            a: 'a'
           }
         `,
         code: dedent`
           let obj = {
-            c = 'c',
-            b = 'b',
+            c: 'c',
+            b: 'b',
             // eslint-disable-next-line rule-to-test/sort-objects -- Pinned.
-            a = 'a'
+            a: 'a'
           }
         `,
         errors: [
@@ -12431,16 +12431,16 @@ describe('sort-objects', () => {
       await invalid({
         output: dedent`
           let obj = {
-            b = 'b',
-            c = 'c',
-            a = 'a' // eslint-disable-line -- Pinned.
+            b: 'b',
+            c: 'c',
+            a: 'a' // eslint-disable-line -- Pinned.
           }
         `,
         code: dedent`
           let obj = {
-            c = 'c',
-            b = 'b',
-            a = 'a' // eslint-disable-line -- Pinned.
+            c: 'c',
+            b: 'b',
+            a: 'a' // eslint-disable-line -- Pinned.
           }
         `,
         errors: [
@@ -12455,26 +12455,26 @@ describe('sort-objects', () => {
       await invalid({
         output: dedent`
           let obj = {
-            a = 'a',
-            d = 'd',
+            a: 'a',
+            d: 'd',
             /* eslint-disable rule-to-test/sort-objects -- Pinned. */
-            c = 'c',
-            b = 'b',
+            c: 'c',
+            b: 'b',
             // Shouldn't move
             /* eslint-enable rule-to-test/sort-objects -- Done. */
-            e = 'e'
+            e: 'e'
           }
         `,
         code: dedent`
           let obj = {
-            d = 'd',
-            e = 'e',
+            d: 'd',
+            e: 'e',
             /* eslint-disable rule-to-test/sort-objects -- Pinned. */
-            c = 'c',
-            b = 'b',
+            c: 'c',
+            b: 'b',
             // Shouldn't move
             /* eslint-enable rule-to-test/sort-objects -- Done. */
-            a = 'a'
+            a: 'a'
           }
         `,
         errors: [

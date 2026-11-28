@@ -6,11 +6,11 @@ import {
   newlinesBetweenJsonSchema,
   newlinesInsideJsonSchema,
   buildGroupsJsonSchema,
-} from '../../../utils/json-schemas/common-groups-json-schemas'
+} from '../../../utils/json-schemas/build-common-groups-json-schemas'
 
 let ajv = new Ajv()
 
-describe('common-groups-json-schemas', () => {
+describe('buildCommonGroupsJsonSchemas', () => {
   describe('newlinesBetween', () => {
     let newlinesBetweenJsonSchemaValidator = ajv.compile(
       newlinesBetweenJsonSchema,

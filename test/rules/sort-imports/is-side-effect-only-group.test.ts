@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { isSideEffectOnlyGroup } from '../../../rules/sort-imports/is-side-effect-only-group'
 
-describe('is-side-effect-only-group', () => {
+describe('isSideEffectOnlyGroup', () => {
   it('should return false if option is undefined', () => {
     expect(isSideEffectOnlyGroup(undefined)).toBe(false)
   })

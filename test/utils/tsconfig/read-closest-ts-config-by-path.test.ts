@@ -181,7 +181,9 @@ describe('readClosestTsConfigByPath', () => {
         mockReadConfigFileReturnValue()
         mockParseJsonConfigFileContentReturnValue()
 
-        // This should call to fs.existsSync three times: c, b, a.
+        /**
+         * This should call to fs.existsSync three times: c, b, a.
+         */
         readClosestTsConfigByPath({
           tsconfigFilename: 'tsconfig.json',
           filePath: './a/b/c/d.ts',

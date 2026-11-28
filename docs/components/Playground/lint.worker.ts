@@ -4,9 +4,9 @@ import type { Linter as ESLintLinter } from 'eslint'
 
 import { Linter } from 'eslint/universal'
 
-import type { WorkerMessage, LintRequest } from './lint-config'
+import type { WorkerMessage, LintRequest } from './lint-code'
 
-import { lintCode } from './lint-config'
+import { lintCode } from './lint-code'
 
 /**
  * The parts of the worker global scope the linter uses.

@@ -5,5 +5,7 @@
  * @param _member - The member to check, which should be of type `never`.
  */
 export function assertIsNever(_member: never): void {
-  // Compilation check only.
+  /**
+   * Compilation check only.
+   */
 }

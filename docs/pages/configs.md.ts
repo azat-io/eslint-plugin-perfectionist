@@ -2,8 +2,9 @@ import type { APIRoute } from 'astro'
 
 import { getCollection } from 'astro:content'
 
-import { CONFIG_ORDER, orderIndex } from '../data/collections'
 import { escapeTableCell } from '../utils/escape-table-cell'
+import { CONFIG_ORDER } from '../data/collections'
+import { orderIndex } from '../utils/order-index'
 
 export const GET: APIRoute = async () => {
   let configs = await getCollection('configs')

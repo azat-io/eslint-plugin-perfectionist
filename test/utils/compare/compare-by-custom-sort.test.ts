@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { compareByCustomSort } from '../../../utils/compare/compare-by-custom-sort'
 import { Alphabet } from '../../../utils/alphabet'
 
-describe('compare-by-custom-sort', () => {
+describe('compareByCustomSort', () => {
   let options = {
     alphabet: Alphabet.generateRecommendedAlphabet()
       .sortByLocaleCompare('en-US')

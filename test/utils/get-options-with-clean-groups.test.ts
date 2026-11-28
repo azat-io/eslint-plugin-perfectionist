@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { getOptionsWithCleanGroups } from '../../utils/get-options-with-clean-groups'
 
-describe('get-options-with-cleaned-groups', () => {
+describe('getOptionsWithCleanGroups', () => {
   it('get options with cleaned groups', () => {
     expect(
       getOptionsWithCleanGroups({

@@ -7,8 +7,8 @@ import {
   partitionByCommentJsonSchema,
   partitionByNewlineJsonSchema,
 } from '../../utils/json-schemas/common-partition-json-schemas'
-import { buildCommonGroupsJsonSchemas } from '../../utils/json-schemas/common-groups-json-schemas'
-import { buildCommonJsonSchemas } from '../../utils/json-schemas/common-json-schemas'
+import { buildCommonGroupsJsonSchemas } from '../../utils/json-schemas/build-common-groups-json-schemas'
+import { buildCommonJsonSchemas } from '../../utils/json-schemas/build-common-json-schemas'
 import { tsconfigJsonSchema } from '../../utils/json-schemas/tsconfig-json-schema'
 import { matchesJsonSchema } from '../../utils/matches-json-schema'
 
@@ -272,7 +272,7 @@ let settingsValues: [string, unknown][] = [
 
 let ajv = new Ajv()
 
-describe('matches-json-schema', () => {
+describe('matchesJsonSchema', () => {
   it.each(cases)(
     'returns $expected for $description',
     ({ expected, schema, value }) => {

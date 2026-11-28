@@ -4,12 +4,12 @@ import {
   matchesAstSelectorJsonSchema,
   buildUseConfigIfJsonSchema,
   buildCommonJsonSchemas,
-} from '../../utils/json-schemas/common-json-schemas'
+} from '../../utils/json-schemas/build-common-json-schemas'
 import {
   partitionByCommentJsonSchema,
   partitionByNewlineJsonSchema,
 } from '../../utils/json-schemas/common-partition-json-schemas'
-import { buildCommonGroupsJsonSchemas } from '../../utils/json-schemas/common-groups-json-schemas'
+import { buildCommonGroupsJsonSchemas } from '../../utils/json-schemas/build-common-groups-json-schemas'
 import { additionalCustomGroupMatchOptionsJsonSchema } from '../sort-union-types/types'
 
 export function buildJsonSchema({

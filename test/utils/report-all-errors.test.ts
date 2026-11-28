@@ -18,7 +18,7 @@ vi.mock('../../utils/make-fixes', async importOriginal => {
   }
 })
 
-describe('report-all-errors', () => {
+describe('reportAllErrors', () => {
   it('builds the whole-list fix once per unsorted list, not once per report', () => {
     let keys = Array.from(
       { length: 200 },

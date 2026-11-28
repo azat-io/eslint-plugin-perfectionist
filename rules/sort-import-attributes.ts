@@ -10,7 +10,7 @@ import {
   matchesAstSelectorJsonSchema,
   buildUseConfigIfJsonSchema,
   buildCommonJsonSchemas,
-} from '../utils/json-schemas/common-json-schemas'
+} from '../utils/json-schemas/build-common-json-schemas'
 import {
   partitionByCommentJsonSchema,
   partitionByNewlineJsonSchema,
@@ -22,7 +22,7 @@ import {
   ORDER_ERROR,
 } from '../utils/report-errors'
 import { sortImportOrExportAttributes } from './sort-import-attributes/sort-import-or-export-attributes'
-import { buildCommonGroupsJsonSchemas } from '../utils/json-schemas/common-groups-json-schemas'
+import { buildCommonGroupsJsonSchemas } from '../utils/json-schemas/build-common-groups-json-schemas'
 import { buildAstListeners } from '../utils/build-ast-listeners'
 import { createEslintRule } from '../utils/create-eslint-rule'
 

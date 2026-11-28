@@ -3,6 +3,13 @@ import { AST_NODE_TYPES } from '@typescript-eslint/types'
 import type { MessageId, Options } from './sort-variable-declarations/types'
 
 import {
+  useExperimentalDependencyDetectionJsonSchema,
+  matchesAstSelectorJsonSchema,
+  buildUseConfigIfJsonSchema,
+  buildCommonJsonSchemas,
+  buildRegexJsonSchema,
+} from '../utils/json-schemas/build-common-json-schemas'
+import {
   additionalCustomGroupMatchOptionsJsonSchema,
   DEPENDENCY_ORDER_ERROR_ID,
   MISSED_SPACING_ERROR_ID,
@@ -10,13 +17,6 @@ import {
   GROUP_ORDER_ERROR_ID,
   ORDER_ERROR_ID,
 } from './sort-variable-declarations/types'
-import {
-  useExperimentalDependencyDetectionJsonSchema,
-  matchesAstSelectorJsonSchema,
-  buildUseConfigIfJsonSchema,
-  buildCommonJsonSchemas,
-  buildRegexJsonSchema,
-} from '../utils/json-schemas/common-json-schemas'
 import {
   DEPENDENCY_ORDER_ERROR,
   MISSED_SPACING_ERROR,
@@ -32,7 +32,7 @@ import {
   sortVariableDeclaration,
   defaultOptions,
 } from './sort-variable-declarations/sort-variable-declaration'
-import { buildCommonGroupsJsonSchemas } from '../utils/json-schemas/common-groups-json-schemas'
+import { buildCommonGroupsJsonSchemas } from '../utils/json-schemas/build-common-groups-json-schemas'
 import { buildAstListeners } from '../utils/build-ast-listeners'
 import { createEslintRule } from '../utils/create-eslint-rule'
 

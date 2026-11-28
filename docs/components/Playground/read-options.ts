@@ -388,6 +388,21 @@ function* walk(node: TSESTree.Node): Generator<TSESTree.Node> {
   }
 }
 
+function findProperty(
+  node: TSESTree.Node,
+  name: string,
+): TSESTree.ObjectExpressionProperty | null {
+  if (node.type !== AST_NODE_TYPES.ObjectExpression) {
+    return null
+  }
+  return (
+    node.properties.find(
+      (property): property is TSESTree.ObjectExpressionProperty =>
+        getKey(property) === name,
+    ) ?? null
+  )
+}
+
 /**
  * Builds an error at a position in the wrapped text, moved to the Options
  * field.
@@ -410,20 +425,6 @@ function toFieldError(
     },
     message,
   }
-}
-
-function findProperty(
-  node: TSESTree.Node,
-  name: string,
-): TSESTree.Property | null {
-  if (node.type !== AST_NODE_TYPES.ObjectExpression) {
-    return null
-  }
-  return (
-    node.properties.find(
-      (property): property is TSESTree.Property => getKey(property) === name,
-    ) ?? null
-  )
 }
 
 function readSettings(property: TSESTree.Property): Record<string, unknown> {

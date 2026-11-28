@@ -4,11 +4,11 @@ import Ajv from 'ajv-draft-04'
 import {
   buildCommonJsonSchemas,
   buildRegexJsonSchema,
-} from '../../../utils/json-schemas/common-json-schemas'
+} from '../../../utils/json-schemas/build-common-json-schemas'
 
 let ajv = new Ajv()
 
-describe('common-json-schemas', () => {
+describe('buildCommonJsonSchemas', () => {
   let commonJsonSchemaValidator = compileObjectSchema(buildCommonJsonSchemas())
 
   it('should allow additional sort properties', () => {

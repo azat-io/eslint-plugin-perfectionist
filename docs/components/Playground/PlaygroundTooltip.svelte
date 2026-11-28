@@ -1,8 +1,10 @@
 <script lang="ts">
-  import type { LintProblem } from './lint-config'
+  import type { LintProblem } from './lint-code'
 
-  import { hasGroupHint, getRuleName, toSegments } from './problem-text'
   import PlaygroundGroups from './PlaygroundGroups.svelte'
+  import { hasGroupHint } from './has-group-hint'
+  import { getRuleName } from './get-rule-name'
+  import { toSegments } from './to-segments'
 
   interface Props {
     /**

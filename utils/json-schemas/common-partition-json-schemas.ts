@@ -1,6 +1,6 @@
 import type { JSONSchema4 } from '@typescript-eslint/utils/json-schema'
 
-import { buildRegexJsonSchema } from './common-json-schemas'
+import { buildRegexJsonSchema } from './build-common-json-schemas'
 
 let allowedPartitionByCommentJsonSchemas: JSONSchema4[] = [
   {

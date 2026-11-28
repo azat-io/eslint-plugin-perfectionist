@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { validateSideEffectsConfig } from '../../../rules/sort-imports/validate-side-effects-config'
 
-describe('validate-side-effects-config', () => {
+describe('validateSideEffectsConfig', () => {
   it.each([
     { groups: [['side-effect', 'sibling']] },
     { groups: [{ group: ['side-effect', 'sibling'] }] },

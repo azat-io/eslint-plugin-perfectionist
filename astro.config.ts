@@ -15,7 +15,7 @@ import {
   playgroundShims,
 } from './docs/plugins/playground-shims'
 import { remarkHeadings } from './docs/plugins/remark-headings'
-import { colorTheme } from './docs/utils/shiki-theme'
+import { colorTheme } from './docs/utils/color-theme'
 
 let site = 'https://perfectionist.dev'
 let guidePageRegex = new RegExp(`^${site}/guide$`, 'u')

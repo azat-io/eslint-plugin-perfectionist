@@ -1,12 +1,12 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
 
-  import type { SortingOrder, SortingType } from './lint-config'
+  import type { SortingOrder, SortingType } from './lint-code'
 
   import CopyDefaultIcon from '../../icons/copy-default.svg?component'
   import ChevronDownIcon from '../../icons/chevron-down.svg?component'
   import CopyCopiedIcon from '../../icons/copy-copied.svg?component'
-  import { getSettingsSnippet, getPreset } from './config-snippet'
+  import { getSettingsSnippet, getPreset } from './get-config-file'
   import LinkChainIcon from '../../icons/link-chain.svg?component'
 
   interface Props {

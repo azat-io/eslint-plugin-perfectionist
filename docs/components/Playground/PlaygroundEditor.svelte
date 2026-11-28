@@ -5,9 +5,9 @@
   import { flushSync, onMount, untrack } from 'svelte'
   import { on } from 'svelte/events'
 
-  import type { LintProblem } from './lint-config'
-  import type { Animator } from './motion'
-  import type { Mark } from './frame'
+  import type { LintProblem } from './lint-code'
+  import type { Animator } from './animator'
+  import type { Mark } from './to-frame'
 
   import {
     CODE_SIZE_LIMIT,
@@ -17,11 +17,11 @@
     shiftMarks,
     toFrame,
     toMarks,
-  } from './frame'
+  } from './to-frame'
   import PlaygroundTooltip from './PlaygroundTooltip.svelte'
+  import { createAnimator } from './animator'
   import { shiki } from '../../stores/shiki'
-  import { createAnimator } from './motion'
-  import { syncKeys } from './key-sync'
+  import { syncKeys } from './sync-keys'
 
   interface Props {
     /**

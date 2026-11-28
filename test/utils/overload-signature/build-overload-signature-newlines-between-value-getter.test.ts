@@ -6,7 +6,7 @@ import type { SortingNodeWithOverloadSignatureImplementation } from '../../../ut
 
 import { buildOverloadSignatureNewlinesBetweenValueGetter } from '../../../utils/overload-signature/build-overload-signature-newlines-between-value-getter'
 
-describe('build-overload-signature-newlines-between-value-getter', () => {
+describe('buildOverloadSignatureNewlinesBetweenValueGetter', () => {
   it('should return newlinesBetweenOverloadSignatures when left and right share the same overloadSignatureImplementation', () => {
     let newlinesBetweenOverloadSignatures = 42
     let commonImplementation = buildImplementation()

@@ -12,7 +12,7 @@ import { getNewlinesBetweenOption } from '../../utils/get-newlines-between-optio
 
 const MULTIPLE_LINES_OPTIONS = [1, 2] as const
 
-describe('get-newlines-between-option', () => {
+describe('getNewlinesBetweenOption', () => {
   describe('global "newlinesBetween"/"newlinesInside" option', () => {
     it.each([...MULTIPLE_LINES_OPTIONS, 'ignore', 0] as const)(
       'should return the global option (`%s`) if "customGroups" is not defined',

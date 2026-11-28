@@ -8,7 +8,7 @@ import {
   buildUseConfigIfJsonSchema,
   buildCommonJsonSchemas,
   buildRegexJsonSchema,
-} from '../utils/json-schemas/common-json-schemas'
+} from '../utils/json-schemas/build-common-json-schemas'
 import {
   additionalCustomGroupMatchOptionsJsonSchema,
   DEPENDENCY_ORDER_ERROR_ID,
@@ -31,7 +31,7 @@ import {
 import {
   buildCommonGroupsJsonSchemas,
   newlinesBetweenJsonSchema,
-} from '../utils/json-schemas/common-groups-json-schemas'
+} from '../utils/json-schemas/build-common-groups-json-schemas'
 import { defaultOptions, sortClass } from './sort-classes/sort-class'
 import { buildAstListeners } from '../utils/build-ast-listeners'
 import { createEslintRule } from '../utils/create-eslint-rule'

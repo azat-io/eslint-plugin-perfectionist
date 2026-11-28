@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { computeOrderedValue } from '../../../utils/compare/compute-ordered-value'
 
-describe('compute-ordered-value', () => {
+describe('computeOrderedValue', () => {
   it("returns the value if order is 'asc'", () => {
     let result = computeOrderedValue(42, 'asc')
 

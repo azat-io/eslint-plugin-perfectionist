@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { validateGroupsConfig } from '../../utils/validate-groups-config'
 
-describe('validate-groups-config', () => {
+describe('validateGroupsConfig', () => {
   let selectors = [
     'selector1',
     'selector2',

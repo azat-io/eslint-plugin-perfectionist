@@ -15,7 +15,7 @@ import {
   matchesAstSelectorJsonSchema,
   buildUseConfigIfJsonSchema,
   buildCommonJsonSchemas,
-} from '../utils/json-schemas/common-json-schemas'
+} from '../utils/json-schemas/build-common-json-schemas'
 import {
   DEPENDENCY_ORDER_ERROR,
   MISSED_SPACING_ERROR,
@@ -27,7 +27,7 @@ import {
   partitionByCommentJsonSchema,
   partitionByNewlineJsonSchema,
 } from '../utils/json-schemas/common-partition-json-schemas'
-import { buildCommonGroupsJsonSchemas } from '../utils/json-schemas/common-groups-json-schemas'
+import { buildCommonGroupsJsonSchemas } from '../utils/json-schemas/build-common-groups-json-schemas'
 import { defaultOptions, sortEnum } from './sort-enums/sort-enum'
 import { buildAstListeners } from '../utils/build-ast-listeners'
 import { createEslintRule } from '../utils/create-eslint-rule'

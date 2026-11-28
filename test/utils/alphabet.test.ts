@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { Alphabet } from '../../utils/alphabet'
 
-describe('alphabet', () => {
+describe('Alphabet', () => {
   describe('generators', () => {
     describe('generateFrom', () => {
       it('allows to generate an alphabet from string', () => {

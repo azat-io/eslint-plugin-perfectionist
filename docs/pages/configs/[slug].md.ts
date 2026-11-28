@@ -1,3 +1,3 @@
-import { createMarkdownEndpoint } from '../../utils/markdown-response'
+import { createMarkdownEndpoint } from '../../utils/create-markdown-endpoint'
 
 export const { getStaticPaths, GET } = createMarkdownEndpoint('configs')

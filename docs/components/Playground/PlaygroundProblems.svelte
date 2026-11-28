@@ -2,11 +2,13 @@
   import { untrack, tick } from 'svelte'
   import { on } from 'svelte/events'
 
-  import type { LintProblem } from './lint-config'
+  import type { LintProblem } from './lint-code'
 
-  import { hasGroupHint, getRuleName, toSegments } from './problem-text'
   import SparkleIcon from '../../icons/sparkle.svg?component'
   import PlaygroundGroups from './PlaygroundGroups.svelte'
+  import { hasGroupHint } from './has-group-hint'
+  import { getRuleName } from './get-rule-name'
+  import { toSegments } from './to-segments'
 
   interface Props {
     /**

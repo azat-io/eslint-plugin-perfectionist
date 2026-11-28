@@ -4,7 +4,7 @@ import { createJavaScriptRegexEngine } from 'shiki/engine/javascript'
 import { computed, onMount, atom, task } from 'nanostores'
 import { createHighlighterCore } from 'shiki/core'
 
-import { colorTheme } from '../utils/shiki-theme'
+import { colorTheme } from '../utils/color-theme'
 
 let shikiHighlighter = atom<HighlighterCore | null>(null)
 

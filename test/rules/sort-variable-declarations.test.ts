@@ -495,7 +495,7 @@ describe('sort-variable-declarations', () => {
             ],
             code: dedent`
               let b = {x: 1},
-              a = {b = 'b',};
+              a = ({b = 'b',} = {});
             `,
           })
 
@@ -2888,7 +2888,7 @@ describe('sort-variable-declarations', () => {
       await valid({
         code: dedent`
           let b = {x: 1},
-          a = {b = 'b',};
+          a = ({b = 'b',} = {});
         `,
         options: [options],
       })
@@ -4615,7 +4615,7 @@ describe('sort-variable-declarations', () => {
       await valid({
         code: dedent`
           let b = {x: 1},
-          a = {b = 'b',};
+          a = ({b = 'b',} = {});
         `,
         options: [options],
       })

@@ -17,16 +17,16 @@ import {
   partitionByNewlineJsonSchema,
 } from '../utils/json-schemas/common-partition-json-schemas'
 import {
+  matchesAstSelectorJsonSchema,
+  buildUseConfigIfJsonSchema,
+} from '../utils/json-schemas/build-common-json-schemas'
+import {
   MISSED_SPACING_ERROR,
   EXTRA_SPACING_ERROR,
   GROUP_ORDER_ERROR,
   ORDER_ERROR,
 } from '../utils/report-errors'
-import {
-  matchesAstSelectorJsonSchema,
-  buildUseConfigIfJsonSchema,
-} from '../utils/json-schemas/common-json-schemas'
-import { buildCommonGroupsJsonSchemas } from '../utils/json-schemas/common-groups-json-schemas'
+import { buildCommonGroupsJsonSchemas } from '../utils/json-schemas/build-common-groups-json-schemas'
 import { computeParentNodesWithTypes } from '../utils/compute-parent-nodes-with-types'
 import { scopedRegexJsonSchema } from '../utils/json-schemas/scoped-regex-json-schema'
 import { sortObjectTypeElements } from './sort-object-types/sort-object-type-elements'

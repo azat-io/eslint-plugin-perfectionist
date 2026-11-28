@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import { mergeFixes } from '../../utils/merge-fixes'
 
-describe('merge-fixes', () => {
+describe('mergeFixes', () => {
   it('returns an empty list unchanged', () => {
     let fixes: TSESLint.RuleFix[] = []
 
@@ -51,6 +51,8 @@ describe('merge-fixes', () => {
   })
 
   function getSourceCodeMock(): TSESLint.SourceCode {
-    return { text: '0123456789' } as TSESLint.SourceCode
+    let sourceCode: Partial<TSESLint.SourceCode> = { text: '0123456789' }
+
+    return sourceCode as TSESLint.SourceCode
   }
 })

@@ -1,4 +1,4 @@
-import type { SortingOrder, SortingType } from './lint-config'
+import type { SortingOrder, SortingType } from './lint-code'
 
 /**
  * What a playground link restores.

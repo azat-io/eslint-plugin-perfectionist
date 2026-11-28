@@ -4,7 +4,7 @@ import type { SortingNode } from '../../types/sorting-node'
 
 import { getGroupIndex } from '../../utils/get-group-index'
 
-describe('get-group-index', () => {
+describe('getGroupIndex', () => {
   it('should return the first index matching a string group', () => {
     expect(
       getGroupIndex(

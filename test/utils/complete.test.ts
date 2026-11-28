@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Settings } from '../../utils/get-settings'
 
-import { buildCommonJsonSchemas } from '../../utils/json-schemas/common-json-schemas'
+import { buildCommonJsonSchemas } from '../../utils/json-schemas/build-common-json-schemas'
 import { complete } from '../../utils/complete'
 
 describe('complete', () => {

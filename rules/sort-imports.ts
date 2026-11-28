@@ -27,19 +27,19 @@ import {
   ORDER_ERROR,
 } from '../utils/report-errors'
 import {
+  useExperimentalDependencyDetectionJsonSchema,
+  buildRegexJsonSchema,
+} from '../utils/json-schemas/build-common-json-schemas'
+import {
   partitionByCommentJsonSchema,
   partitionByNewlineJsonSchema,
 } from '../utils/json-schemas/common-partition-json-schemas'
-import {
-  useExperimentalDependencyDetectionJsonSchema,
-  buildRegexJsonSchema,
-} from '../utils/json-schemas/common-json-schemas'
 import { populateSortingNodeGroupsWithDependencies } from '../utils/populate-sorting-node-groups-with-dependencies'
 import { isNonExternalReferenceTsImportEquals } from './sort-imports/is-non-external-reference-ts-import-equals'
+import { buildCommonGroupsJsonSchemas } from '../utils/json-schemas/build-common-groups-json-schemas'
 import { validateNewlinesAndPartitionConfig } from '../utils/validate-newlines-and-partition-config'
 import { buildOptionsByGroupIndexComputer } from '../utils/build-options-by-group-index-computer'
 import { computeDependenciesBySortingNode } from '../utils/compute-dependencies-by-sorting-node'
-import { buildCommonGroupsJsonSchemas } from '../utils/json-schemas/common-groups-json-schemas'
 import { readClosestTsConfigByPath } from '../utils/tsconfig/read-closest-ts-config-by-path'
 import { comparatorByOptionsComputer } from './sort-imports/comparator-by-options-computer'
 import { validateSideEffectsConfig } from './sort-imports/validate-side-effects-config'

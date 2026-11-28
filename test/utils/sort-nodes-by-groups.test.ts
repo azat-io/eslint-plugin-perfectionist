@@ -8,7 +8,7 @@ import type { SortingNode } from '../../types/sorting-node'
 import { defaultComparatorByOptionsComputer } from '../../utils/compare/default-comparator-by-options-computer'
 import { sortNodesByGroups } from '../../utils/sort-nodes-by-groups'
 
-describe('sort-nodes-by-groups', () => {
+describe('sortNodesByGroups', () => {
   let options: CommonGroupsOptions<TypeOption, unknown, unknown> &
     CommonOptions<TypeOption> = {
     fallbackSort: { type: 'unsorted' },

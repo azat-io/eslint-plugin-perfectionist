@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { doesCustomGroupMatch } from '../../utils/does-custom-group-match'
 
-describe('does-custom-group-match', () => {
+describe('doesCustomGroupMatch', () => {
   describe('selectors', () => {
     it('returns true if custom group matches at least one selector', () => {
       expect(

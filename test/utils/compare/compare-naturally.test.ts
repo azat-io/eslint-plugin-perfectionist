@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { compareNaturally } from '../../../utils/compare/compare-naturally'
 
-describe('natural', () => {
+describe('compareNaturally', () => {
   let options = {
     specialCharacters: 'keep' as const,
     locales: 'en-US' as const,

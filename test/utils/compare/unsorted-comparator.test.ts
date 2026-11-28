@@ -4,7 +4,7 @@ import type { SortingNode } from '../../../types/sorting-node'
 
 import { unsortedComparator } from '../../../utils/compare/unsorted-comparator'
 
-describe('unsorted-comparator', () => {
+describe('unsortedComparator', () => {
   it.each([
     { aName: 'a', bName: 'b' },
     { aName: 'b', bName: 'a' },

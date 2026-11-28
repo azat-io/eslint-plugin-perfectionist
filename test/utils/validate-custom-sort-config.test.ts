@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { validateCustomSortConfig } from '../../utils/validate-custom-sort-config'
 
-describe('validate-custom-sort-config', () => {
+describe('validateCustomSortConfig', () => {
   it.each(['alphabetical', 'line-length', 'natural'] as const)(
     'accepts empty alphabet when type is `%s`',
     type => {

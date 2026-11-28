@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { validateNewlinesAndPartitionConfig } from '../../utils/validate-newlines-and-partition-config'
 
-describe('validate-newlines-and-partition-config', () => {
+describe('validateNewlinesAndPartitionConfig', () => {
   describe('newlinesBetween', () => {
     it.each([1, 0] as const)(
       "throws an error when 'partitionByNewline' is enabled and 'newlinesBetween' is '%s'",

@@ -3,7 +3,7 @@ import type { JSONSchema4 } from '@typescript-eslint/utils/json-schema'
 import { compile as compileSchemaForTs } from 'json-schema-to-typescript-lite'
 import Ajv from 'ajv-draft-04'
 
-import { buildCommonJsonSchemas } from '../../utils/json-schemas/common-json-schemas'
+import { buildCommonJsonSchemas } from '../../utils/json-schemas/build-common-json-schemas'
 
 export async function validateRuleJsonSchema(
   schemaOrSchemas: readonly JSONSchema4[] | JSONSchema4,

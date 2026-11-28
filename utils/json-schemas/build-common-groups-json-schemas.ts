@@ -5,7 +5,7 @@ import {
   buildRegexJsonSchema,
   buildTypeJsonSchema,
   orderJsonSchema,
-} from './common-json-schemas'
+} from './build-common-json-schemas'
 
 /**
  * JSON schema for the newlines between option. Validates configuration for

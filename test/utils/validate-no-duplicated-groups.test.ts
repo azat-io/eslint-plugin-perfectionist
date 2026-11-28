@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { validateNoDuplicatedGroups } from '../../utils/validate-no-duplicated-groups'
 
-describe('validate-no-duplicated-groups', () => {
+describe('validateNoDuplicatedGroups', () => {
   it('throws an error if a duplicate group is provided', () => {
     expect(() =>
       validateNoDuplicatedGroups({

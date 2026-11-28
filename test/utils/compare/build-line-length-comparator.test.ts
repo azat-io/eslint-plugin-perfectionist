@@ -4,7 +4,7 @@ import type { SortingNode } from '../../../types/sorting-node'
 
 import { buildLineLengthComparator } from '../../../utils/compare/build-line-length-comparator'
 
-describe('build-line-length-comparator', () => {
+describe('buildLineLengthComparator', () => {
   describe('asc order', () => {
     it('returns 1 if first node is longer', () => {
       let comparator = buildLineLengthComparator({

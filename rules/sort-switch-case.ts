@@ -9,7 +9,7 @@ import type { Options } from './sort-switch-case/types'
 import { buildCaseBlockComparatorByOptionsComputer } from './sort-switch-case/build-case-block-comparator-by-options-computer'
 import { defaultComparatorByOptionsComputer } from '../utils/compare/default-comparator-by-options-computer'
 import { makeSingleNodeCommentAfterFixes } from '../utils/make-single-node-comment-after-fixes'
-import { buildCommonJsonSchemas } from '../utils/json-schemas/common-json-schemas'
+import { buildCommonJsonSchemas } from '../utils/json-schemas/build-common-json-schemas'
 import { isConditionExpression } from './sort-switch-case/is-condition-expression'
 import { validateCustomSortConfig } from '../utils/validate-custom-sort-config'
 import { reportErrors, ORDER_ERROR, RIGHT, LEFT } from '../utils/report-errors'
@@ -100,7 +100,9 @@ export default createEslintRule<Options, MessageId>({
         [[]],
       )
 
-      // For each case group, ensure the nodes are in the correct order.
+      /**
+       * For each case group, ensure the nodes are in the correct order.
+       */
       let hasUnsortedNodes = false
       for (let caseNodesSortingNodeGroup of caseNameSortingNodeGroups) {
         let sortedCaseNameSortingNodes = sortNodes({

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Settings } from '../../utils/get-settings'
 
-import { buildCommonJsonSchemas } from '../../utils/json-schemas/common-json-schemas'
+import { buildCommonJsonSchemas } from '../../utils/json-schemas/build-common-json-schemas'
 import { validateSettingsValues, getSettings } from '../../utils/get-settings'
 
 let validSettings: { [key in keyof Required<Settings>]: Settings[key] } = {
@@ -23,7 +23,7 @@ let validSettings: { [key in keyof Required<Settings>]: Settings[key] } = {
   order: 'asc',
 }
 
-describe('get-settings', () => {
+describe('getSettings', () => {
   it('throws an error when an invalid setting is provided', () => {
     expect(() => {
       getSettings({

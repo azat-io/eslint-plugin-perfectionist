@@ -5,7 +5,7 @@ import { parsePredefinedGroup } from '../../utils/parse-predefined-group'
 let allSelectors = ['get-method', 'method', 'side-effect-style'] as const
 let allModifiers = ['static', 'side-effect', 'async'] as const
 
-describe('parse-predefined-group', () => {
+describe('parsePredefinedGroup', () => {
   it('parses a selector without modifiers', () => {
     expect(parse('method')).toStrictEqual({
       selector: 'method',

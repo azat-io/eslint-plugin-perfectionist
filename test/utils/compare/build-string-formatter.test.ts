@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { buildStringFormatter } from '../../../utils/compare/build-string-formatter'
 
-describe('build-string-formatter', () => {
+describe('buildStringFormatter', () => {
   it("should ignore case when 'ignoreCase' is true", () => {
     let formatString = buildStringFormatter({
       specialCharacters: 'keep',

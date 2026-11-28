@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { partitionPatternsByScope } from '../../../utils/scoped-regex/partition-patterns-by-scope'
 
-describe('partition-patterns-by-scope', () => {
+describe('partitionPatternsByScope', () => {
   it('puts a string pattern into shallowScopePatterns', () => {
     expect(partitionPatternsByScope('foo')).toEqual({
       shallowScopePatterns: ['foo'],

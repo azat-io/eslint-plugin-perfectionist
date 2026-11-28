@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { passesAllNamesMatchPatternFilter } from '../../../utils/context-matching/passes-all-names-match-pattern-filter'
 
-describe('passes-all-names-match-pattern-filter', () => {
+describe('passesAllNamesMatchPatternFilter', () => {
   it.each([undefined, ''])(
     'returns true if `allNamesMatchPattern` %s',
     allNamesMatchPattern => {

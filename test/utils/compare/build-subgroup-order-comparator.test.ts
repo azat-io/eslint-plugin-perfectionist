@@ -4,7 +4,7 @@ import type { SortingNode } from '../../../types/sorting-node'
 
 import { buildSubgroupOrderComparator } from '../../../utils/compare/build-subgroup-order-comparator'
 
-describe('build-subgroup-order-comparator', () => {
+describe('buildSubgroupOrderComparator', () => {
   it('sorts nodes within the same subgroup in asc order', () => {
     let comparator = buildSubgroupOrderComparator({
       groups: [['group-b', 'group-a']],

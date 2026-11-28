@@ -12,11 +12,11 @@ import type { NodeOfType } from '../../types/node-of-type'
 import {
   buildCustomGroupModifiersJsonSchema,
   buildCustomGroupSelectorJsonSchema,
-} from '../../utils/json-schemas/common-groups-json-schemas'
+} from '../../utils/json-schemas/build-common-groups-json-schemas'
 import {
   buildCommonJsonSchemas,
   buildRegexJsonSchema,
-} from '../../utils/json-schemas/common-json-schemas'
+} from '../../utils/json-schemas/build-common-json-schemas'
 
 /**
  * Configuration options for the sort-object-types rule.

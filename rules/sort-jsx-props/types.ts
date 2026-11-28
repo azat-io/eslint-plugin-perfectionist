@@ -6,8 +6,8 @@ import type { AllCommonOptions } from '../../types/all-common-options'
 import {
   buildCustomGroupModifiersJsonSchema,
   buildCustomGroupSelectorJsonSchema,
-} from '../../utils/json-schemas/common-groups-json-schemas'
-import { buildRegexJsonSchema } from '../../utils/json-schemas/common-json-schemas'
+} from '../../utils/json-schemas/build-common-groups-json-schemas'
+import { buildRegexJsonSchema } from '../../utils/json-schemas/build-common-json-schemas'
 
 export type MessageId =
   | typeof MISSED_SPACING_ERROR_ID

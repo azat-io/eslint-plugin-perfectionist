@@ -23,10 +23,10 @@ import {
   allSelectors,
 } from './sort-exports/types'
 import { defaultComparatorByOptionsComputer } from '../utils/compare/default-comparator-by-options-computer'
+import { buildCommonGroupsJsonSchemas } from '../utils/json-schemas/build-common-groups-json-schemas'
 import { validateNewlinesAndPartitionConfig } from '../utils/validate-newlines-and-partition-config'
 import { buildOptionsByGroupIndexComputer } from '../utils/build-options-by-group-index-computer'
-import { buildCommonGroupsJsonSchemas } from '../utils/json-schemas/common-groups-json-schemas'
-import { buildCommonJsonSchemas } from '../utils/json-schemas/common-json-schemas'
+import { buildCommonJsonSchemas } from '../utils/json-schemas/build-common-json-schemas'
 import { validateCustomSortConfig } from '../utils/validate-custom-sort-config'
 import { getEslintDisabledLines } from '../utils/get-eslint-disabled-lines'
 import { isNodeEslintDisabled } from '../utils/is-node-eslint-disabled'

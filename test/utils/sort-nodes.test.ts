@@ -5,7 +5,7 @@ import type { SortingNode } from '../../types/sorting-node'
 import { defaultComparatorByOptionsComputer } from '../../utils/compare/default-comparator-by-options-computer'
 import { sortNodes } from '../../utils/sort-nodes'
 
-describe('sort-nodes', () => {
+describe('sortNodes', () => {
   let options = {
     fallbackSort: { type: 'unsorted' },
     specialCharacters: 'keep',

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { passesAstSelectorFilter } from '../../../utils/context-matching/passes-ast-selector-filter'
 
-describe('passes-ast-selector-filter', () => {
+describe('passesAstSelectorFilter', () => {
   it.each([undefined, ''])(
     'returns true if `matchesAstSelector` is %s',
     matchesAstSelector => {

@@ -5,7 +5,7 @@ import type { RegexOption, TypeOption } from '../../types/common-options'
 import type { AllCommonOptions } from '../../types/all-common-options'
 import type { SortingNode } from '../../types/sorting-node'
 
-import { buildCustomGroupSelectorJsonSchema } from '../../utils/json-schemas/common-groups-json-schemas'
+import { buildCustomGroupSelectorJsonSchema } from '../../utils/json-schemas/build-common-groups-json-schemas'
 
 /**
  * Configuration options for the sort-union-types rule.

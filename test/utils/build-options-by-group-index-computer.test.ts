@@ -4,7 +4,7 @@ import type { CommonOptions } from '../../types/common-options'
 
 import { buildOptionsByGroupIndexComputer } from '../../utils/build-options-by-group-index-computer'
 
-describe('build-options-by-group-index-computer', () => {
+describe('buildOptionsByGroupIndexComputer', () => {
   let commonOptions: CommonOptions = {
     fallbackSort: {
       type: 'unsorted',

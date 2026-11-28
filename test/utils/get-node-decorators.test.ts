@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import { getNodeDecorators } from '../../utils/get-node-decorators'
 
-describe('get-node-decorators', () => {
+describe('getNodeDecorators', () => {
   type NodeWithDecoratorsParameter = Parameters<typeof getNodeDecorators>[0]
 
   it('returns existing decorators from the node when present', () => {

@@ -35,10 +35,10 @@ import {
 import {
   buildCommonGroupsJsonSchemas,
   newlinesBetweenJsonSchema,
-} from '../utils/json-schemas/common-groups-json-schemas'
+} from '../utils/json-schemas/build-common-groups-json-schemas'
 import { populateSortingNodeGroupsWithDependencies } from '../utils/populate-sorting-node-groups-with-dependencies'
 import { computeDependenciesBySortingNode } from './sort-modules/dependencies/compute-dependencies-by-sorting-node'
-import { useExperimentalDependencyDetectionJsonSchema } from '../utils/json-schemas/common-json-schemas'
+import { useExperimentalDependencyDetectionJsonSchema } from '../utils/json-schemas/build-common-json-schemas'
 import { computeAdditionalModuleStatements } from './sort-modules/compute-additional-module-statements'
 import { buildComparatorByOptionsComputer } from './sort-modules/build-comparator-by-options-computer'
 import { validateNewlinesAndPartitionConfig } from '../utils/validate-newlines-and-partition-config'

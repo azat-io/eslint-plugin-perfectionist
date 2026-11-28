@@ -4,15 +4,13 @@ import type { TSESLint } from '@typescript-eslint/utils'
 import type { NodeNameDetails, Modifier, Selector } from '../types'
 import type { RegexOption } from '../../../types/common-options'
 
-import {
-  computeAccessibilityModifier,
-  computeDecoratedModifier,
-  computeAbstractModifier,
-  computeOverrideModifier,
-  computeStaticModifier,
-} from './common-modifiers'
 import { computeMethodOrPropertyNameDetails } from './compute-method-or-property-name-details'
+import { computeAccessibilityModifier } from './compute-accessibility-modifier'
+import { computeDecoratedModifier } from './compute-decorated-modifier'
+import { computeAbstractModifier } from './compute-abstract-modifier'
+import { computeOverrideModifier } from './compute-override-modifier'
 import { computeDependencyName } from '../compute-dependency-name'
+import { computeStaticModifier } from './compute-static-modifier'
 import { isFunctionExpression } from './is-function-expression'
 import { computeDependencies } from '../compute-dependencies'
 

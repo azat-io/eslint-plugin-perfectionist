@@ -1,8 +1,9 @@
 ---
 import { getCollection } from 'astro:content'
 
-import { CONFIG_ORDER, orderIndex } from '../../data/collections'
 import ContentLayout from '../../layouts/Content.astro'
+import { CONFIG_ORDER } from '../../data/collections'
+import { orderIndex } from '../../utils/order-index'
 
 let configs = await getCollection('configs')
 configs.sort(

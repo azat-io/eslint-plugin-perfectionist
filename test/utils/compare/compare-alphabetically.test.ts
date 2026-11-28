@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { compareAlphabetically } from '../../../utils/compare/compare-alphabetically'
 
-describe('compare-alphabetically', () => {
+describe('compareAlphabetically', () => {
   let options = {
     specialCharacters: 'keep' as const,
     locales: 'en-US' as const,

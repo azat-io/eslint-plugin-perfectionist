@@ -10,8 +10,8 @@ import {
   partitionByCommentJsonSchema,
   partitionByNewlineJsonSchema,
 } from './json-schemas/common-partition-json-schemas'
-import { buildCommonGroupsJsonSchemas } from './json-schemas/common-groups-json-schemas'
-import { buildCommonJsonSchemas } from './json-schemas/common-json-schemas'
+import { buildCommonGroupsJsonSchemas } from './json-schemas/build-common-groups-json-schemas'
+import { buildCommonJsonSchemas } from './json-schemas/build-common-json-schemas'
 import { tsconfigJsonSchema } from './json-schemas/tsconfig-json-schema'
 import { matchesJsonSchema } from './matches-json-schema'
 

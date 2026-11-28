@@ -9,7 +9,7 @@ import { makeFixes } from '../../utils/make-fixes'
 
 vi.mock('../../utils/make-fixes', () => ({ makeFixes: vi.fn() }))
 
-describe('create-fix-provider', () => {
+describe('createFixProvider', () => {
   beforeEach(() => {
     vi.mocked(makeFixes).mockReset()
   })
@@ -68,8 +68,10 @@ describe('create-fix-provider', () => {
     sortedNodes: SortingNode[]
     nodes: SortingNode[]
   } {
+    let sourceCode: Partial<TSESLint.SourceCode> = { text: '0123456789' }
+
     return {
-      sourceCode: { text: '0123456789' } as TSESLint.SourceCode,
+      sourceCode: sourceCode as TSESLint.SourceCode,
       sortedNodes: [],
       nodes: [],
     }

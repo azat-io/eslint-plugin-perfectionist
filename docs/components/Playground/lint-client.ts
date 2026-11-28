@@ -1,4 +1,4 @@
-import type { WorkerMessage, LintRequest, LintResult } from './lint-config'
+import type { WorkerMessage, LintRequest, LintResult } from './lint-code'
 
 export interface LintClient {
   /**

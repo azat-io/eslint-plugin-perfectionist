@@ -2,9 +2,9 @@ import type { APIRoute } from 'astro'
 
 import { getCollection } from 'astro:content'
 
-import type { SearchCollection } from '../utils/search'
+import type { SearchCollection } from '../utils/create-search-index-item'
 
-import { createSearchIndexItem } from '../utils/search'
+import { createSearchIndexItem } from '../utils/create-search-index-item'
 
 let collections: SearchCollection[] = ['guide', 'configs', 'rules']
 

@@ -13,7 +13,7 @@ let allModifiers = ['static', 'async', 'public'] as const
 type Selector = (typeof allSelectors)[number]
 type Modifier = (typeof allModifiers)[number]
 
-describe('group-matcher', () => {
+describe('GroupMatcher', () => {
   describe('custom groups', () => {
     it('takes priority over predefined groups', () => {
       expect(

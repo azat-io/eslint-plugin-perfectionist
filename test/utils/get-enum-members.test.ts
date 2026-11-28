@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import { getEnumMembers } from '../../utils/get-enum-members'
 
-describe('get-enum-members', () => {
+describe('getEnumMembers', () => {
   it('returns members exposed directly on the enum node', () => {
     let members = [createEnumMember('Variant')]
     let enumNode = {

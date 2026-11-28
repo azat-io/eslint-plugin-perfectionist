@@ -9,8 +9,8 @@ import type { TsConfigOption } from '../../types/ts-config-option'
 import {
   buildCustomGroupModifiersJsonSchema,
   buildCustomGroupSelectorJsonSchema,
-} from '../../utils/json-schemas/common-groups-json-schemas'
-import { buildCommonJsonSchemas } from '../../utils/json-schemas/common-json-schemas'
+} from '../../utils/json-schemas/build-common-groups-json-schemas'
+import { buildCommonJsonSchemas } from '../../utils/json-schemas/build-common-json-schemas'
 
 /**
  * Configuration options for the sort-imports rule.

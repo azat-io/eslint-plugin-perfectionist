@@ -9,7 +9,8 @@ import {
   BENEFITS,
   TAGLINE,
 } from '../data/home'
-import { CONFIG_ORDER, GUIDE_ORDER, orderIndex } from '../data/collections'
+import { CONFIG_ORDER, GUIDE_ORDER } from '../data/collections'
+import { orderIndex } from '../utils/order-index'
 
 const DEMO_LINKS = [
   {

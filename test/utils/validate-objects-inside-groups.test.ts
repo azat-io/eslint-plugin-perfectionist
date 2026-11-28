@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { validateObjectsInsideGroups } from '../../utils/validate-objects-inside-groups'
 
-describe('validate-objects-inside-groups', () => {
+describe('validateObjectsInsideGroups', () => {
   it('does not throw an error with consecutive objects-based elements', () => {
     expect(() => {
       validateObjectsInsideGroups({

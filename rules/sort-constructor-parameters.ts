@@ -7,6 +7,11 @@ import { AST_NODE_TYPES } from '@typescript-eslint/types'
 import type { Options } from './sort-constructor-parameters/types'
 
 import {
+  matchesAstSelectorJsonSchema,
+  buildUseConfigIfJsonSchema,
+  buildCommonJsonSchemas,
+} from '../utils/json-schemas/build-common-json-schemas'
+import {
   DEPENDENCY_ORDER_ERROR,
   MISSED_SPACING_ERROR,
   EXTRA_SPACING_ERROR,
@@ -14,18 +19,13 @@ import {
   ORDER_ERROR,
 } from '../utils/report-errors'
 import {
-  matchesAstSelectorJsonSchema,
-  buildUseConfigIfJsonSchema,
-  buildCommonJsonSchemas,
-} from '../utils/json-schemas/common-json-schemas'
-import {
   partitionByCommentJsonSchema,
   partitionByNewlineJsonSchema,
 } from '../utils/json-schemas/common-partition-json-schemas'
 import { sortConstructorParameters } from './sort-constructor-parameters/sort-constructor-parameters'
+import { buildCommonGroupsJsonSchemas } from '../utils/json-schemas/build-common-groups-json-schemas'
 import { additionalCustomGroupMatchOptionsJsonSchema } from './sort-constructor-parameters/types'
 import { isConstructorOverloaded } from './sort-constructor-parameters/is-constructor-overloaded'
-import { buildCommonGroupsJsonSchemas } from '../utils/json-schemas/common-groups-json-schemas'
 import { buildAstListeners } from '../utils/build-ast-listeners'
 import { createEslintRule } from '../utils/create-eslint-rule'
 

@@ -1,6 +1,6 @@
-import type { AppliedConfig, SortingOrder, SortingType } from './lint-config'
+import type { AppliedConfig, SortingOrder, SortingType } from './lint-code'
 
-import { getDefaultOptions } from './rule-options'
+import { getDefaultOptions } from './get-default-options'
 
 /**
  * What the Playground lints with, as the config snippets need it.

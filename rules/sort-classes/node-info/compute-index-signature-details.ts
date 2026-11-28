@@ -3,10 +3,8 @@ import type { TSESLint } from '@typescript-eslint/utils'
 
 import type { Modifier, Selector } from '../types'
 
-import {
-  computeReadonlyModifier,
-  computeStaticModifier,
-} from './common-modifiers'
+import { computeReadonlyModifier } from './compute-readonly-modifier'
+import { computeStaticModifier } from './compute-static-modifier'
 
 /**
  * Computes details related to an index-signature.

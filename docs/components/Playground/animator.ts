@@ -2,7 +2,7 @@ import type { KeyedTokensInfo } from '@shikijs/magic-move/types'
 
 import { MagicMoveRenderer } from '@shikijs/magic-move/renderer'
 
-import { isPermutation } from './frame'
+import { isPermutation } from './to-frame'
 
 export interface Animator {
   /**

@@ -6,7 +6,7 @@ import { vi } from 'vitest'
 
 import { getDecoratorName } from '../../utils/get-decorator-name'
 
-describe('get-decorator-name', () => {
+describe('getDecoratorName', () => {
   let decorator: TSESTree.Decorator = {} as TSESTree.Decorator
 
   it('returns the decorator name', () => {

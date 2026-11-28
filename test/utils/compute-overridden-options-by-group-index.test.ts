@@ -4,7 +4,7 @@ import type { CommonOptions } from '../../types/common-options'
 
 import { computeOverriddenOptionsByGroupIndex } from '../../utils/compute-overridden-options-by-group-index'
 
-describe('compute-overridden-options-by-group-index', () => {
+describe('computeOverriddenOptionsByGroupIndex', () => {
   let commonOptions: CommonOptions = {
     fallbackSort: {
       type: 'unsorted',

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { isGroupWithOverridesOption } from '../../utils/is-group-with-overrides-option'
 
-describe('is-group-with-overrides-option', () => {
+describe('isGroupWithOverridesOption', () => {
   it.each([{ group: 'group' }, { group: ['group'] }])(
     'should return `true` if the element is a group with overrides option (%s)',
     (option: { group: string[] | string }) => {

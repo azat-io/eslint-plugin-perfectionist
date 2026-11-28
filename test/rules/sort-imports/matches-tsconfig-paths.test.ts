@@ -4,7 +4,7 @@ import type { ReadClosestTsConfigByPathValue } from '../../../utils/tsconfig/rea
 
 import { matchesTsconfigPaths } from '../../../rules/sort-imports/matches-tsconfig-paths'
 
-describe('matches-tsconfig-paths', () => {
+describe('matchesTsconfigPaths', () => {
   it.each([
     { paths: ['foo/*'], name: 'foo/a/b' },
     { paths: ['*/foo'], name: 'a/b/foo' },

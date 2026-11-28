@@ -9,7 +9,7 @@ import type { SortingNode } from '../../../types/sorting-node'
 import { defaultComparatorByOptionsComputer } from '../../../utils/compare/default-comparator-by-options-computer'
 import { computeComparators } from '../../../utils/compare/compute-comparators'
 
-describe('compute-comparators', () => {
+describe('computeComparators', () => {
   let comparatorByOptionsComputerMock: Mock<
     ComparatorByOptionsComputer<CommonOptions, SortingNode>
   >

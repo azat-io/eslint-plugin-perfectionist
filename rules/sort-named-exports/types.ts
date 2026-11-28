@@ -8,7 +8,7 @@ import type { SortingNode } from '../../types/sorting-node'
 import {
   buildCustomGroupModifiersJsonSchema,
   buildCustomGroupSelectorJsonSchema,
-} from '../../utils/json-schemas/common-groups-json-schemas'
+} from '../../utils/json-schemas/build-common-groups-json-schemas'
 
 export type MessageId =
   | typeof MISSED_SPACING_ERROR_ID

@@ -6,7 +6,7 @@ import type { TypeOption } from '../../types/common-options'
 import {
   buildCustomGroupModifiersJsonSchema,
   buildCustomGroupSelectorJsonSchema,
-} from '../../utils/json-schemas/common-groups-json-schemas'
+} from '../../utils/json-schemas/build-common-groups-json-schemas'
 
 /**
  * Configuration options for the sort-exports rule.

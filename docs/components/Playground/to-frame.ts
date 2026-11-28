@@ -4,7 +4,7 @@ import type { HighlighterCore } from 'shiki'
 import { toKeyedTokens } from '@shikijs/magic-move/core'
 import { splitTokens } from 'shiki/core'
 
-import type { LintProblem } from './lint-config'
+import type { LintProblem } from './lint-code'
 
 export interface FrameOptions {
   /**

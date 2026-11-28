@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { OptionsProblem } from './problem-text'
+  import type { OptionsProblem } from './to-options-errors'
 
   import ArrowRightIcon from '../../icons/arrow-right.svg?component'
   import AlertIcon from '../../icons/alert.svg?component'

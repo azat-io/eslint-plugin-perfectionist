@@ -9,10 +9,10 @@
     LintProblem,
     SortingType,
     LintResult,
-  } from './lint-config'
-  import type { OptionsProblem } from './problem-text'
-  import type { ExportInput } from './export-text'
-  import type { DecodedState } from './url-state'
+  } from './lint-code'
+  import type { OptionsProblem } from './to-options-errors'
+  import type { DecodedState } from './playground-state'
+  import type { ExportInput } from './to-markdown'
   import type { LintState } from './lint-client'
 
   import {
@@ -21,13 +21,12 @@
     encodeState,
     decodeState,
     isSupported,
-  } from './url-state'
-  import { getDefaultOptionsText, getConfigFile } from './config-snippet'
+  } from './playground-state'
+  import { getDefaultOptionsText, getConfigFile } from './get-config-file'
   import ExternalLinkIcon from '../../icons/external-link.svg?component'
   import CopyDefaultIcon from '../../icons/copy-default.svg?component'
   import { INITIAL_LINT_STATE, createLintClient } from './lint-client'
   import RotateRightIcon from '../../icons/rotate-right.svg?component'
-  import { toIssueBody, toMarkdown, toRuleTest } from './export-text'
   import CopyCopiedIcon from '../../icons/copy-copied.svg?component'
   import RotateLeftIcon from '../../icons/rotate-left.svg?component'
   import PlaygroundSkeleton from './PlaygroundSkeleton.svelte'
@@ -40,9 +39,11 @@
   import DeleteIcon from '../../icons/delete.svg?component'
   import PencilIcon from '../../icons/pencil.svg?component'
   import PlaygroundEditor from './PlaygroundEditor.svelte'
+  import { toIssueBody, toMarkdown } from './to-markdown'
   import AlertIcon from '../../icons/alert.svg?component'
-  import { toOptionsErrors } from './problem-text'
-  import { CODE_SIZE_LIMIT } from './frame'
+  import { toOptionsErrors } from './to-options-errors'
+  import { CODE_SIZE_LIMIT } from './to-frame'
+  import { toRuleTest } from './to-rule-test'
 
   interface EditorApi {
     /**
@@ -634,7 +635,9 @@
     try {
       saved = sessionStorage.getItem(STORAGE_KEY)
     } catch {
-      // Storage may be off. Without a hash, start from the example.
+      /**
+       * Storage may be off. Without a hash, start from the example.
+       */
     }
     let source = hash.slice(1) || (saved ?? '')
     let decoded = await decodeState(source, rules)
@@ -689,7 +692,9 @@
     try {
       sessionStorage.setItem(STORAGE_KEY, encoded)
     } catch {
-      // Storage may be off. The hash still keeps the state.
+      /**
+       * Storage may be off. The hash still keeps the state.
+       */
     }
     if (destroyed || location.pathname !== path) {
       return false
@@ -1516,8 +1521,9 @@
     {#if !buildInfo.release && buildInfo.commit}
       + <a
         href="https://github.com/azat-io/eslint-plugin-perfectionist/commit/{buildInfo.commit}"
-        >main@{buildInfo.commit}</a
       >
+        main@{buildInfo.commit}
+      </a>
     {/if}
     · TypeScript {buildInfo.typescript} ·
     <a

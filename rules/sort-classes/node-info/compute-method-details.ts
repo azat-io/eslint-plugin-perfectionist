@@ -5,17 +5,15 @@ import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
 import type { NodeNameDetails, Modifier, Selector } from '../types'
 
-import {
-  computeAccessibilityModifier,
-  computeDecoratedModifier,
-  computeAbstractModifier,
-  computeOptionalModifier,
-  computeOverrideModifier,
-  computeStaticModifier,
-  computeAsyncModifier,
-} from './common-modifiers'
 import { computeMethodOrPropertyNameDetails } from './compute-method-or-property-name-details'
+import { computeAccessibilityModifier } from './compute-accessibility-modifier'
 import { UnreachableCaseError } from '../../../utils/unreachable-case-error'
+import { computeDecoratedModifier } from './compute-decorated-modifier'
+import { computeAbstractModifier } from './compute-abstract-modifier'
+import { computeOptionalModifier } from './compute-optional-modifier'
+import { computeOverrideModifier } from './compute-override-modifier'
+import { computeStaticModifier } from './compute-static-modifier'
+import { computeAsyncModifier } from './compute-async-modifier'
 
 /**
  * Computes details related to a method.
@@ -68,7 +66,8 @@ function computeSelectors(
   return [...computeSetterOrConstructorSelector(), 'method']
 
   function computeSetterOrConstructorSelector(): Selector[] {
-    switch (method.kind) {
+    let { kind } = method
+    switch (kind) {
       case 'constructor':
         return ['constructor']
       case 'method':
@@ -79,7 +78,7 @@ function computeSelectors(
         return ['get-method']
       /* v8 ignore next 2 -- @preserve Exhaustive guard. */
       default:
-        throw new UnreachableCaseError(method.kind)
+        throw new UnreachableCaseError(kind)
     }
   }
 }

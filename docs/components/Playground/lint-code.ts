@@ -1,10 +1,10 @@
 import type { TSESTree } from '@typescript-eslint/types'
 import type { ESLint, Linter, Rule } from 'eslint'
 
-import type { OptionsError } from './options-parser'
+import type { OptionsError } from './read-options'
 
-import { getDefaultOptions } from './rule-options'
-import { readOptions } from './options-parser'
+import { getDefaultOptions } from './get-default-options'
+import { readOptions } from './read-options'
 import perfectionist from '../../../index'
 
 export interface LintProblem {

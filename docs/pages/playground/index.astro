@@ -8,13 +8,13 @@ import { extractExampleCode } from '../../utils/mdx-to-markdown'
 import Sidebar from '../../components/Sidebar/Sidebar.astro'
 import Typography from '../../components/Typography.astro'
 import Container from '../../components/Container.astro'
-import { colorTheme } from '../../utils/shiki-theme'
+import { DEMO_EXAMPLE } from '../../data/demo-example'
+import { colorTheme } from '../../utils/color-theme'
 import Header from '../../components/Header.astro'
 import Footer from '../../components/Footer.astro'
 import Head from '../../components/Head.astro'
 import Html from '../../components/Html.astro'
 import Body from '../../components/Body.astro'
-import { DEMO_EXAMPLE } from '../../data/demo'
 
 let rules = (await getCollection('rules')).toSorted((first, second) =>
   first.id.localeCompare(second.id),

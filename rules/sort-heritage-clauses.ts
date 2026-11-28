@@ -6,7 +6,7 @@ import {
   matchesAstSelectorJsonSchema,
   buildUseConfigIfJsonSchema,
   buildCommonJsonSchemas,
-} from '../utils/json-schemas/common-json-schemas'
+} from '../utils/json-schemas/build-common-json-schemas'
 import {
   MISSED_SPACING_ERROR_ID,
   EXTRA_SPACING_ERROR_ID,
@@ -27,7 +27,7 @@ import {
   sortHeritageClause,
   defaultOptions,
 } from './sort-heritage-clauses/sort-heritage-clause'
-import { buildCommonGroupsJsonSchemas } from '../utils/json-schemas/common-groups-json-schemas'
+import { buildCommonGroupsJsonSchemas } from '../utils/json-schemas/build-common-groups-json-schemas'
 import { buildAstListeners } from '../utils/build-ast-listeners'
 import { createEslintRule } from '../utils/create-eslint-rule'
 

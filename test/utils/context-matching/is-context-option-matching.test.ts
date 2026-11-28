@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { isContextOptionMatching } from '../../../utils/context-matching/is-context-option-matching'
 
-describe('is-context-option-matching', () => {
+describe('isContextOptionMatching', () => {
   it('returns true if the option has no `useConfigurationIf`', () => {
     expect(
       isContextOptionMatching({
