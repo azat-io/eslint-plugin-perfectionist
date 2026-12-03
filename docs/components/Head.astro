@@ -1,6 +1,5 @@
 ---
-import { ClientRouter } from 'astro:transitions'
-
+import themeScript from '../inline-scripts/theme.js?raw'
 import Analytics from './Analytics.astro'
 import '../styles/base.css'
 import '../styles/fonts.css'
@@ -80,7 +79,6 @@ let isProduction = import.meta.env.PROD
     rel="apple-touch-icon"
   />
   <link
-    transition:persist="manifest"
     href="/manifest.webmanifest"
     rel="manifest"
   />
@@ -238,51 +236,9 @@ let isProduction = import.meta.env.PROD
     </>
   )}
 
-  <script is:inline>
-    let getTheme = () => {
-      let stored = localStorage.getItem('theme')
-      if (stored === 'light' || stored === 'dark') {
-        return stored
-      }
-      return globalThis.matchMedia('(prefers-color-scheme: dark)').matches ?
-          'dark'
-        : 'light'
-    }
-
-    let getThemeColor = theme => (theme === 'dark' ? '#232428' : '#f4f5fb')
-
-    let applyTheme = (doc, theme) => {
-      doc.documentElement.setAttribute('data-theme', theme)
-      doc
-        .querySelector('meta[name="theme-color"]')
-        ?.setAttribute('content', getThemeColor(theme))
-    }
-
-    let theme = getTheme()
-    applyTheme(document, theme)
-    localStorage.setItem('theme', theme)
-
-    let handlerKey = '__perfectionistThemeBeforeSwap__'
-    if (!globalThis[handlerKey]) {
-      document.addEventListener('astro:before-swap', event => {
-        applyTheme(event.newDocument, getTheme())
-      })
-
-      new MutationObserver(() => {
-        let currentTheme = document.documentElement.getAttribute('data-theme')
-        document
-          .querySelector('meta[name="theme-color"]')
-          ?.setAttribute('content', getThemeColor(currentTheme))
-      }).observe(document.documentElement, {
-        attributeFilter: ['data-theme'],
-        attributes: true,
-      })
-
-      globalThis[handlerKey] = true
-    }
-  </script>
-
-  <ClientRouter />
-
+  <script
+    set:html={themeScript}
+    is:inline
+  />
   {isProduction && <Analytics />}
 </head>

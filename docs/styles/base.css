@@ -20,6 +20,16 @@ html {
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-group(root) {
+    animation-duration: 100ms;
+  }
+}
+
 body {
   margin: 0;
   container-type: inline-size;

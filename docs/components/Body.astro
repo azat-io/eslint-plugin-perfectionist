@@ -1,6 +1,4 @@
 ---
-import { fade } from 'astro:transitions'
-
 interface Props {
   class?: string
 }
@@ -8,11 +6,6 @@ interface Props {
 let { props } = Astro
 ---
 
-<body
-  transition:animate={fade({
-    duration: '100ms',
-  })}
-  {...props}
->
+<body {...props}>
   <slot />
 </body>

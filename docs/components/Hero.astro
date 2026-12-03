@@ -50,68 +50,13 @@ import Logo from './Logo.astro'
 </main>
 
 <script>
-  {
-    let controller: AbortController | undefined
+  document.getElementById('hero-get-started')?.addEventListener('click', () => {
+    globalThis.fathom?.trackEvent('click: hero get started')
+  })
 
-    let cleanup = () => {
-      controller?.abort()
-      controller = undefined
-    }
-
-    let scheduleNext = () => {
-      document.addEventListener(
-        'astro:before-swap',
-        () => {
-          cleanup()
-        },
-        { once: true },
-      )
-      document.addEventListener(
-        'astro:after-swap',
-        () => {
-          setup()
-        },
-        { once: true },
-      )
-    }
-
-    let setup = () => {
-      cleanup()
-
-      controller = new AbortController()
-
-      let getStartedButton = document.getElementById('hero-get-started')
-      let githubButton = document.getElementById('hero-github')
-
-      if (getStartedButton) {
-        getStartedButton.addEventListener(
-          'click',
-          () => {
-            if (globalThis.fathom) {
-              globalThis.fathom.trackEvent('click: hero get started')
-            }
-          },
-          { signal: controller.signal },
-        )
-      }
-
-      if (githubButton) {
-        githubButton.addEventListener(
-          'click',
-          () => {
-            if (globalThis.fathom) {
-              globalThis.fathom.trackEvent('click: hero github')
-            }
-          },
-          { signal: controller.signal },
-        )
-      }
-
-      scheduleNext()
-    }
-
-    setup()
-  }
+  document.getElementById('hero-github')?.addEventListener('click', () => {
+    globalThis.fathom?.trackEvent('click: hero github')
+  })
 </script>
 
 <style>

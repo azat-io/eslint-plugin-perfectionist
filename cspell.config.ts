@@ -22,6 +22,7 @@ export default defineConfig({
     'minisearch',
     'nanostores',
     'nocomment',
+    'nosniff',
     'oxlint',
     'pcss',
     'playform',

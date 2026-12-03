@@ -1,4 +1,5 @@
 ---
+import sidebarScrollScript from '../../inline-scripts/sidebar-scroll.js?raw'
 import SidebarLinkBlock from './SidebarLinkBlock.astro'
 import IconCross from '../../icons/cross.svg'
 import { pages } from '../../utils/pages'
@@ -34,131 +35,36 @@ let { isMobileOnly = false } = Astro.props
 
 <script>
   import { toggleMenu, menuOpen } from '../../stores/menu-open'
-  {
-    let controller: AbortController | undefined
-    let unsubscribe: undefined | (() => void)
 
-    let cleanup = () => {
-      controller?.abort()
-      controller = undefined
-      unsubscribe?.()
-      unsubscribe = undefined
-    }
+  let menu = document.getElementById('menu')
 
-    let scheduleNext = () => {
-      document.addEventListener(
-        'astro:before-swap',
-        () => {
-          cleanup()
-        },
-        { once: true },
-      )
-      document.addEventListener(
-        'astro:after-swap',
-        () => {
-          setup()
-        },
-        { once: true },
-      )
-    }
-
-    let setup = () => {
-      cleanup()
-
-      let menu = document.getElementById('menu')
-      if (!menu) {
-        scheduleNext()
-        return
+  if (menu) {
+    menuOpen.subscribe(menuOpenValue => {
+      if (menuOpenValue) {
+        menu.classList.add('menu-open')
+      } else {
+        setTimeout(() => {
+          menu.classList.remove('menu-open')
+        }, 200)
       }
+    })
 
-      menuOpen.set(false)
-      unsubscribe = menuOpen.subscribe(menuOpenValue => {
-        if (menuOpenValue) {
-          menu.classList.add('menu-open')
-        } else {
-          setTimeout(() => {
-            menu.classList.remove('menu-open')
-          }, 200)
-        }
-      })
+    document
+      .getElementById('menu-close-button')
+      ?.addEventListener('click', toggleMenu)
 
-      controller = new AbortController()
-      let closeButton = document.getElementById('menu-close-button')
-      if (closeButton) {
-        closeButton.addEventListener('click', toggleMenu, {
-          signal: controller.signal,
-        })
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) {
+        menuOpen.set(false)
       }
-
-      scheduleNext()
-    }
-
-    setup()
+    })
   }
 </script>
 
-<script is:inline>
-  const SIDEBAR_SCROLL_POSITION = 'SIDEBAR_SCROLL_POSITION'
-
-  let controller
-
-  let cleanup = () => {
-    controller?.abort()
-    controller = undefined
-  }
-
-  let scheduleNext = () => {
-    document.addEventListener(
-      'astro:before-swap',
-      () => {
-        cleanup()
-      },
-      { once: true },
-    )
-    document.addEventListener(
-      'astro:after-swap',
-      () => {
-        setup()
-      },
-      { once: true },
-    )
-  }
-
-  let setup = () => {
-    cleanup()
-
-    let menu = document.getElementById('menu')
-    if (!menu) {
-      scheduleNext()
-      return
-    }
-
-    let savedScrollPosition = sessionStorage.getItem(SIDEBAR_SCROLL_POSITION)
-    if (savedScrollPosition) {
-      menu.scrollTop = Number(savedScrollPosition)
-    }
-
-    controller = new AbortController()
-    menu.addEventListener(
-      'scrollend',
-      event => {
-        let target = event.target
-        if (target && 'scrollTop' in target) {
-          sessionStorage.setItem(
-            SIDEBAR_SCROLL_POSITION,
-            String(target.scrollTop ?? 0),
-          )
-        }
-      },
-      { signal: controller.signal },
-    )
-
-    scheduleNext()
-  }
-
-  setup()
-</script>
-
+<script
+  set:html={sidebarScrollScript}
+  is:inline
+/>
 <style>
   .sidebar {
     position: fixed;

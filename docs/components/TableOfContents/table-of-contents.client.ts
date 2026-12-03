@@ -1,5 +1,3 @@
-let cleanup: () => void = () => {}
-
 function handleEntries(entries: IntersectionObserverEntry[]): void {
   if (scrollY === 0) {
     let firstTocItem = document.querySelector<HTMLAnchorElement>(
@@ -40,14 +38,11 @@ function handleEntries(entries: IntersectionObserverEntry[]): void {
 }
 
 function initToc(): void {
-  cleanup()
-
   // eslint-disable-next-line unicorn/prefer-spread
   let sectionHeadings = Array.from(
     document.querySelectorAll<HTMLElement>('article h2, article h3'),
   )
   if (sectionHeadings.length === 0) {
-    scheduleNext()
     return
   }
 
@@ -61,50 +56,7 @@ function initToc(): void {
     observer.observe(heading)
   }
 
-  cleanup = () => {
-    observer.disconnect()
-  }
-
   handleEntries(observer.takeRecords())
-  scheduleNext()
 }
 
-function scheduleNext(): void {
-  document.addEventListener(
-    'astro:before-swap',
-    () => {
-      cleanup()
-    },
-    { once: true },
-  )
-  document.addEventListener(
-    'astro:after-swap',
-    () => {
-      initToc()
-    },
-    { once: true },
-  )
-}
-
-let marker = '__perfectionistTocInitialized__'
-
-function setupTableOfContents(): void {
-  if (typeof document === 'undefined') {
-    return
-  }
-
-  if (!Object.hasOwn(globalThis, marker)) {
-    Object.defineProperty(globalThis, marker, {
-      configurable: false,
-      enumerable: false,
-      writable: false,
-      value: true,
-    })
-    initToc()
-    return
-  }
-
-  initToc()
-}
-
-setupTableOfContents()
+initToc()

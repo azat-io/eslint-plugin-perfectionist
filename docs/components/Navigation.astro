@@ -72,72 +72,15 @@ import IconSun from '../icons/sun.svg'
 
 <script>
   import { toggleTheme } from '../stores/toggle-theme'
-  {
-    let controller: AbortController | undefined
 
-    let cleanup = () => {
-      controller?.abort()
-      controller = undefined
-    }
+  document.getElementById('toggle-theme')?.addEventListener('click', () => {
+    toggleTheme()
+    globalThis.fathom?.trackEvent('settings: theme toggled')
+  })
 
-    let scheduleNext = () => {
-      document.addEventListener(
-        'astro:before-swap',
-        () => {
-          cleanup()
-        },
-        { once: true },
-      )
-      document.addEventListener(
-        'astro:after-swap',
-        () => {
-          setup()
-        },
-        { once: true },
-      )
-    }
-
-    let setup = () => {
-      cleanup()
-
-      let toggleButton = document.getElementById('toggle-theme')
-      let githubLink = document.getElementById('github-link')
-
-      if (!toggleButton) {
-        scheduleNext()
-        return
-      }
-
-      controller = new AbortController()
-
-      toggleButton.addEventListener(
-        'click',
-        () => {
-          toggleTheme()
-          if (globalThis.fathom) {
-            globalThis.fathom.trackEvent('settings: theme toggled')
-          }
-        },
-        { signal: controller.signal },
-      )
-
-      if (githubLink) {
-        githubLink.addEventListener(
-          'click',
-          () => {
-            if (globalThis.fathom) {
-              globalThis.fathom.trackEvent('click: navigation github')
-            }
-          },
-          { signal: controller.signal },
-        )
-      }
-
-      scheduleNext()
-    }
-
-    setup()
-  }
+  document.getElementById('github-link')?.addEventListener('click', () => {
+    globalThis.fathom?.trackEvent('click: navigation github')
+  })
 </script>
 
 <style>

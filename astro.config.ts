@@ -14,6 +14,7 @@ import {
   playgroundBuildInfo,
   playgroundShims,
 } from './docs/plugins/playground-shims'
+import { getInlineScriptHashes } from './docs/plugins/get-inline-script-hashes'
 import { remarkHeadings } from './docs/plugins/remark-headings'
 import { colorTheme } from './docs/utils/color-theme'
 
@@ -24,10 +25,6 @@ export default defineConfig({
   vite: {
     optimizeDeps: {
       include: [
-        'astro/virtual-modules/transitions-events.js',
-        'astro/virtual-modules/transitions-router.js',
-        'astro/virtual-modules/transitions-swap-functions.js',
-        'astro/virtual-modules/transitions-types.js',
         'eslint/universal',
         '@typescript-eslint/parser',
         '@typescript-eslint/types',
@@ -90,6 +87,20 @@ export default defineConfig({
       theme: colorTheme,
     },
   },
+  security: {
+    csp: {
+      scriptDirective: {
+        hashes: getInlineScriptHashes(
+          new URL('docs/inline-scripts/', import.meta.url),
+        ),
+        resources: ["'self'", 'cdn.usefathom.com'],
+      },
+      /* Shiki highlights code with inline style attributes. */
+      styleDirective: {
+        resources: ["'self'", "'unsafe-inline'"],
+      },
+    },
+  },
   integrations: [
     svelte(),
     sitemap({
@@ -101,12 +112,13 @@ export default defineConfig({
     svgOptimizer: svgoOptimizer(),
     clientPrerender: true,
   },
+  prefetch: {
+    defaultStrategy: 'hover',
+    prefetchAll: true,
+  },
   build: {
     inlineStylesheets: 'always',
     format: 'file',
-  },
-  prefetch: {
-    defaultStrategy: 'hover',
   },
   server: {
     port: 3000,

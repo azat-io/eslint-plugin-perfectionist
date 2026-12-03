@@ -28,12 +28,20 @@
 /rules/*
   Vary: Accept
 
-# 'unsafe-eval' is required: the Playground runs ESLint in the browser, and
-# ESLint validates rule options with ajv, which compiles schemas with
-# new Function(). Without it every rule fails to load on /playground.
+# script-src is loose on purpose. Pages also get a strict script-src from the
+# CSP meta tag that Astro renders (security.csp in astro.config.ts), and the
+# browser enforces both policies:
+# - 'unsafe-inline' keeps this header from blocking the inline scripts that the
+#   meta tag allows by hash.
+# - 'unsafe-eval' is for the Playground worker, which gets only this header.
+#   ESLint validates rule options with ajv, which compiles schemas with
+#   new Function(). Without it every rule fails to load on /playground.
 /*
-  content-security-policy: default-src 'self'; script-src 'self' cdn.usefathom.com 'unsafe-inline' 'unsafe-eval' data:; style-src 'self' 'unsafe-inline'; connect-src 'self' cdn.usefathom.com; img-src 'self' data: cdn.usefathom.com img.shields.io;
+  content-security-policy: default-src 'self'; script-src 'self' cdn.usefathom.com 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' cdn.usefathom.com; img-src 'self' data: cdn.usefathom.com img.shields.io; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none';
   strict-transport-security: max-age=63072000; includeSubDomains; preload;
+  x-content-type-options: nosniff
+  referrer-policy: strict-origin-when-cross-origin
+  cross-origin-opener-policy: same-origin
 
 /_astro/*
   cache-control: max-age=31536000
