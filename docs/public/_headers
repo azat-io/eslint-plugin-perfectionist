@@ -1,47 +1,39 @@
-/
-  Link: </llms.txt>; rel="describedby"; type="text/plain"
-  Link: </index.md>; rel="describedby"; type="text/markdown"
-  Link: </guide>; rel="service-doc"; type="text/html"
-  Vary: Accept
-
-/404
-  Vary: Accept
-
-/configs
-  Vary: Accept
-
-/configs/*
-  Vary: Accept
-
-/guide
-  Vary: Accept
-
-/guide/*
-  Vary: Accept
-
-/playground
-  Vary: Accept
-
-/rules
-  Vary: Accept
-
-/rules/*
-  Vary: Accept
-
-# script-src is loose on purpose. Pages also get a strict script-src from the
-# CSP meta tag that Astro renders (security.csp in astro.config.ts), and the
-# browser enforces both policies:
-# - 'unsafe-inline' keeps this header from blocking the inline scripts that the
-#   meta tag allows by hash.
-# - 'unsafe-eval' is for the Playground worker, which gets only this header.
-#   ESLint validates rule options with ajv, which compiles schemas with
-#   new Function(). Without it every rule fails to load on /playground.
 /*
   content-security-policy: default-src 'self'; script-src 'self' cdn.usefathom.com 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' cdn.usefathom.com; img-src 'self' data: cdn.usefathom.com img.shields.io; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none';
   strict-transport-security: max-age=63072000; includeSubDomains; preload;
   x-content-type-options: nosniff
   referrer-policy: strict-origin-when-cross-origin
   cross-origin-opener-policy: same-origin
+
+/
+  link: </llms.txt>; rel="describedby"; type="text/plain"
+  link: </index.md>; rel="describedby"; type="text/markdown"
+  link: </guide>; rel="service-doc"; type="text/html"
+  vary: Accept
+
+/404
+  vary: Accept
+
+/configs
+  vary: Accept
+
+/configs/*
+  vary: Accept
+
+/guide
+  vary: Accept
+
+/guide/*
+  vary: Accept
+
+/playground
+  vary: Accept
+
+/rules
+  vary: Accept
+
+/rules/*
+  vary: Accept
 
 /_astro/*
   cache-control: max-age=31536000
@@ -50,3 +42,21 @@
 /fonts/*
   cache-control: max-age=31536000
   cache-control: immutable
+
+/apple-touch-icon.png
+  cache-control: max-age=86400
+
+/favicon.ico
+  cache-control: max-age=86400
+
+/favicon.svg
+  cache-control: max-age=86400
+
+/icon-192.png
+  cache-control: max-age=86400
+
+/icon-512.png
+  cache-control: max-age=86400
+
+/manifest.webmanifest
+  cache-control: max-age=86400
