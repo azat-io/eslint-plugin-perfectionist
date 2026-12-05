@@ -22,10 +22,17 @@ jobs:
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
         with:
           egress-policy: block
-          allowed-endpoints: >
-            api.github.com:443 fulcio.sigstore.dev:443 github.com:443
-            registry.npmjs.org:443 rekor.sigstore.dev:443
+          allowed-endpoints: |
+            api.github.com:443
+            api.openai.com:443
+            api.x.com:443
+            fulcio.sigstore.dev:443
+            github.com:443
+            registry.npmjs.org:443
+            rekor.sigstore.dev:443
             release-assets.githubusercontent.com:443
+            ${{ secrets.BLUESKY_HOST }}:443
+            ${{ secrets.MASTODON_HOST }}:443
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -52,6 +59,9 @@ jobs:
       - name: Publish Root Package to NPM
         run: npm publish --no-git-checks
 
+      - name: Restore Package JSON
+        run: git restore --source=HEAD --worktree -- package.json
+
       - name: Generate Social Changelog
         continue-on-error: true
         run: |
@@ -59,9 +69,10 @@ jobs:
             --org azat-io \
             --repo eslint-plugin-perfectionist \
             --name "ESLint Plugin Perfectionist" \
+            --prompt-file .github/resources/social-changelog.md \
             > social-post.txt
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
 
       - name: Post to Social Media
         continue-on-error: true
