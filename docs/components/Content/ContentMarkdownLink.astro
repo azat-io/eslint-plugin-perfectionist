@@ -1,0 +1,46 @@
+---
+import ContentFooterLink from './ContentFooterLink.astro'
+import FileIcon from '../../icons/file.svg'
+
+let pathname = Astro.url.pathname.replace(/\.html$/u, '')
+let url = `${pathname.replace(/\/$/u, '')}.md`
+---
+
+<ContentFooterLink
+  data-astro-prefetch="false"
+  rel="noopener noreferrer"
+  id="markdown-page-link"
+  class="markdown"
+  target="_blank"
+  {url}
+>
+  <FileIcon
+    aria-hidden="true"
+    class="icon"
+    slot="icon"
+  />
+  View as Markdown
+</ContentFooterLink>
+
+<script>
+  document
+    .getElementById('markdown-page-link')
+    ?.addEventListener('click', () => {
+      globalThis.fathom?.trackEvent('click: view as markdown')
+    })
+</script>
+
+<style>
+  .markdown {
+    @container (inline-size >= 600px) {
+      flex-direction: row-reverse;
+      margin-inline-start: auto;
+      text-align: end;
+    }
+  }
+
+  .icon {
+    inline-size: var(--size-icon-s);
+    block-size: var(--size-icon-s);
+  }
+</style>

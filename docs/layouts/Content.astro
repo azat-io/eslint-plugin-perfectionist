@@ -1,6 +1,7 @@
 ---
 import ContentAdditionalPages from '../components/Content/ContentAdditionalPages.astro'
 import TableOfContents from '../components/TableOfContents/TableOfContents.astro'
+import ContentMarkdownLink from '../components/Content/ContentMarkdownLink.astro'
 import ContentEditLink from '../components/Content/ContentEditLink.astro'
 import ContentFooter from '../components/Content/ContentFooter.astro'
 import Sidebar from '../components/Sidebar/Sidebar.astro'
@@ -58,7 +59,10 @@ let {
           <slot />
         </main>
         <ContentFooter>
-          <ContentEditLink url={editLink} />
+          <div class="footer-actions">
+            <ContentEditLink url={editLink} />
+            <ContentMarkdownLink />
+          </div>
           <ContentAdditionalPages />
         </ContentFooter>
       </Container>
@@ -91,6 +95,19 @@ let {
 
   .main {
     outline: none;
+  }
+
+  .footer-actions {
+    display: flex;
+    flex-flow: column nowrap;
+    gap: var(--space-l);
+    align-items: start;
+    inline-size: 100%;
+
+    @container (inline-size >= 600px) {
+      flex-direction: row;
+      align-items: center;
+    }
   }
 
   :global(.container) {
