@@ -62,19 +62,35 @@ jobs:
       - name: Restore Package JSON
         run: git restore --source=HEAD --worktree -- package.json
 
+      - name: Check Release Type
+        id: release-type
+        run: |
+          release_version="$(node -p 'require("./package.json").version')"
+          echo "tag=v$release_version" >> "$GITHUB_OUTPUT"
+          if [[ "$release_version" =~ ^[0-9]+\.[0-9]+\.0$ ]]; then
+            echo "announce=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "announce=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Generate Social Changelog
+        id: social-changelog
+        if: steps.release-type.outputs.announce == 'true'
         continue-on-error: true
         run: |
           pnpm social-changelog \
             --org azat-io \
             --repo eslint-plugin-perfectionist \
             --name "ESLint Plugin Perfectionist" \
+            --tag "$RELEASE_TAG" \
             --prompt-file .github/resources/social-changelog.md \
             > social-post.txt
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          RELEASE_TAG: ${{ steps.release-type.outputs.tag }}
 
       - name: Post to Social Media
+        if: steps.social-changelog.outcome == 'success'
         continue-on-error: true
         run: |
           pnpm crosspost \
