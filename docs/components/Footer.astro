@@ -109,9 +109,36 @@ let footerLinks = [
       mbe="2xs"
       mbs="xl"
     >
-      Released under the MIT License
+      Released under{' '}
+      <a
+        href="https://github.com/azat-io/eslint-plugin-perfectionist/blob/main/license.md"
+        rel="noopener noreferrer"
+        class="copyright-link"
+        target="_blank"
+      >
+        the MIT License
+      </a>
     </Typography>
-    <Typography size="xs"> Copyright © 2026 Azat S. & Contributors </Typography>
+    <Typography size="xs">
+      Copyright © 2026{' '}
+      <a
+        href="https://azat.io/?utm_source=eslint-plugin-perfectionist&utm_medium=referral"
+        rel="noopener noreferrer"
+        class="copyright-link"
+        target="_blank"
+      >
+        Azat S.
+      </a>{' '}
+      &{' '}
+      <a
+        href="https://github.com/azat-io/eslint-plugin-perfectionist/graphs/contributors?all=1"
+        rel="noopener noreferrer"
+        class="copyright-link"
+        target="_blank"
+      >
+        Contributors
+      </a>
+    </Typography>
   </Container>
 </footer>
 
@@ -199,6 +226,17 @@ let footerLinks = [
 
     @container (inline-size >= 480px) {
       text-align: center;
+    }
+  }
+
+  .copyright-link {
+    color: var(--color-content-secondary);
+    text-decoration: none;
+
+    @media (hover: hover) {
+      &:hover {
+        color: var(--color-content-tertiary);
+      }
     }
   }
 </style>
