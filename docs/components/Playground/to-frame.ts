@@ -375,11 +375,12 @@ function addWordBreakpoints(code: string, breakpoints: Set<number>): void {
  * @returns Offset of a visible character, or -1 when there is none.
  */
 function findVisibleCharacter(code: string, position: number): number {
-  if (position < code.length && !/\s/u.test(code[position]!)) {
+  let whitespacePattern = /\s/u
+  if (position < code.length && !whitespacePattern.test(code[position]!)) {
     return position
   }
   for (let index = Math.min(position, code.length) - 1; index >= 0; index--) {
-    if (!/\s/u.test(code[index]!)) {
+    if (!whitespacePattern.test(code[index]!)) {
       return isLowSurrogate(code, index) ? index - 1 : index
     }
   }

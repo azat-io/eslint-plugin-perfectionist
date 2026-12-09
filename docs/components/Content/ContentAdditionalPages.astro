@@ -14,18 +14,14 @@ let { pathname } = Astro.url
 let activeLink = pathname.replace(/\.html$/u, '')
 
 let flatPages: Page[] = pages
-  .reduce(
-    (accumulator: Page[], page: { links: Page[] } & Page) => [
-      ...accumulator,
-      {
-        redirect: page.redirect ?? false,
-        title: page.title,
-        url: page.url,
-      },
-      ...page.links,
-    ],
-    [],
-  )
+  .flatMap((page: { links: Page[] } & Page) => [
+    {
+      redirect: page.redirect ?? false,
+      title: page.title,
+      url: page.url,
+    },
+    ...page.links,
+  ])
   .filter(page => !page.redirect)
 
 let currentPageIndex = flatPages.findIndex(page => page.url === activeLink)

@@ -54,7 +54,7 @@ export type Options = Partial<
     ignoreCallbackDependenciesPatterns: RegexOption
 
     /**
-     * @deprecated Enables experimental dependency detection.
+     * @deprecated Set to false to use the legacy reference analysis.
      */
     useExperimentalDependencyDetection: boolean
   } & AllCommonOptions<

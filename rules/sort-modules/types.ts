@@ -32,7 +32,7 @@ export type Options = [
       newlinesBetweenOverloadSignatures: NewlinesBetweenOption
 
       /**
-       * @deprecated Enables experimental dependency detection.
+       * @deprecated Set to false to use the legacy reference analysis.
        */
       useExperimentalDependencyDetection: boolean
 

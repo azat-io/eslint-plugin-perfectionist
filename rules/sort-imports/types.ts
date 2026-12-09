@@ -21,7 +21,7 @@ import { buildCommonJsonSchemas } from '../../utils/json-schemas/build-common-js
 export type Options = Partial<
   {
     /**
-     * @deprecated Enables experimental dependency detection.
+     * @deprecated Set to false to use the legacy reference analysis.
      */
     useExperimentalDependencyDetection: boolean
 

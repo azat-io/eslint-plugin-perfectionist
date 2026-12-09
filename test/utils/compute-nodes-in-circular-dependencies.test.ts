@@ -34,6 +34,28 @@ describe('computeNodesInCircularDependencies', () => {
     ).toEqual(new Set([nodeA, nodeB, nodeC, nodeH]))
   })
 
+  it('ignores self references even when nodes and names are repeated', () => {
+    let node = createTestNode('a')
+    node.dependencyNames.push('a')
+    node.dependencies.push('a')
+
+    expect(computeNodesInCircularDependencies([node, node])).toEqual(new Set())
+  })
+
+  it('uses the first matching node other than the current node', () => {
+    let nodeA = createTestNode('shared')
+    let nodeB = createTestNode('shared')
+    let nodeC = createTestNode('shared')
+    nodeA.dependencyNames.push('shared')
+    nodeA.dependencies.push('shared')
+    nodeB.dependencies.push('shared')
+    nodeC.dependencies.push('shared')
+
+    expect(
+      computeNodesInCircularDependencies([nodeA, nodeA, nodeB, nodeC]),
+    ).toEqual(new Set([nodeA, nodeB]))
+  })
+
   function createTestNode(name: string): SortingNodeWithDependencies {
     return {
       dependencies: [] as string[],

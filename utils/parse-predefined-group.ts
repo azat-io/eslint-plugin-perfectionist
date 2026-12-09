@@ -11,7 +11,7 @@ interface ParsedPredefinedGroup<
   modifiers: Modifier[]
 
   /**
-   * Selector of the group.
+   * Syntax category matched by the group, such as `method`.
    */
   selector: Selector
 }
@@ -118,13 +118,16 @@ function computeLongestAllowedWord<T extends string>({
   elementsSeparatedWithDash: string[]
   allowedValues: readonly T[]
 }): { wordCount: number; word: T } | null {
+  let wordsByValue = new Map<string, T>(
+    allowedValues.map(value => [value, value]),
+  )
   for (
     let wordCount = Math.min(3, elementsSeparatedWithDash.length);
     wordCount > 0;
     wordCount--
   ) {
     let candidate = elementsSeparatedWithDash.slice(-wordCount).join('-')
-    let word = allowedValues.find(value => value === candidate)
+    let word = wordsByValue.get(candidate)
     if (word) {
       return { wordCount, word }
     }

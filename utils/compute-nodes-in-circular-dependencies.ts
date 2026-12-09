@@ -38,6 +38,20 @@ export function computeNodesInCircularDependencies<
     'dependencyNames' | 'dependencies'
   >,
 >(elements: T[]): Set<T> {
+  let elementsByDependencyName = new Map<string, T[]>()
+  let uniqueElements = new Set(elements)
+  for (let element of uniqueElements) {
+    let dependencyNames = new Set(element.dependencyNames)
+    for (let dependencyName of dependencyNames) {
+      let matchingElements = elementsByDependencyName.get(dependencyName)
+      if (matchingElements) {
+        matchingElements.push(element)
+      } else {
+        elementsByDependencyName.set(dependencyName, [element])
+      }
+    }
+  }
+
   let elementsInCycles = new Set<T>()
   let visitingElements = new Set<T>()
   let visitedElements = new Set<T>()
@@ -73,11 +87,11 @@ export function computeNodesInCircularDependencies<
     path.push(element)
 
     for (let dependency of element.dependencies) {
-      let dependencyElement = elements
-        .filter(currentElement => currentElement !== element)
-        .find(currentElement =>
-          currentElement.dependencyNames.includes(dependency),
-        )
+      let matchingElements = elementsByDependencyName.get(dependency)
+      let dependencyElement =
+        matchingElements?.[0] === element ?
+          matchingElements[1]
+        : matchingElements?.[0]
       /* v8 ignore next -- @preserve Dependencies are pre-filtered; missing entries are defensive fallback. */
       if (dependencyElement) {
         depthFirstSearch(dependencyElement, [...path])

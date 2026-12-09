@@ -121,7 +121,7 @@ describe('validateGroupsConfig', () => {
 function getAllNonEmptyCombinations(array: string[]): string[][] {
   let result: string[][] = []
   for (let i = 1; i < array.length; i++) {
-    result = [...result, ...getArrayCombinations(i)]
+    result.push(...getArrayCombinations(i))
   }
   return result
 
