@@ -15,6 +15,7 @@ import {
   playgroundShims,
 } from './docs/plugins/playground-shims'
 import { getInlineScriptHashes } from './docs/plugins/get-inline-script-hashes'
+import { markdownHeaders } from './docs/plugins/markdown-headers'
 import { remarkHeadings } from './docs/plugins/remark-headings'
 import { colorTheme } from './docs/utils/color-theme'
 
@@ -107,6 +108,7 @@ export default defineConfig({
       filter: page => !guidePageRegex.test(page),
     }),
     mdx(),
+    markdownHeaders(site),
   ],
   experimental: {
     svgOptimizer: svgoOptimizer(),

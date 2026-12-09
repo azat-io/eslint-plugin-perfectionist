@@ -21,7 +21,6 @@
   let copied = false
   let mounted = false
   let initial = code[0]?.source ?? ''
-  let initialLines = initial.split(/\r\n|\r|\n/u).length
 
   $: currentCodeSettings = $codeSettings[type]
 
@@ -116,10 +115,9 @@
     </button>
   </div>
 {:else}
-  <div
-    style:block-size="calc({initialLines}lh + var(--space-m) * 2 + 2px)"
-    class="code-loader"
-  ></div>
+  <pre
+    class="code-fallback"
+    tabindex="0"><code>{initial}</code></pre>
 {/if}
 
 <style>
@@ -241,12 +239,8 @@
     block-size: 24px;
   }
 
-  .code-loader {
+  .code-fallback {
     margin-block-end: var(--space-m);
-    font: var(--font-code);
-    background: var(--color-code-background);
-    border: 1px solid var(--color-border-primary);
-    border-radius: var(--border-radius);
     border-start-start-radius: 0;
   }
 </style>

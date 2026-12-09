@@ -7,7 +7,6 @@
 
 /
   link: </llms.txt>; rel="describedby"; type="text/plain"
-  link: </index.md>; rel="describedby"; type="text/markdown"
   link: </guide>; rel="service-doc"; type="text/html"
   vary: Accept
 

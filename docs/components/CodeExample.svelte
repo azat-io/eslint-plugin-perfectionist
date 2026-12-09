@@ -24,7 +24,6 @@
     lineLength,
     initial,
   }
-  let initialLines = initial.split(/\r\n|\r|\n/u).length
   let mounted = false
 
   let selected = 'initial' as Type
@@ -109,10 +108,7 @@
     {lang}
   />
 {:else}
-  <div
-    style:block-size="calc({initialLines}lh + var(--space-m) * 2)"
-    class="code-loader"
-  ></div>
+  <pre tabindex="0"><code>{initial}</code></pre>
 {/if}
 <p class="playground">
   <a
@@ -174,12 +170,5 @@
       inline-size: 1.1em;
       block-size: 1.1em;
     }
-  }
-
-  .code-loader {
-    font: var(--font-code);
-    background: var(--color-code-background);
-    border: 1px solid var(--color-border-primary);
-    border-radius: var(--border-radius);
   }
 </style>

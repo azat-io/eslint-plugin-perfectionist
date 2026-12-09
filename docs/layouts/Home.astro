@@ -29,12 +29,23 @@ let { keywords = [], description } = Astro.props
   <Body>
     <Header />
     <Sidebar isMobileOnly />
-    <Hero />
-    <AboutBlock />
-    <Installation />
-    <CodeStyle />
-    <CommunityBlock />
-    <DemoBlock />
+    <main
+      tabindex="-1"
+      id="main"
+    >
+      <Hero />
+      <AboutBlock />
+      <Installation />
+      <CodeStyle />
+      <CommunityBlock />
+      <DemoBlock />
+    </main>
     <Footer />
   </Body>
 </Html>
+
+<style>
+  main {
+    outline: none;
+  }
+</style>
