@@ -8342,7 +8342,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('keeps method overload signatures together and in order', async () => {
+    it('considers the latest overload signature if the implementation is not present', async () => {
       await invalid({
         output: dedent`
           type Type = {
