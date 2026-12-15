@@ -34,16 +34,10 @@ export function buildStringFormatter({
     }
     switch (specialCharacters) {
       case 'remove':
-        valueToCompare = valueToCompare.replaceAll(
-          /[^a-z\u{C0}-\u{24F}\u{1E00}-\u{1EFF}]+/giu,
-          '',
-        )
+        valueToCompare = valueToCompare.replaceAll(/[^\p{L}\p{M}]+/gu, '')
         break
       case 'trim':
-        valueToCompare = valueToCompare.replaceAll(
-          /^[^a-z\u{C0}-\u{24F}\u{1E00}-\u{1EFF}]+/giu,
-          '',
-        )
+        valueToCompare = valueToCompare.replaceAll(/^[^\p{L}\p{M}]+/gu, '')
         break
       case 'keep':
         break
