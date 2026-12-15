@@ -47,5 +47,22 @@ describe('buildStringFormatter', () => {
       })
       expect(formatString(stringWithSpecialCharacters)).toBe('Foo,Bar!$%^')
     })
+
+    it("should keep non-Latin letters when option is 'remove'", () => {
+      let formatString = buildStringFormatter({
+        specialCharacters: 'remove',
+        ignoreCase: false,
+      })
+      expect(formatString('_你好, 世界/हिंदी')).toBe('你好世界हिंदी')
+    })
+
+    it("should keep leading non-Latin letters when option is 'trim'", () => {
+      let formatString = buildStringFormatter({
+        specialCharacters: 'trim',
+        ignoreCase: false,
+      })
+      expect(formatString('_你好')).toBe('你好')
+      expect(formatString('हिंदी')).toBe('हिंदी')
+    })
   })
 })
