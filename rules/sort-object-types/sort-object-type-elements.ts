@@ -13,9 +13,11 @@ import {
   allSelectors,
   type Options,
 } from './types'
+import { populateSortingNodeGroupsWithOverloadSignature } from '../../utils/overload-signature/populate-sorting-node-groups-with-overload-signature'
 import { nameOrValueComparatorByOptionsComputer } from '../../utils/compare/name-or-value-comparator-by-options-computer'
 import { validateNewlinesAndPartitionConfig } from '../../utils/validate-newlines-and-partition-config'
 import { buildOptionsByGroupIndexComputer } from '../../utils/build-options-by-group-index-computer'
+import { computeOverloadSignatureGroups } from './compute-overload-signature-groups'
 import { validateCustomSortConfig } from '../../utils/validate-custom-sort-config'
 import { computeMatchedContextOptions } from './compute-matched-context-options'
 import { getEslintDisabledLines } from '../../utils/get-eslint-disabled-lines'
@@ -211,7 +213,13 @@ export function sortObjectTypeElements<MessageIds extends string>({
     })
   }
 
-  let nodes = formattedMembers.flat()
+  let sortingNodeGroups: SortObjectTypesSortingNode[][] =
+    populateSortingNodeGroupsWithOverloadSignature({
+      overloadSignatureGroups: computeOverloadSignatureGroups(elements),
+      sortingNodeGroups: formattedMembers,
+    })
+
+  let nodes = sortingNodeGroups.flat()
   reportAllErrors<MessageIds>({
     sortNodesExcludingEslintDisabled,
     availableMessageIds,
@@ -223,7 +231,7 @@ export function sortObjectTypeElements<MessageIds extends string>({
   function sortNodesExcludingEslintDisabled(
     ignoreEslintDisabledNodes: boolean,
   ): SortObjectTypesSortingNode[] {
-    return formattedMembers.flatMap(groupedNodes =>
+    return sortingNodeGroups.flatMap(groupedNodes =>
       sortNodesByGroups({
         isNodeIgnoredForGroup: ({ groupOptions, node }) => {
           switch (groupOptions.sortBy) {

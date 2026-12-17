@@ -6003,6 +6003,34 @@ describe('sort-interfaces', () => {
       })
     })
 
+    it('considers the latest overload signature if the implementation is not present', async () => {
+      await invalid({
+        output: dedent`
+          interface Interface {
+            b(): void
+            b(arg: string): void
+            a(arg: string | number | boolean): void
+            a(): void
+          }
+        `,
+        code: dedent`
+          interface Interface {
+            a(arg: string | number | boolean): void
+            a(): void
+            b(): void
+            b(arg: string): void
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedInterfacePropertiesOrder',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
     it('sorts complex predefined groups', async () => {
       await invalid({
         errors: [

@@ -14535,6 +14535,19 @@ describe('sort-classes', () => {
         options: [options],
       })
     })
+
+    it('keeps constructor overload signatures before the implementation', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            constructor(kind: 'N', value?: string)
+            constructor(kind: 'C')
+            constructor(kind: 'N' | 'C', value?: string) {}
+          }
+        `,
+        options: [options],
+      })
+    })
   })
 
   describe('custom', () => {

@@ -8342,6 +8342,34 @@ describe('sort-object-types', () => {
       })
     })
 
+    it('considers the latest overload signature if the implementation is not present', async () => {
+      await invalid({
+        output: dedent`
+          type Type = {
+            b(): void
+            b(arg: string): void
+            a(arg: string | number | boolean): void
+            a(): void
+          }
+        `,
+        code: dedent`
+          type Type = {
+            a(arg: string | number | boolean): void
+            a(): void
+            b(): void
+            b(arg: string): void
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedObjectTypesOrder',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
     it.each([
       ['string pattern', '^[rgb]$'],
       ['array with string pattern', ['noMatch', '^[rgb]$']],

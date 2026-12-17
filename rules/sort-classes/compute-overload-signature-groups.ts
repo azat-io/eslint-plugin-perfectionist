@@ -23,7 +23,10 @@ export function computeOverloadSignatureGroups(
         classElement.type === AST_NODE_TYPES.MethodDefinition ||
         classElement.type === AST_NODE_TYPES.TSAbstractMethodDefinition,
     )
-    .filter(classElement => classElement.kind === 'method')
+    .filter(
+      classElement =>
+        classElement.kind === 'method' || classElement.kind === 'constructor',
+    )
 
   let staticOverloadSignaturesByName = new Map<string, Method[]>()
   let overloadSignaturesByName = new Map<string, Method[]>()
