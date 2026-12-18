@@ -23,6 +23,12 @@ interface MakeOrderFixesParameters {
   ignoreFirstNodeHighestBlockComment?: boolean
 
   /**
+   * Value of the token that precedes each node, such as `|` in unions. Comments
+   * above this token move with the node that follows it.
+   */
+  tokenValueToIgnoreBefore?: string
+
+  /**
    * ESLint source code object for accessing text and ranges.
    */
   sourceCode: TSESLint.SourceCode
@@ -88,6 +94,7 @@ interface MakeOrderFixesParameters {
  */
 export function makeOrderFixes({
   ignoreFirstNodeHighestBlockComment,
+  tokenValueToIgnoreBefore,
   sortedNodes,
   sourceCode,
   options,
