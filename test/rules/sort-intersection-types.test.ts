@@ -288,6 +288,34 @@ describe('sort-intersection-types', () => {
           options: [options],
         })
       })
+
+      it('moves comments above an operator on its own line', async () => {
+        await invalid({
+          errors: [
+            {
+              messageId: 'unexpectedIntersectionTypesOrder',
+              data: { right: 'A', left: 'B' },
+            },
+          ],
+          output: dedent`
+            type Type =
+              // A
+              &
+                A
+              &
+                B
+          `,
+          code: dedent`
+            type Type =
+              &
+                B
+              // A
+              &
+                A
+          `,
+          options: [options],
+        })
+      })
     })
 
     it('sorts intersections using groups', async () => {
