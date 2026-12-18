@@ -163,6 +163,14 @@ export interface ReportAllErrorsParameters<
   ignoreFirstNodeHighestBlockComment?: boolean
 
   /**
+   * Value of the token that precedes each node, such as `|` in unions.
+   *
+   * Comments placed above this token belong to the node that follows it and
+   * move with that node when it is reordered, while the token stays in place.
+   */
+  tokenValueToIgnoreBefore?: string
+
+  /**
    * Array of all nodes to check for ordering violations.
    *
    * These are the nodes in their current order in the source code. The function
@@ -221,6 +229,7 @@ export function reportAllErrors<
   ignoreFirstNodeHighestBlockComment,
   sortNodesExcludingEslintDisabled,
   newlinesBetweenValueGetter,
+  tokenValueToIgnoreBefore,
   availableMessageIds,
   context,
   options,
@@ -249,6 +258,7 @@ export function reportAllErrors<
     sortedNodes: sortedNodesExcludingEslintDisabled,
     ignoreFirstNodeHighestBlockComment,
     newlinesBetweenValueGetter,
+    tokenValueToIgnoreBefore,
     sourceCode,
     options,
     nodes,
