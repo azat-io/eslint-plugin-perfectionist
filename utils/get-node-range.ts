@@ -115,8 +115,8 @@ export function getNodeRange({
 
     let decoratorTopCommentStart = computeHighestCommentStart({
       comments: getCommentsBefore({ node: decorators[0], sourceCode }),
-      anchorLine: decorators[0].loc.start.line,
       ignoreHighestBlockComment,
+      sourceCode,
       options,
     })
     if (decoratorTopCommentStart !== undefined) {
@@ -141,8 +141,8 @@ export function getNodeRange({
 
   let topCommentStart = computeHighestCommentStart({
     comments: getCommentsBefore({ sourceCode, node }),
-    anchorLine: node.loc.start.line,
     ignoreHighestBlockComment,
+    sourceCode,
     options,
   })
   if (topCommentStart !== undefined) {
@@ -154,12 +154,14 @@ export function getNodeRange({
 
 function computeHighestCommentStart({
   ignoreHighestBlockComment,
-  anchorLine,
+  sourceCode,
   comments,
   options,
-}: Pick<GetNodeRangeParameters, 'ignoreHighestBlockComment' | 'options'> & {
+}: Pick<
+  GetNodeRangeParameters,
+  'ignoreHighestBlockComment' | 'sourceCode' | 'options'
+> & {
   comments: TSESTree.Comment[]
-  anchorLine: number
 }): undefined | number {
   let highestBlockComment = comments.find(comment => comment.type === 'Block')
   let highestCommentStart: undefined | number
@@ -182,12 +184,13 @@ function computeHighestCommentStart({
     }
 
     /**
-     * Check for newlines between comments or between the first comment and the
-     * node.
+     * Check for newlines between the comment and the comment or token that
+     * follows it.
      */
-    let previousCommentOrAnchorLine =
-      i === comments.length - 1 ? anchorLine : comments[i + 1]!.loc.start.line
-    if (comment.loc.end.line !== previousCommentOrAnchorLine - 1) {
+    let nextTokenOrComment = sourceCode.getTokenAfter(comment, {
+      includeComments: true,
+    })!
+    if (comment.loc.end.line !== nextTokenOrComment.loc.start.line - 1) {
       break
     }
 
