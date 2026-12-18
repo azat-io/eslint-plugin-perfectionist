@@ -166,8 +166,9 @@ export function makeOrderFixes({
       let sortedCommentsRange = computeSeparatorComment(sortedNode)
       let sortedCommentsText =
         sortedCommentsRange ? sourceCode.text.slice(...sortedCommentsRange) : ''
-      if (
-        commentsRange &&
+      if (!commentsRange) {
+        sortedNodeCode = sortedCommentsText + sortedNodeCode
+      } else if (
         sourceCode.text.slice(...commentsRange) !== sortedCommentsText
       ) {
         fixes.push(fixer.replaceTextRange(commentsRange, sortedCommentsText))
