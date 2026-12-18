@@ -1,3 +1,4 @@
+import type { TSESTree } from '@typescript-eslint/types'
 import type { TSESLint } from '@typescript-eslint/utils'
 
 import type { CommonPartitionOptions } from '../types/common-partition-options'
@@ -159,6 +160,20 @@ export function makeOrderFixes({
     ) {
       sortedNodeCode += ';'
     }
+
+    if (tokenValueToIgnoreBefore) {
+      let commentsRange = computeSeparatorComment(node)
+      let sortedCommentsRange = computeSeparatorComment(sortedNode)
+      let sortedCommentsText =
+        sortedCommentsRange ? sourceCode.text.slice(...sortedCommentsRange) : ''
+      if (
+        commentsRange &&
+        sourceCode.text.slice(...commentsRange) !== sortedCommentsText
+      ) {
+        fixes.push(fixer.replaceTextRange(commentsRange, sortedCommentsText))
+      }
+    }
+
     fixes.push(
       fixer.replaceTextRange(
         getNodeRange({
@@ -175,4 +190,24 @@ export function makeOrderFixes({
   }
 
   return fixes
+
+  function computeSeparatorComment(node: TSESTree.Node): TSESTree.Range | null {
+    let separator = sourceCode.getTokenBefore(node)
+    /* v8 ignore next 3 -- @preserve A type is always preceded by a token. */
+    if (!separator) {
+      return null
+    }
+    if (separator.value !== tokenValueToIgnoreBefore) {
+      return null
+    }
+
+    let [separatorStart] = separator.range
+    let [commentsStart] = getNodeRange({
+      tokenValueToIgnoreBefore,
+      sourceCode,
+      options,
+      node,
+    })
+    return [Math.min(commentsStart, separatorStart), separatorStart]
+  }
 }
