@@ -563,16 +563,16 @@ describe('sort-union-types', () => {
         output: dedent`
           type T =
             // Part: A
+            // Not partition comment
             | BBB
             | CC
-            // Not partition comment
             | D
             // Part: B
             | AAA
             | E
             // Part: C
-            | FFF
             // Not partition comment
+            | FFF
             | GG
         `,
         code: dedent`
@@ -2558,16 +2558,16 @@ describe('sort-union-types', () => {
         output: dedent`
           type T =
             // Part: A
+            // Not partition comment
             | BBB
             | CC
-            // Not partition comment
             | D
             // Part: B
             | AAA
             | E
             // Part: C
-            | FFF
             // Not partition comment
+            | FFF
             | GG
         `,
         code: dedent`
@@ -4172,16 +4172,16 @@ describe('sort-union-types', () => {
         output: dedent`
           type T =
             // Part: A
+            // Not partition comment
             | BBB
             | CC
-            // Not partition comment
             | D
             // Part: B
             | AAA
             | E
             // Part: C
-            | FFF
             // Not partition comment
+            | FFF
             | GG
         `,
         code: dedent`
