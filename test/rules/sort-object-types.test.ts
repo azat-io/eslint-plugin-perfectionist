@@ -3922,6 +3922,26 @@ describe('sort-object-types', () => {
         `,
       })
     })
+
+    it('keeps overload signatures in the group of the last signature', async () => {
+      await valid({
+        code: dedent`
+          type Type = {
+            b(value: string): string
+            b(
+              value: unknown,
+            ): unknown
+            a(): void
+          }
+        `,
+        options: [
+          {
+            ...options,
+            groups: ['multiline-method', 'method'],
+          },
+        ],
+      })
+    })
   })
 
   describe('natural', () => {

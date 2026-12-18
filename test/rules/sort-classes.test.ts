@@ -4351,6 +4351,41 @@ describe('sort-classes', () => {
       },
     )
 
+    it.each([1, 'ignore', 0])(
+      'enforces 0 newline between constructor overload signatures by default when newlinesBetween is %s',
+      async newlinesBetween => {
+        await invalid({
+          errors: [
+            {
+              data: { right: 'constructor', left: 'constructor' },
+              messageId: 'extraSpacingBetweenClassMembers',
+            },
+            {
+              data: { right: 'constructor', left: 'constructor' },
+              messageId: 'extraSpacingBetweenClassMembers',
+            },
+          ],
+          output: dedent`
+            class Class {
+              constructor(a: string)
+              constructor(a: number)
+              constructor(a: string | number) {}
+            }
+          `,
+          code: dedent`
+            class Class {
+              constructor(a: string)
+
+              constructor(a: number)
+
+              constructor(a: string | number) {}
+            }
+          `,
+          options: [{ ...options, newlinesBetween }],
+        })
+      },
+    )
+
     it('distinguishes between static and non-static overload signatures', async () => {
       await invalid({
         output: dedent`
@@ -14543,6 +14578,18 @@ describe('sort-classes', () => {
             constructor(kind: 'N', value?: string)
             constructor(kind: 'C')
             constructor(kind: 'N' | 'C', value?: string) {}
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('considers the latest constructor overload signature if the implementation is not present', async () => {
+      await valid({
+        code: dedent`
+          declare class Class {
+            constructor(kind: 'C')
+            constructor(kind: 'N', value?: string)
           }
         `,
         options: [options],
