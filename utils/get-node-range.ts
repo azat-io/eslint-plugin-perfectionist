@@ -33,6 +33,12 @@ interface GetNodeRangeParameters {
   implicitDecorators: TSESTree.Decorator[] | undefined
 
   /**
+   * Value of the token that may precede the node. When the node has no comments
+   * directly above it, comments above this token are included in the range.
+   */
+  tokenValueToIgnoreBefore: undefined | string
+
+  /**
    * Whether to exclude the highest-level block comment from the range. Useful
    * for preserving file-level documentation comments in their original
    * position.
@@ -100,6 +106,7 @@ interface GetNodeRangeParameters {
  */
 export function getNodeRange({
   ignoreHighestBlockComment,
+  tokenValueToIgnoreBefore,
   implicitDecorators,
   sourceCode,
   options,
@@ -140,7 +147,7 @@ export function getNodeRange({
   }
 
   let topCommentStart = computeHighestCommentStart({
-    comments: getCommentsBefore({ sourceCode, node }),
+    comments: getCommentsBefore({ tokenValueToIgnoreBefore, sourceCode, node }),
     ignoreHighestBlockComment,
     sourceCode,
     options,

@@ -143,6 +143,7 @@ export function makeNewlinesBetweenFixes<T extends SortingNode>({
 
     let currentNodeRange = getNodeRange({
       implicitDecorators: sortingNode.implicitDecorators,
+      tokenValueToIgnoreBefore: undefined,
       ignoreHighestBlockComment: false,
       node: sortingNode.node,
       sourceCode,
@@ -150,6 +151,7 @@ export function makeNewlinesBetweenFixes<T extends SortingNode>({
     })
     let nextNodeRangeStart = getNodeRange({
       implicitDecorators: nextSortingNode.implicitDecorators,
+      tokenValueToIgnoreBefore: undefined,
       ignoreHighestBlockComment: false,
       node: nextSortingNode.node,
       sourceCode,

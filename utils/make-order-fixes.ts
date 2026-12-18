@@ -120,6 +120,7 @@ export function makeOrderFixes({
         ignoreHighestBlockComment:
           !!ignoreFirstNodeHighestBlockComment && isSortedNodeFirstNode,
         implicitDecorators: sortedSortingNode.implicitDecorators,
+        tokenValueToIgnoreBefore: undefined,
         node: sortedNode,
         sourceCode,
         options,
@@ -164,6 +165,7 @@ export function makeOrderFixes({
         getNodeRange({
           ignoreHighestBlockComment:
             !!ignoreFirstNodeHighestBlockComment && isNodeFirstNode,
+          tokenValueToIgnoreBefore: undefined,
           implicitDecorators,
           sourceCode,
           options,
