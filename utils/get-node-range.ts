@@ -40,6 +40,13 @@ interface GetNodeRangeParameters {
   ignoreHighestBlockComment?: boolean
 
   /**
+   * Value of the token that may precede the node, such as `|` in unions. When
+   * the node has no comments directly above it, comments above this token are
+   * included in the range.
+   */
+  tokenValueToIgnoreBefore?: string
+
+  /**
    * ESLint source code object for accessing comments and tokens.
    */
   sourceCode: TSESLint.SourceCode
@@ -100,6 +107,7 @@ interface GetNodeRangeParameters {
  */
 export function getNodeRange({
   ignoreHighestBlockComment,
+  tokenValueToIgnoreBefore,
   implicitDecorators,
   sourceCode,
   options,
@@ -140,7 +148,7 @@ export function getNodeRange({
   }
 
   let topCommentStart = computeHighestCommentStart({
-    comments: getCommentsBefore({ sourceCode, node }),
+    comments: getCommentsBefore({ tokenValueToIgnoreBefore, sourceCode, node }),
     ignoreHighestBlockComment,
     sourceCode,
     options,
