@@ -1,17 +1,11 @@
-<!-- Thank you for contributing! -->
+<!--
+Thanks for contributing!
 
-### Description
+Briefly describe what changed and why.
+Link any related issues (e.g. Fixes #123).
 
-<!-- What changed and why? e.g. fixes #123 -->
-
-### Reviewer notes
-
-<!-- Optional: where should reviewers focus? -->
-
----
-
-### Pre-merge checklist
-
-- [ ] No similar open PR exists
-- [ ] Description explains problem/solution or links an issue
-- [ ] Tests added/updated when needed
+If relevant, include:
+- A before-and-after example.
+- How you verified the change.
+- Anything reviewers should pay special attention to.
+-->
