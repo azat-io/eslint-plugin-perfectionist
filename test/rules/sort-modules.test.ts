@@ -2915,6 +2915,108 @@ describe('sort-modules', () => {
     testDependencyDetection(false)
 
     describe('experimental detection specific', () => {
+      it('keeps a base class before a subclass referenced lazily by a decorator', async () => {
+        await valid({
+          code: dedent`
+            class X {}
+            run()
+            @Component({ imports: [forwardRef(() => A)] })
+            export class B extends X {}
+
+            export class A extends B {}
+          `,
+          options: [options],
+        })
+      })
+
+      it('still sorts unrelated classes next to an inheritance cycle', async () => {
+        await invalid({
+          errors: [
+            {
+              messageId: 'unexpectedModulesOrder',
+              data: { right: 'A', left: 'B' },
+            },
+          ],
+          output: dedent`
+            class Z {
+              @Inject(forwardRef(() => A))
+              method() {}
+            }
+            class A extends Z {}
+            class B {}
+          `,
+          code: dedent`
+            class Z {
+              @Inject(forwardRef(() => A))
+              method() {}
+            }
+            class B {}
+            class A extends Z {}
+          `,
+          options: [options],
+        })
+      })
+
+      it('keeps callback dependencies that do not close a cycle', async () => {
+        await invalid({
+          errors: [
+            {
+              data: { nodeDependentOnRight: 'A', right: 'B' },
+              messageId: 'unexpectedModulesDependencyOrder',
+            },
+          ],
+          output: dedent`
+            class B {}
+
+            @Register(() => B)
+            class A {}
+          `,
+          code: dedent`
+            @Register(() => B)
+            class A {}
+
+            class B {}
+          `,
+          options: [options],
+        })
+      })
+
+      it('keeps the base before its subclass in overlapping decorator cycles', async () => {
+        await invalid({
+          errors: [
+            {
+              messageId: 'unexpectedModulesOrder',
+              data: { right: 'B', left: 'A' },
+            },
+            {
+              data: { nodeDependentOnRight: 'A', right: 'C' },
+              messageId: 'unexpectedModulesDependencyOrder',
+            },
+          ],
+          output: dedent`
+            @Register(() => C)
+            @Register(() => D)
+            class B {}
+            class C extends B {}
+            @Register(() => C)
+            class A {}
+            @Register(() => B)
+            class D {}
+          `,
+          code: dedent`
+            @Register(() => C)
+            class A {}
+            @Register(() => C)
+            @Register(() => D)
+            class B {}
+            class C extends B {}
+            @Register(() => B)
+            class D {}
+          `,
+          options: [options],
+        })
+      })
+
       it('detects dependencies in method decorators', async () => {
         await invalid({
           errors: [

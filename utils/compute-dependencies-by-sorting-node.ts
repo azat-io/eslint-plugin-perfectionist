@@ -9,6 +9,7 @@ import { rangeContainsRange } from './range-contains-range'
 export type ShouldIgnoreIdentifierComputer<T> = (parameters: {
   identifier: TSESTree.JSXIdentifier | TSESTree.Identifier
   referencingSortingNode: T
+  referencedSortingNode: T
 }) => boolean
 export type AdditionalIdentifierDependenciesComputer<T> = (parameters: {
   reference: TSESLint.Scope.Reference
@@ -117,15 +118,6 @@ function computeMainIdentifierDependencies<
   referencingSortingNode: T
   sortingNodes: T[]
 }): T[] {
-  if (
-    shouldIgnoreIdentifierComputer?.({
-      referencingSortingNode,
-      identifier,
-    })
-  ) {
-    return []
-  }
-
   let [firstIdentifier] = resolved.identifiers
   if (!firstIdentifier) {
     return []
@@ -143,6 +135,16 @@ function computeMainIdentifierDependencies<
   }
 
   if (referencedSortingNode === referencingSortingNode) {
+    return []
+  }
+
+  if (
+    shouldIgnoreIdentifierComputer?.({
+      referencingSortingNode,
+      referencedSortingNode,
+      identifier,
+    })
+  ) {
     return []
   }
 
