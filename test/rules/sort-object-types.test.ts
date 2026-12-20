@@ -3942,6 +3942,18 @@ describe('sort-object-types', () => {
         ],
       })
     })
+
+    it('keeps overload signatures with string keys in order', async () => {
+      await valid({
+        code: dedent`
+          type Type = {
+            'format'(value: string): string
+            'format'(value: boolean | string): boolean | string
+          }
+        `,
+        options: [options],
+      })
+    })
   })
 
   describe('natural', () => {
@@ -8387,6 +8399,25 @@ describe('sort-object-types', () => {
           },
         ],
         options: [options],
+      })
+    })
+
+    it('keeps overload signatures in order when the last one is in another partition', async () => {
+      await valid({
+        code: dedent`
+          type Type = {
+            format(value: string): string
+            format(value: string | number): string | number
+
+            format(value: unknown): unknown
+          }
+        `,
+        options: [
+          {
+            ...options,
+            partitionByNewLine: true,
+          },
+        ],
       })
     })
 

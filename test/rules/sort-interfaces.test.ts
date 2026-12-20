@@ -3211,6 +3211,18 @@ describe('sort-interfaces', () => {
         options: [{ ...options, groups: ['multiline-method', 'method'] }],
       })
     })
+
+    it('keeps overload signatures with string keys in order', async () => {
+      await valid({
+        code: dedent`
+          interface Interface {
+            'format'(value: string): string
+            'format'(value: boolean | string): boolean | string
+          }
+        `,
+        options: [options],
+      })
+    })
   })
 
   describe('natural', () => {
@@ -6043,6 +6055,25 @@ describe('sort-interfaces', () => {
           },
         ],
         options: [options],
+      })
+    })
+
+    it('keeps overload signatures in order when the last one is in another partition', async () => {
+      await valid({
+        code: dedent`
+          interface Interface {
+            format(value: string): string
+            format(value: string | number): string | number
+
+            format(value: unknown): unknown
+          }
+        `,
+        options: [
+          {
+            ...options,
+            partitionByNewLine: true,
+          },
+        ],
       })
     })
 

@@ -23,12 +23,15 @@ export function computeOverloadSignatureGroups(
     if (
       element.type !== AST_NODE_TYPES.TSMethodSignature ||
       element.kind !== 'method' ||
-      element.key.type !== AST_NODE_TYPES.Identifier
+      element.computed
     ) {
       continue
     }
 
-    let { name } = element.key
+    let name =
+      element.key.type === AST_NODE_TYPES.Identifier ?
+        element.key.name
+      : String(element.key.value)
     let overloadSignaturesArray = overloadSignaturesByName.get(name)
 
     if (!overloadSignaturesArray) {

@@ -215,7 +215,9 @@ export function sortObjectTypeElements<MessageIds extends string>({
 
   let sortingNodeGroups: SortObjectTypesSortingNode[][] =
     populateSortingNodeGroupsWithOverloadSignature({
-      overloadSignatureGroups: computeOverloadSignatureGroups(elements),
+      overloadSignatureGroups: formattedMembers.flatMap(sortingNodes =>
+        computeOverloadSignatureGroups(sortingNodes.map(({ node }) => node)),
+      ),
       sortingNodeGroups: formattedMembers,
     })
 
