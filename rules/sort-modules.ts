@@ -453,27 +453,43 @@ function analyzeModule({
   }
   sortingNodeGroups = limitDependenciesToBlocks(sortingNodeGroups)
 
-  let sortingNodes = sortingNodeGroups.flat()
+  // Equal names can belong to different declarations of a merged enum.
+  // Resolve dependency names within each block so a declaration cannot
+  // move across an intervening statement.
+  let groupsByBlock = new Map<number, SortModulesSortingNode[][]>()
+  for (let group of sortingNodeGroups) {
+    let first = group[0]
+    if (!first) {
+      continue
+    }
+    let groups = groupsByBlock.get(first.blockId) ?? []
+    groups.push(group)
+    groupsByBlock.set(first.blockId, groups)
+  }
 
-  reportAllErrors<MessageId, SortModulesSortingNode>({
-    availableMessageIds: {
-      missedSpacingBetweenMembers: MISSED_SPACING_ERROR_ID,
-      unexpectedDependencyOrder: DEPENDENCY_ORDER_ERROR_ID,
-      extraSpacingBetweenMembers: EXTRA_SPACING_ERROR_ID,
-      unexpectedGroupOrder: GROUP_ORDER_ERROR_ID,
-      unexpectedOrder: ORDER_ERROR_ID,
-    },
-    newlinesBetweenValueGetter: overloadSignatureNewlinesBetweenValueGetter,
-    sortNodesExcludingEslintDisabled,
-    nodes: sortingNodes,
-    options,
-    context,
-  })
+  for (let groups of groupsByBlock.values()) {
+    reportAllErrors<MessageId, SortModulesSortingNode>({
+      availableMessageIds: {
+        missedSpacingBetweenMembers: MISSED_SPACING_ERROR_ID,
+        unexpectedDependencyOrder: DEPENDENCY_ORDER_ERROR_ID,
+        extraSpacingBetweenMembers: EXTRA_SPACING_ERROR_ID,
+        unexpectedGroupOrder: GROUP_ORDER_ERROR_ID,
+        unexpectedOrder: ORDER_ERROR_ID,
+      },
+      newlinesBetweenValueGetter: overloadSignatureNewlinesBetweenValueGetter,
+      sortNodesExcludingEslintDisabled: ignoreDisabled =>
+        sortBlock(groups, ignoreDisabled),
+      nodes: groups.flat(),
+      options,
+      context,
+    })
+  }
 
-  function sortNodesExcludingEslintDisabled(
+  function sortBlock(
+    groups: SortModulesSortingNode[][],
     ignoreEslintDisabledNodes: boolean,
   ): SortModulesSortingNode[] {
-    let nodesSortedByGroups = sortingNodeGroups.flatMap(sortingNodeGroup =>
+    let nodesSortedByGroups = groups.flatMap(sortingNodeGroup =>
       sortNodesByGroups({
         comparatorByOptionsComputer: buildComparatorByOptionsComputer({
           useExperimentalDependencyDetection:

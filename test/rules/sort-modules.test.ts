@@ -2646,6 +2646,18 @@ describe('sort-modules', () => {
           })
         })
 
+        it('keeps merged enum declarations on their own sides of a snapshot', async () => {
+          await valid({
+            code: dedent`
+              enum Skill { Begin = 1 }
+              export enum K { Start = Skill.Begin }
+              export const snapshot = Object.keys(Skill)
+              enum Skill { End = 2 }
+            `,
+            options: [{ ...options, useExperimentalDependencyDetection }],
+          })
+        })
+
         it('detects dependencies in decorator expressions', async () => {
           await invalid({
             output: dedent`
