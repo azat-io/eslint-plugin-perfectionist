@@ -453,12 +453,13 @@ function analyzeModule({
   }
   sortingNodeGroups = limitDependenciesToBlocks(sortingNodeGroups)
 
-  // Equal names can belong to different declarations of a merged enum.
-  // Resolve dependency names within each block so a declaration cannot
-  // move across an intervening statement.
+  /**
+   * Resolve dependencies within each block so merged enum declarations cannot
+   * move across an intervening statement.
+   */
   let groupsByBlock = new Map<number, SortModulesSortingNode[][]>()
   for (let group of sortingNodeGroups) {
-    let first = group[0]
+    let [first] = group
     if (!first) {
       continue
     }
@@ -476,9 +477,9 @@ function analyzeModule({
         unexpectedGroupOrder: GROUP_ORDER_ERROR_ID,
         unexpectedOrder: ORDER_ERROR_ID,
       },
-      newlinesBetweenValueGetter: overloadSignatureNewlinesBetweenValueGetter,
       sortNodesExcludingEslintDisabled: ignoreDisabled =>
         sortBlock(groups, ignoreDisabled),
+      newlinesBetweenValueGetter: overloadSignatureNewlinesBetweenValueGetter,
       nodes: groups.flat(),
       options,
       context,
