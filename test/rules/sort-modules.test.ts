@@ -2679,7 +2679,7 @@ describe('sort-modules', () => {
               enum K { Seen = Object.keys(Skill).length }
               enum Skill { End = 2 }
             `,
-            options: [{ type: 'unsorted', useExperimentalDependencyDetection }],
+            options: [{ useExperimentalDependencyDetection, type: 'unsorted' }],
           })
         })
 
