@@ -6077,6 +6077,59 @@ describe('sort-interfaces', () => {
       })
     })
 
+    it('keeps overload signatures with computed keys in order', async () => {
+      await valid({
+        code: dedent`
+          interface Formatter {
+            format(input: string): string
+            ['format'](v: unknown): null
+            format(): void
+          }
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        output: dedent`
+          interface Interface {
+            [format](value: string | number): unknown
+            format(input: string): string
+            format(): void
+          }
+        `,
+        code: dedent`
+          interface Interface {
+            format(input: string): string
+            format(): void
+            [format](value: string | number): unknown
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedInterfacePropertiesOrder',
+            data: { right: 'format', left: 'format' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('keeps overload signatures in place when one of them is disabled', async () => {
+      await valid({
+        code: dedent`
+          interface Interface {
+            f(x: string | number | boolean): 'first'
+            // eslint-disable-next-line rule-to-test/sort-interfaces
+            f(x: string | number): 'second'
+            z(): 'intermediate'
+            f(x: any): any
+          }
+        `,
+        linterOptions: { reportUnusedDisableDirectives: 'off' },
+        options: [options],
+      })
+    })
+
     it('sorts complex predefined groups', async () => {
       await invalid({
         errors: [

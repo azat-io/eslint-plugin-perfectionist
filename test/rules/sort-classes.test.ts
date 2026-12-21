@@ -14595,6 +14595,118 @@ describe('sort-classes', () => {
         options: [options],
       })
     })
+
+    it('keeps a computed method named constructor out of the constructor overload signatures', async () => {
+      await invalid({
+        errors: [
+          {
+            data: {
+              rightGroup: 'constructor',
+              right: 'constructor',
+              left: 'constructor',
+              leftGroup: 'method',
+            },
+            messageId: 'unexpectedClassesGroupOrder',
+          },
+        ],
+        output: dedent`
+          class Class {
+            constructor(a: string)
+            constructor(a: string | number) {}
+            [constructor]() {}
+          }
+        `,
+        code: dedent`
+          class Class {
+            [constructor]() {}
+            constructor(a: string)
+            constructor(a: string | number) {}
+          }
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            data: {
+              rightGroup: 'constructor',
+              right: 'constructor',
+              left: 'constructor',
+              leftGroup: 'method',
+            },
+            messageId: 'unexpectedClassesGroupOrder',
+          },
+        ],
+        output: dedent`
+          class Class {
+            constructor(a: string)
+            constructor(a: string | number) {}
+            ['constructor']() {}
+          }
+        `,
+        code: dedent`
+          class Class {
+            ['constructor']() {}
+            constructor(a: string)
+            constructor(a: string | number) {}
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps overload signatures with string keys in order', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            'format'(value: string): string
+            'format'(value: boolean | string): boolean | string
+            'format'(value: unknown): unknown {
+              return value
+            }
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps overload signatures in order when the implementation is in another partition', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            format(value: string): string
+            format(value: string | number): string | number
+
+            format(value: unknown): unknown {
+              return value
+            }
+          }
+        `,
+        options: [
+          {
+            ...options,
+            partitionByNewLine: true,
+          },
+        ],
+      })
+    })
+
+    it('keeps overload signatures in place when one of them is disabled', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            y(): void {}
+            // eslint-disable-next-line rule-to-test/sort-classes
+            f(x: string): 'first'
+            f(x: string | number): 'second'
+            f(x: unknown): unknown { return x }
+          }
+        `,
+        linterOptions: { reportUnusedDisableDirectives: 'off' },
+        options: [options],
+      })
+    })
   })
 
   describe('custom', () => {

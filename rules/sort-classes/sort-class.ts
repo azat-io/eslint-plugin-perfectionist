@@ -23,6 +23,7 @@ import {
 } from './types'
 import { buildOverloadSignatureNewlinesBetweenValueGetter } from '../../utils/overload-signature/build-overload-signature-newlines-between-value-getter'
 import { populateSortingNodeGroupsWithOverloadSignature } from '../../utils/overload-signature/populate-sorting-node-groups-with-overload-signature'
+import { computePinnedOverloadSignatureSortingNodes } from '../../utils/overload-signature/compute-pinned-overload-signature-sorting-nodes'
 import { populateSortingNodeGroupsWithDependencies } from '../../utils/populate-sorting-node-groups-with-dependencies'
 import { defaultComparatorByOptionsComputer } from '../../utils/compare/default-comparator-by-options-computer'
 import { validateNewlinesAndPartitionConfig } from '../../utils/validate-newlines-and-partition-config'
@@ -327,9 +328,15 @@ export function sortClass({
     [[]],
   )
 
+  let overloadSignatureGroups =
+    sortingNodeGroupsWithoutOverloadSignature.flatMap(sortingNodes =>
+      computeOverloadSignatureGroups(
+        sortingNodes.map(sortingNode => sortingNode.node),
+      ),
+    )
   let sortingNodeGroups = populateSortingNodeGroupsWithOverloadSignature({
-    overloadSignatureGroups: computeOverloadSignatureGroups(classElements),
     sortingNodeGroups: sortingNodeGroupsWithoutOverloadSignature,
+    overloadSignatureGroups,
   })
 
   if (options.useExperimentalDependencyDetection) {
@@ -347,6 +354,12 @@ export function sortClass({
   }
 
   let sortingNodes = sortingNodeGroups.flat()
+  let pinnedOverloadSignatureNodes = computePinnedOverloadSignatureSortingNodes(
+    {
+      overloadSignatureGroups,
+      sortingNodes,
+    },
+  )
 
   reportAllErrors<MessageId, SortClassesSortingNode>({
     availableMessageIds: {
@@ -369,6 +382,7 @@ export function sortClass({
     let nodesSortedByGroups = sortingNodeGroups.flatMap(sortingNodeGroup =>
       sortNodesByGroups({
         isNodeIgnored: sortingNode =>
+          pinnedOverloadSignatureNodes.has(sortingNode) ||
           getGroupIndex(options.groups, sortingNode) === options.groups.length,
         comparatorByOptionsComputer: defaultComparatorByOptionsComputer,
         optionsByGroupIndexComputer,

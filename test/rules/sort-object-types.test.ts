@@ -8421,6 +8421,59 @@ describe('sort-object-types', () => {
       })
     })
 
+    it('keeps overload signatures with computed keys in order', async () => {
+      await valid({
+        code: dedent`
+          type Formatter = {
+            format(input: string): string
+            ['format'](v: unknown): null
+            format(): void
+          }
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        output: dedent`
+          type Type = {
+            [format](value: string | number): unknown
+            format(input: string): string
+            format(): void
+          }
+        `,
+        code: dedent`
+          type Type = {
+            format(input: string): string
+            format(): void
+            [format](value: string | number): unknown
+          }
+        `,
+        errors: [
+          {
+            data: { right: 'format', left: 'format' },
+            messageId: 'unexpectedObjectTypesOrder',
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('keeps overload signatures in place when one of them is disabled', async () => {
+      await valid({
+        code: dedent`
+          type Type = {
+            f(x: string | number | boolean): 'first'
+            // eslint-disable-next-line rule-to-test/sort-object-types
+            f(x: string | number): 'second'
+            z(): 'intermediate'
+            f(x: any): any
+          }
+        `,
+        linterOptions: { reportUnusedDisableDirectives: 'off' },
+        options: [options],
+      })
+    })
+
     it.each([
       ['string pattern', '^[rgb]$'],
       ['array with string pattern', ['noMatch', '^[rgb]$']],

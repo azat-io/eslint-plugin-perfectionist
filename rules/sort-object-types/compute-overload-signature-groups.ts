@@ -3,6 +3,7 @@ import type { TSESTree } from '@typescript-eslint/types'
 import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
 import { OverloadSignatureGroup } from '../../utils/overload-signature/overload-signature-group'
+import { computeStaticKeyName } from '../../utils/overload-signature/compute-static-key-name'
 import { isSortable } from '../../utils/is-sortable'
 
 /**
@@ -22,16 +23,16 @@ export function computeOverloadSignatureGroups(
   for (let element of elements) {
     if (
       element.type !== AST_NODE_TYPES.TSMethodSignature ||
-      element.kind !== 'method' ||
-      element.computed
+      element.kind !== 'method'
     ) {
       continue
     }
 
-    let name =
-      element.key.type === AST_NODE_TYPES.Identifier ?
-        element.key.name
-      : String(element.key.value)
+    let name = computeStaticKeyName(element)
+    if (name === null) {
+      continue
+    }
+
     let overloadSignaturesArray = overloadSignaturesByName.get(name)
 
     if (!overloadSignaturesArray) {

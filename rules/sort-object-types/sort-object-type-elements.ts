@@ -14,6 +14,7 @@ import {
   type Options,
 } from './types'
 import { populateSortingNodeGroupsWithOverloadSignature } from '../../utils/overload-signature/populate-sorting-node-groups-with-overload-signature'
+import { computePinnedOverloadSignatureSortingNodes } from '../../utils/overload-signature/compute-pinned-overload-signature-sorting-nodes'
 import { nameOrValueComparatorByOptionsComputer } from '../../utils/compare/name-or-value-comparator-by-options-computer'
 import { validateNewlinesAndPartitionConfig } from '../../utils/validate-newlines-and-partition-config'
 import { buildOptionsByGroupIndexComputer } from '../../utils/build-options-by-group-index-computer'
@@ -213,15 +214,22 @@ export function sortObjectTypeElements<MessageIds extends string>({
     })
   }
 
+  let overloadSignatureGroups = formattedMembers.flatMap(sortingNodes =>
+    computeOverloadSignatureGroups(sortingNodes.map(({ node }) => node)),
+  )
   let sortingNodeGroups: SortObjectTypesSortingNode[][] =
     populateSortingNodeGroupsWithOverloadSignature({
-      overloadSignatureGroups: formattedMembers.flatMap(sortingNodes =>
-        computeOverloadSignatureGroups(sortingNodes.map(({ node }) => node)),
-      ),
       sortingNodeGroups: formattedMembers,
+      overloadSignatureGroups,
     })
 
   let nodes = sortingNodeGroups.flat()
+  let pinnedOverloadSignatureNodes = computePinnedOverloadSignatureSortingNodes(
+    {
+      overloadSignatureGroups,
+      sortingNodes: nodes,
+    },
+  )
   reportAllErrors<MessageIds>({
     sortNodesExcludingEslintDisabled,
     availableMessageIds,
@@ -246,6 +254,8 @@ export function sortObjectTypeElements<MessageIds extends string>({
               throw new UnreachableCaseError(groupOptions.sortBy)
           }
         },
+        isNodeIgnored: sortingNode =>
+          pinnedOverloadSignatureNodes.has(sortingNode),
         comparatorByOptionsComputer: nameOrValueComparatorByOptionsComputer,
         optionsByGroupIndexComputer,
         ignoreEslintDisabledNodes,
