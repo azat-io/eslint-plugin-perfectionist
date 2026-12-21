@@ -2658,6 +2658,31 @@ describe('sort-modules', () => {
           })
         })
 
+        it('handles dependencies between two merged enums across blocks', async () => {
+          await valid({
+            code: dedent`
+              const defaults = { Flags: 1 }
+              enum Flags { Read = defaults.Flags }
+              const snapshot = Object.keys(Flags)
+              enum Code { First = 1 }
+              enum Code { Second = Flags.Read }
+              enum Flags { Write = Flags.Read + Code.First }
+            `,
+            options: [{ ...options, useExperimentalDependencyDetection }],
+          })
+        })
+
+        it('preserves a snapshot taken between merged enum declarations', async () => {
+          await valid({
+            code: dedent`
+              enum Skill { Begin = 1 }
+              enum K { Seen = Object.keys(Skill).length }
+              enum Skill { End = 2 }
+            `,
+            options: [{ type: 'unsorted', useExperimentalDependencyDetection }],
+          })
+        })
+
         it('detects dependencies in decorator expressions', async () => {
           await invalid({
             output: dedent`

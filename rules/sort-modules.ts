@@ -46,7 +46,6 @@ import { buildOptionsByGroupIndexComputer } from '../utils/build-options-by-grou
 import { computeOverloadSignatureGroups } from './sort-modules/compute-overload-signature-groups'
 import { readClosestTsConfigByPath } from '../utils/tsconfig/read-closest-ts-config-by-path'
 import { splitGroupsAtArrowFunctions } from './sort-modules/split-groups-at-arrow-functions'
-import { limitDependenciesToBlocks } from './sort-modules/limit-dependencies-to-blocks'
 import { validateCustomSortConfig } from '../utils/validate-custom-sort-config'
 import { tsconfigJsonSchema } from '../utils/json-schemas/tsconfig-json-schema'
 import { sortNodesByDependencies } from '../utils/sort-nodes-by-dependencies'
@@ -245,6 +244,29 @@ function analyzeModule({
     SortModulesSortingNode,
     'overloadSignatureImplementation'
   >[][] = [[]]
+  /**
+   * A reference to a merged enum can observe its members between declarations.
+   * Keep each declaration in place, just like other executable statements.
+   */
+  let enumNames = new Set<string>()
+  let mergedEnumNames = new Set<string>()
+  for (let statement of module.body) {
+    let declaration =
+      statement.type === AST_NODE_TYPES.ExportNamedDeclaration ?
+        statement.declaration
+      : statement
+    if (
+      declaration?.type === AST_NODE_TYPES.TSEnumDeclaration &&
+      !declaration.declare
+    ) {
+      let { name } = declaration.id
+      if (enumNames.has(name)) {
+        mergedEnumNames.add(name)
+      }
+      enumNames.add(name)
+    }
+  }
+
   let blockId = 0
   for (let node of module.body) {
     let additionalModuleStatements = computeAdditionalModuleStatements(
@@ -317,6 +339,15 @@ function analyzeModule({
       sortArrowFunctions: options.sortArrowFunctions,
       node,
     })
+
+    if (
+      details.nodeDetails?.selector === 'enum' &&
+      mergedEnumNames.has(details.nodeDetails.name)
+    ) {
+      sortingNodeGroupsWithoutOverloadSignature.push([])
+      blockId++
+      continue
+    }
 
     if (!details.nodeDetails) {
       if (details.shouldPartitionAfterNode) {
@@ -451,11 +482,10 @@ function analyzeModule({
       sortingNodeGroups,
     })
   }
-  sortingNodeGroups = limitDependenciesToBlocks(sortingNodeGroups)
 
   /**
-   * Resolve dependencies within each block so merged enum declarations cannot
-   * move across an intervening statement.
+   * Resolve dependencies within each block so matching names cannot move
+   * declarations across an intervening statement.
    */
   let groupsByBlock = new Map<number, SortModulesSortingNode[][]>()
   for (let group of sortingNodeGroups) {
