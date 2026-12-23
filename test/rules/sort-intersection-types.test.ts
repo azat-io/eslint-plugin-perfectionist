@@ -316,6 +316,42 @@ describe('sort-intersection-types', () => {
           options: [options],
         })
       })
+
+      it('moves comments while fixing newlines between groups', async () => {
+        await invalid({
+          errors: [
+            {
+              data: {
+                leftGroup: 'nullish',
+                rightGroup: 'named',
+                left: 'null',
+                right: 'A',
+              },
+              messageId: 'unexpectedIntersectionTypesGroupOrder',
+            },
+          ],
+          options: [
+            {
+              ...options,
+              groups: ['named', 'nullish'],
+              newlinesBetween: 1,
+            },
+          ],
+          output: dedent`
+            type Type =
+              // A
+              & A
+
+              & null
+          `,
+          code: dedent`
+            type Type =
+              & null
+              // A
+              & A
+          `,
+        })
+      })
     })
 
     it('sorts intersections using groups', async () => {

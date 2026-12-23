@@ -157,7 +157,13 @@ export function makeFixes<T extends SortingNode>({
       sourceCode,
       fixer,
       nodes,
-    })
+    }).filter(newlinesFix =>
+      orderFixes.every(
+        orderFix =>
+          newlinesFix.range[1] <= orderFix.range[0] ||
+          orderFix.range[1] <= newlinesFix.range[0],
+      ),
+    )
     if (newlinesFixes.length > 0) {
       return [...orderFixes, ...newlinesFixes]
     }

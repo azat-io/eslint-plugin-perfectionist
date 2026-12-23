@@ -312,6 +312,42 @@ describe('sort-union-types', () => {
           options: [options],
         })
       })
+
+      it('moves comments while fixing newlines between groups', async () => {
+        await invalid({
+          errors: [
+            {
+              data: {
+                leftGroup: 'nullish',
+                rightGroup: 'named',
+                left: 'null',
+                right: 'A',
+              },
+              messageId: 'unexpectedUnionTypesGroupOrder',
+            },
+          ],
+          options: [
+            {
+              ...options,
+              groups: ['named', 'nullish'],
+              newlinesBetween: 1,
+            },
+          ],
+          output: dedent`
+            type Type =
+              // A
+              | A
+
+              | null
+          `,
+          code: dedent`
+            type Type =
+              | null
+              // A
+              | A
+          `,
+        })
+      })
     })
 
     it('keeps multiline trailing block comments anchored when sorting', async () => {
