@@ -5539,6 +5539,36 @@ describe('sort-modules', () => {
           options: [{ ...options, groups: ['unknown'] }],
         })
       })
+
+      it('ignores partition comments between decorators', async () => {
+        await invalid({
+          errors: [
+            {
+              messageId: 'unexpectedModulesOrder',
+              data: { right: 'A', left: 'b' },
+            },
+          ],
+          output: dedent`
+            @First
+            // Part: A
+            @Second
+            export class A {}
+
+            function b() {}
+          `,
+          code: dedent`
+            function b() {}
+
+            @First
+            // Part: A
+            @Second
+            export class A {}
+          `,
+          options: [
+            { ...options, partitionByComment: '^Part', groups: ['unknown'] },
+          ],
+        })
+      })
     })
 
     describe('additionalModuleBlockTypes', () => {
