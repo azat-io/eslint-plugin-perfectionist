@@ -4621,6 +4621,46 @@ describe('sort-modules', () => {
       })
     })
 
+    it('sorts and spaces classes with decorators before export', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedModulesOrder',
+            data: { right: 'A', left: 'b' },
+          },
+          {
+            messageId: 'extraSpacingBetweenModulesMembers',
+            data: { right: 'A', left: 'b' },
+          },
+        ],
+        output: dedent`
+          @Decorator
+          export class A {}
+          function b() {}
+        `,
+        code: dedent`
+          function b() {}
+
+          @Decorator
+          export class A {}
+        `,
+        options: [{ ...options, groups: ['unknown'], newlinesInside: 0 }],
+      })
+    })
+
+    it('ignores newlines between a decorator and export', async () => {
+      await valid({
+        code: dedent`
+          function a() {}
+
+          @Decorator
+
+          export class B {}
+        `,
+        options: [{ ...options, groups: ['unknown'], newlinesInside: 1 }],
+      })
+    })
+
     it('maintains single newline between groups when newlinesBetween is 1', async () => {
       await invalid({
         options: [
