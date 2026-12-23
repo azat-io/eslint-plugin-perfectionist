@@ -1,6 +1,7 @@
 import type { TSESLint } from '@typescript-eslint/utils'
 
 import type { NewlinesBetweenValueGetter } from './get-newlines-between-errors'
+import type { CommonPartitionOptions } from '../types/common-partition-options'
 import type { CommonGroupsOptions } from '../types/common-groups-options'
 import type { SortingNode } from '../types/sorting-node'
 
@@ -16,15 +17,16 @@ import { getNodeRange } from './get-node-range'
  */
 interface MakeNewlinesBetweenFixesParameters<T extends SortingNode> {
   /**
+   * Configuration options for groups, newlines and partition comments.
+   */
+  options: Pick<CommonPartitionOptions, 'partitionByComment'> &
+    CommonGroupsOptions<string, unknown, unknown>
+
+  /**
    * Optional function to customize newlines between specific nodes. Allows
    * overriding the default newlines behavior for specific cases.
    */
   newlinesBetweenValueGetter?: NewlinesBetweenValueGetter<T>
-
-  /**
-   * Configuration options for groups and newlines.
-   */
-  options: CommonGroupsOptions<string, unknown, unknown>
 
   /**
    * ESLint source code object for accessing text and locations.
@@ -141,13 +143,17 @@ export function makeNewlinesBetweenFixes<T extends SortingNode>({
 
     let currentNodeRange = getNodeRange({
       implicitDecorators: sortingNode.implicitDecorators,
+      ignoreHighestBlockComment: false,
       node: sortingNode.node,
       sourceCode,
+      options,
     })
     let nextNodeRangeStart = getNodeRange({
       implicitDecorators: nextSortingNode.implicitDecorators,
+      ignoreHighestBlockComment: false,
       node: nextSortingNode.node,
       sourceCode,
+      options,
     }).at(0)!
 
     let linesBetweenMembers = getLinesBetween(

@@ -19,7 +19,7 @@ interface GetNodeRangeParameters {
   /**
    * Optional configuration for comment handling.
    */
-  options?: Pick<CommonPartitionOptions, 'partitionByComment'>
+  options: Pick<CommonPartitionOptions, 'partitionByComment'> | undefined
 
   /**
    * Decorators associated with this node that are not directly accessible via
@@ -30,14 +30,14 @@ interface GetNodeRangeParameters {
    * `decorators` in range calculations, ensuring they are included when the
    * node is moved during sorting fixes.
    */
-  implicitDecorators?: TSESTree.Decorator[]
+  implicitDecorators: TSESTree.Decorator[] | undefined
 
   /**
    * Whether to exclude the highest-level block comment from the range. Useful
    * for preserving file-level documentation comments in their original
    * position.
    */
-  ignoreHighestBlockComment?: boolean
+  ignoreHighestBlockComment: boolean
 
   /**
    * ESLint source code object for accessing comments and tokens.
