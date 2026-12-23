@@ -5540,6 +5540,21 @@ describe('sort-modules', () => {
         })
       })
 
+      it('uses comments above decorators as partition boundaries', async () => {
+        await valid({
+          code: dedent`
+            function b() {}
+
+            // Part: A
+            @Decorator
+            export class A {}
+          `,
+          options: [
+            { ...options, partitionByComment: '^Part', groups: ['unknown'] },
+          ],
+        })
+      })
+
       it('ignores partition comments between decorators', async () => {
         await invalid({
           errors: [
