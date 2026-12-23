@@ -964,6 +964,38 @@ describe('sort-switch-case', () => {
       })
     })
 
+    it('moves comments above cases with the sorted cases', async () => {
+      await invalid({
+        output: dedent`
+          switch (x) {
+            // A
+            case 'a':
+              break
+            // B
+            case 'b':
+              break
+          }
+        `,
+        code: dedent`
+          switch (x) {
+            // B
+            case 'b':
+              break
+            // A
+            case 'a':
+              break
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedSwitchCaseOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
     it('handles last case without break', async () => {
       await valid({
         code: dedent`
