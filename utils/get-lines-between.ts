@@ -42,11 +42,15 @@ import type { SortingNode } from '../types/sorting-node'
 export function getLinesBetween(
   source: TSESLint.SourceCode,
   left: Pick<SortingNode, 'node'>,
-  right: Pick<SortingNode, 'node'>,
+  right: Pick<SortingNode, 'implicitDecorators' | 'node'>,
 ): number {
+  let rightStartLine = Math.min(
+    right.node.loc.start.line,
+    ...(right.implicitDecorators ?? []).map(({ loc }) => loc.start.line),
+  )
   let linesBetween = source.lines.slice(
     left.node.loc.end.line,
-    right.node.loc.start.line - 1,
+    rightStartLine - 1,
   )
 
   return linesBetween.filter(line => line.trim().length === 0).length

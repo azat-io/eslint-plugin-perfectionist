@@ -140,10 +140,12 @@ export function makeNewlinesBetweenFixes<T extends SortingNode>({
     }
 
     let currentNodeRange = getNodeRange({
+      implicitDecorators: sortingNode.implicitDecorators,
       node: sortingNode.node,
       sourceCode,
     })
     let nextNodeRangeStart = getNodeRange({
+      implicitDecorators: nextSortingNode.implicitDecorators,
       node: nextSortingNode.node,
       sourceCode,
     }).at(0)!
