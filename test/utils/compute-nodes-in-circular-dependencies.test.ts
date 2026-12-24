@@ -42,7 +42,7 @@ describe('computeNodesInCircularDependencies', () => {
     expect(computeNodesInCircularDependencies([node, node])).toEqual(new Set())
   })
 
-  it('uses the first matching node other than the current node', () => {
+  it('follows every matching node other than the current node', () => {
     let nodeA = createTestNode('shared')
     let nodeB = createTestNode('shared')
     let nodeC = createTestNode('shared')
@@ -53,7 +53,7 @@ describe('computeNodesInCircularDependencies', () => {
 
     expect(
       computeNodesInCircularDependencies([nodeA, nodeA, nodeB, nodeC]),
-    ).toEqual(new Set([nodeA, nodeB]))
+    ).toEqual(new Set([nodeA, nodeB, nodeC]))
   })
 
   function createTestNode(name: string): SortingNodeWithDependencies {

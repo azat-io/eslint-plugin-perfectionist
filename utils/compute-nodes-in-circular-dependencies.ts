@@ -87,14 +87,11 @@ export function computeNodesInCircularDependencies<
     path.push(element)
 
     for (let dependency of element.dependencies) {
-      let matchingElements = elementsByDependencyName.get(dependency)
-      let dependencyElement =
-        matchingElements?.[0] === element ?
-          matchingElements[1]
-        : matchingElements?.[0]
-      /* v8 ignore next -- @preserve Dependencies are pre-filtered; missing entries are defensive fallback. */
-      if (dependencyElement) {
-        depthFirstSearch(dependencyElement, [...path])
+      let matchingElements = elementsByDependencyName.get(dependency) ?? []
+      for (let matchingElement of matchingElements) {
+        if (matchingElement !== element) {
+          depthFirstSearch(matchingElement, [...path])
+        }
       }
     }
 

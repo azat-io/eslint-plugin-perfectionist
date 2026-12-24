@@ -3084,6 +3084,23 @@ describe('sort-imports', () => {
           })
         })
 
+        it('handles circular dependencies between import aliases and renamed specifiers', async () => {
+          await valid({
+            options: [
+              {
+                ...options,
+                useExperimentalDependencyDetection,
+                groups: ['unknown'],
+              },
+            ],
+            code: dedent`
+              import { a as b, c as d } from 'a'
+              import a = b.e
+              import c = d.e
+            `,
+          })
+        })
+
         it('prioritizes dependencies over group configuration', async () => {
           await valid({
             options: [
