@@ -3903,6 +3903,107 @@ describe('sort-classes', () => {
     testDependencyDetection(true)
     testDependencyDetection(false)
 
+    it('detects dependencies through type assertions on the object', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            b = 1
+            a = (this as any).b
+          }
+        `,
+        options: [{ ...options, groups: [['static-block', 'property']] }],
+      })
+
+      await valid({
+        code: dedent`
+          class Class {
+            b = 1
+            a = (<any>(this satisfies Class))!.b
+          }
+        `,
+        options: [{ ...options, groups: [['static-block', 'property']] }],
+      })
+
+      await valid({
+        code: dedent`
+          class Class {
+            static b = 1
+            static a = (Class as any).b
+          }
+        `,
+        options: [{ ...options, groups: [['static-block', 'property']] }],
+      })
+    })
+
+    it('detects dependencies in destructured `this` and class', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            static y = 1
+            static z = 1
+            static {
+              const { z: a, y } = this
+            }
+          }
+        `,
+        options: [
+          { ...options, groups: [['static-block', 'static-property']] },
+        ],
+      })
+
+      await valid({
+        code: dedent`
+          class Class {
+            static b = 1
+            static a = (() => {
+              const { b } = Class
+              return b
+            })()
+          }
+        `,
+        options: [{ ...options, groups: [['static-block', 'property']] }],
+      })
+
+      await valid({
+        code: dedent`
+          class Class {
+            b = 1
+            a = (() => {
+              const { 'b': c, ...rest } = this as any
+              return c
+            })()
+          }
+        `,
+        options: [{ ...options, groups: [['static-block', 'property']] }],
+      })
+    })
+
+    it('ignores `this` when the accessed members are unknown', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            a = register(this)
+            b = 1
+          }
+        `,
+        options: [{ ...options, groups: [['static-block', 'property']] }],
+      })
+
+      await valid({
+        code: dedent`
+          class Class {
+            a = (() => {
+              const self = this
+              const { [b]: c } = this
+              return [self, c]
+            })()
+            b = 1
+          }
+        `,
+        options: [{ ...options, groups: [['static-block', 'property']] }],
+      })
+    })
+
     it('ignores unknown group', async () => {
       await invalid({
         errors: [
