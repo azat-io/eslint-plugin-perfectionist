@@ -5923,6 +5923,51 @@ describe('sort-enums', () => {
     testDependencyDetection(true)
     testDependencyDetection(false)
 
+    it('detects dependencies on quoted enum members', async () => {
+      await valid({
+        code: dedent`
+          enum Enum {
+            'B' = 1,
+            'A' = B,
+          }
+        `,
+        options: [{ type: 'alphabetical' }],
+      })
+
+      await valid({
+        code: dedent`
+          enum Enum {
+            'B' = 1,
+            A = 1 | B,
+          }
+        `,
+        options: [{ type: 'alphabetical' }],
+      })
+
+      await valid({
+        code: dedent`
+          const B = 2
+          enum Enum {
+            'B' = 1,
+            A = B << 1,
+          }
+        `,
+        options: [{ type: 'alphabetical' }],
+      })
+    })
+
+    it('ignores function parameters named like a quoted enum member', async () => {
+      await valid({
+        code: dedent`
+          enum Enum {
+            A = (B => B)(1),
+            'B' = 2,
+          }
+        `,
+        options: [{ type: 'alphabetical' }],
+      })
+    })
+
     it('ignores circular dependencies when sorting', async () => {
       await invalid({
         output: dedent`
