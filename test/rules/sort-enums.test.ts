@@ -5968,6 +5968,35 @@ describe('sort-enums', () => {
       })
     })
 
+    it('ignores types and nested enum members named like a quoted enum member', async () => {
+      await valid({
+        code: dedent`
+          type B = number
+          enum Enum {
+            A = 1 as B,
+            'B' = 2,
+          }
+        `,
+        options: [{ type: 'alphabetical' }],
+      })
+
+      await valid({
+        code: dedent`
+          enum Enum {
+            A = (() => {
+              enum Nested {
+                'B' = 1,
+                C = B,
+              }
+              return Nested.C
+            })(),
+            'B' = 2,
+          }
+        `,
+        options: [{ type: 'alphabetical' }],
+      })
+    })
+
     it('ignores circular dependencies when sorting', async () => {
       await invalid({
         output: dedent`
