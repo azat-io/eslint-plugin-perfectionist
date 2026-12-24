@@ -11751,6 +11751,26 @@ describe('sort-modules', () => {
           })
         })
 
+        it('handles circular dependencies between overloaded functions', async () => {
+          await valid({
+            code: dedent`
+              function a(): void
+              function a() {
+                b()
+              }
+              function b() {
+                a()
+              }
+            `,
+            options: [
+              {
+                ...options,
+                useExperimentalDependencyDetection,
+              },
+            ],
+          })
+        })
+
         it('sorts diamond dependencies without an autofix loop (#739)', async () => {
           await invalid({
             errors: [

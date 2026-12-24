@@ -1348,6 +1348,21 @@ describe('sort-objects', () => {
           })
         })
 
+        it('handles circular dependencies between properties assigning the same variable', async () => {
+          await valid({
+            options: [
+              {
+                ...options,
+                useExperimentalDependencyDetection,
+              },
+            ],
+            code: dedent`
+              let x
+              ;({ a: x, b: x = x, c: x = x } = obj)
+            `,
+          })
+        })
+
         it('sorts nested rest elements without dependencies', async () => {
           await invalid({
             errors: [

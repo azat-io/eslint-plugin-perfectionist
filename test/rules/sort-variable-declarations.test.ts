@@ -753,6 +753,22 @@ describe('sort-variable-declarations', () => {
           })
         })
 
+        it('handles circular dependencies between redeclared variables', async () => {
+          await valid({
+            options: [
+              {
+                ...options,
+                useExperimentalDependencyDetection,
+              },
+            ],
+            code: dedent`
+              var a,
+                  a = b,
+                  b = a;
+            `,
+          })
+        })
+
         it('prioritizes dependencies over group configuration', async () => {
           await valid({
             options: [

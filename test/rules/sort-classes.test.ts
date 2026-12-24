@@ -3561,6 +3561,25 @@ describe('sort-classes', () => {
           })
         })
 
+        it('handles circular dependencies between properties and a computed key sharing a name', async () => {
+          await valid({
+            options: [
+              {
+                ...options,
+                useExperimentalDependencyDetection,
+                groups: ['property'],
+              },
+            ],
+            code: dedent`
+              class Class {
+                [a]
+                a = this.b
+                b = this.a
+              }
+            `,
+          })
+        })
+
         it('ignores function body dependencies', async () => {
           await valid({
             code: dedent`
