@@ -3976,9 +3976,33 @@ describe('sort-classes', () => {
         `,
         options: [{ ...options, groups: [['static-block', 'property']] }],
       })
+
+      await valid({
+        code: dedent`
+          class Class {
+            b = 1
+            a = (() => {
+              let c
+              ;({ b: c } = this)
+              return c
+            })()
+          }
+        `,
+        options: [{ ...options, groups: [['static-block', 'property']] }],
+      })
     })
 
     it('ignores `this` when the accessed members are unknown', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            a = (this as any)[b]
+            b = 1
+          }
+        `,
+        options: [{ ...options, groups: [['static-block', 'property']] }],
+      })
+
       await valid({
         code: dedent`
           class Class {

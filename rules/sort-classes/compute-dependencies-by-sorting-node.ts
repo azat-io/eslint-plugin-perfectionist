@@ -204,6 +204,23 @@ function shouldIgnoreDependencyComputation(
   }
 }
 
+function computeAccessedKeys(node: TSESTree.Node): TSESTree.Node[] {
+  if (node.type === AST_NODE_TYPES.MemberExpression) {
+    let isDynamic =
+      node.computed && node.property.type === AST_NODE_TYPES.Identifier
+    return isDynamic ? [] : [node.property]
+  }
+
+  let pattern = computeAssignedPattern(node)
+  if (pattern?.type !== AST_NODE_TYPES.ObjectPattern) {
+    return []
+  }
+  return pattern.properties
+    .filter(property => property.type === AST_NODE_TYPES.Property)
+    .filter(property => !property.computed)
+    .map(property => property.key)
+}
+
 /**
  * Computes the names of the class members accessed through `this` or the class
  * identifier, with a member expression or with destructuring.
@@ -229,22 +246,6 @@ function computeAccessedMemberNames(
     .map(key => computeIdentifierNameDetails(key).name)
 }
 
-function computeAccessedKeys(node: TSESTree.Node): TSESTree.Node[] {
-  if (node.type === AST_NODE_TYPES.MemberExpression) {
-    return [node.property]
-  }
-  if (
-    node.type === AST_NODE_TYPES.VariableDeclarator &&
-    node.id.type === AST_NODE_TYPES.ObjectPattern
-  ) {
-    return node.id.properties
-      .filter(property => property.type === AST_NODE_TYPES.Property)
-      .filter(property => !property.computed)
-      .map(property => property.key)
-  }
-  return []
-}
-
 function isTypeAssertion(
   node: TSESTree.Node,
 ): node is
@@ -258,4 +259,15 @@ function isTypeAssertion(
     node.type === AST_NODE_TYPES.TSTypeAssertion ||
     node.type === AST_NODE_TYPES.TSAsExpression
   )
+}
+
+function computeAssignedPattern(node: TSESTree.Node): TSESTree.Node | null {
+  switch (node.type) {
+    case AST_NODE_TYPES.AssignmentExpression:
+      return node.left
+    case AST_NODE_TYPES.VariableDeclarator:
+      return node.id
+    default:
+      return null
+  }
 }
