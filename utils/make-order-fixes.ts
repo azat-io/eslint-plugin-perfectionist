@@ -111,7 +111,7 @@ export function makeOrderFixes({
     let sortedNodeCode = sourceCode.text.slice(
       ...getNodeRange({
         ignoreHighestBlockComment:
-          ignoreFirstNodeHighestBlockComment && isSortedNodeFirstNode,
+          !!ignoreFirstNodeHighestBlockComment && isSortedNodeFirstNode,
         implicitDecorators: sortedSortingNode.implicitDecorators,
         node: sortedNode,
         sourceCode,
@@ -156,7 +156,7 @@ export function makeOrderFixes({
       fixer.replaceTextRange(
         getNodeRange({
           ignoreHighestBlockComment:
-            ignoreFirstNodeHighestBlockComment && isNodeFirstNode,
+            !!ignoreFirstNodeHighestBlockComment && isNodeFirstNode,
           implicitDecorators,
           sourceCode,
           options,

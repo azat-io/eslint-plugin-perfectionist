@@ -15,8 +15,8 @@ import { getLinesBetween } from './get-lines-between'
  * Parameters for determining if a new partition should start.
  */
 interface ShouldPartitionParameters {
+  sortingNode: Pick<SortingNode, 'implicitDecorators' | 'node'>
   lastSortingNode: Pick<SortingNode, 'node'> | undefined
-  sortingNode: Pick<SortingNode, 'node'>
   tokenValueToIgnoreBefore?: string
   options: CommonPartitionOptions
   sourceCode: TSESLint.SourceCode
@@ -31,7 +31,7 @@ interface ShouldPartitionParameters {
  *
  * A new partition is created when:
  *
- * - A partition comment is found before the current node
+ * - A partition comment is found before the current node or its decorators
  * - An empty line exists between nodes (when partitionByNewLine is enabled).
  *
  * @example
@@ -87,11 +87,12 @@ export function shouldPartition({
   let shouldPartitionByComment =
     options.partitionByComment &&
     hasPartitionComment({
-      comments: getCommentsBefore({
-        tokenValueToIgnoreBefore,
-        node: sortingNode.node,
-        sourceCode,
-      }),
+      comments: [
+        ...(sortingNode.implicitDecorators?.slice(0, 1) ?? []),
+        sortingNode.node,
+      ].flatMap(node =>
+        getCommentsBefore({ tokenValueToIgnoreBefore, sourceCode, node }),
+      ),
       partitionByComment: options.partitionByComment,
     })
   if (shouldPartitionByComment) {
