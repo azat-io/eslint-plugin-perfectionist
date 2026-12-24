@@ -24,6 +24,7 @@ import {
 import { computeDependenciesOutsideDeferredFunctionsBySortingNode } from '../../utils/compute-dependencies-outside-deferred-functions-by-sorting-node'
 import { nameOrValueComparatorByOptionsComputer } from '../../utils/compare/name-or-value-comparator-by-options-computer'
 import { populateSortingNodeGroupsWithDependencies } from '../../utils/populate-sorting-node-groups-with-dependencies'
+import { buildAssignmentTargetDependenciesComputer } from './build-assignment-target-dependencies-computer'
 import { computePropertyOrVariableDeclaratorName } from './compute-property-or-variable-declarator-name'
 import { validateNewlinesAndPartitionConfig } from '../../utils/validate-newlines-and-partition-config'
 import { buildOptionsByGroupIndexComputer } from '../../utils/build-options-by-group-index-computer'
@@ -256,6 +257,8 @@ export function sortObject({
   if (canHaveDependencies && options.useExperimentalDependencyDetection) {
     let dependenciesBySortingNode =
       computeDependenciesOutsideDeferredFunctionsBySortingNode({
+        additionalIdentifierDependenciesComputer:
+          buildAssignmentTargetDependenciesComputer(sortingNodeGroups.flat()),
         ignoreCallbackDependenciesPatterns:
           options.ignoreCallbackDependenciesPatterns,
         sortingNodes: sortingNodeGroups.flat(),
