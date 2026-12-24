@@ -4370,6 +4370,41 @@ describe('sort-classes', () => {
       },
     )
 
+    it.each([1, 'ignore', 0])(
+      'enforces 0 newline between constructor overload signatures by default when newlinesBetween is %s',
+      async newlinesBetween => {
+        await invalid({
+          errors: [
+            {
+              data: { right: 'constructor', left: 'constructor' },
+              messageId: 'extraSpacingBetweenClassMembers',
+            },
+            {
+              data: { right: 'constructor', left: 'constructor' },
+              messageId: 'extraSpacingBetweenClassMembers',
+            },
+          ],
+          output: dedent`
+            class Class {
+              constructor(a: string)
+              constructor(a: number)
+              constructor(a: string | number) {}
+            }
+          `,
+          code: dedent`
+            class Class {
+              constructor(a: string)
+
+              constructor(a: number)
+
+              constructor(a: string | number) {}
+            }
+          `,
+          options: [{ ...options, newlinesBetween }],
+        })
+      },
+    )
+
     it('distinguishes between static and non-static overload signatures', async () => {
       await invalid({
         output: dedent`
@@ -14551,6 +14586,143 @@ describe('sort-classes', () => {
             messageId: 'unexpectedClassesOrder',
           },
         ],
+        options: [options],
+      })
+    })
+
+    it('keeps constructor overload signatures before the implementation', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            constructor(kind: 'N', value?: string)
+            constructor(kind: 'C')
+            constructor(kind: 'N' | 'C', value?: string) {}
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('considers the latest constructor overload signature if the implementation is not present', async () => {
+      await valid({
+        code: dedent`
+          declare class Class {
+            constructor(kind: 'C')
+            constructor(kind: 'N', value?: string)
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps a computed method named constructor out of the constructor overload signatures', async () => {
+      await invalid({
+        errors: [
+          {
+            data: {
+              rightGroup: 'constructor',
+              right: 'constructor',
+              left: 'constructor',
+              leftGroup: 'method',
+            },
+            messageId: 'unexpectedClassesGroupOrder',
+          },
+        ],
+        output: dedent`
+          class Class {
+            constructor(a: string)
+            constructor(a: string | number) {}
+            [constructor]() {}
+          }
+        `,
+        code: dedent`
+          class Class {
+            [constructor]() {}
+            constructor(a: string)
+            constructor(a: string | number) {}
+          }
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            data: {
+              rightGroup: 'constructor',
+              right: 'constructor',
+              left: 'constructor',
+              leftGroup: 'method',
+            },
+            messageId: 'unexpectedClassesGroupOrder',
+          },
+        ],
+        output: dedent`
+          class Class {
+            constructor(a: string)
+            constructor(a: string | number) {}
+            ['constructor']() {}
+          }
+        `,
+        code: dedent`
+          class Class {
+            ['constructor']() {}
+            constructor(a: string)
+            constructor(a: string | number) {}
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps overload signatures with string keys in order', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            'format'(value: string): string
+            'format'(value: boolean | string): boolean | string
+            'format'(value: unknown): unknown {
+              return value
+            }
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps overload signatures in order when the implementation is in another partition', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            format(value: string): string
+            format(value: string | number): string | number
+
+            format(value: unknown): unknown {
+              return value
+            }
+          }
+        `,
+        options: [
+          {
+            ...options,
+            partitionByNewLine: true,
+          },
+        ],
+      })
+    })
+
+    it('keeps overload signatures in place when one of them is disabled', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            y(): void {}
+            // eslint-disable-next-line rule-to-test/sort-classes
+            f(x: string): 'first'
+            f(x: string | number): 'second'
+            f(x: unknown): unknown { return x }
+          }
+        `,
+        linterOptions: { reportUnusedDisableDirectives: 'off' },
         options: [options],
       })
     })
