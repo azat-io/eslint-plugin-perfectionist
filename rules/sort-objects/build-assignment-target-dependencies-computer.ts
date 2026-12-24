@@ -4,8 +4,8 @@ import type { SortObjectsSortingNode } from './types'
 import { rangeContainsRange } from '../../utils/range-contains-range'
 
 /**
- * Builds a function that computes the dependencies on variables assigned by
- * another property, such as `b` in `({ b, a = b } = object)`. The variables are
+ * Builds a function that computes the dependencies on variables assigned by an
+ * earlier property, such as `b` in `({ b, a = b } = object)`. The variables are
  * declared outside the pattern, so they don't resolve to the property.
  *
  * @param sortingNodes - The sorting nodes of the pattern.
@@ -25,7 +25,7 @@ export function buildAssignmentTargetDependenciesComputer(
 
     return sortingNodes.filter(
       sortingNode =>
-        sortingNode !== referencingSortingNode &&
+        sortingNode.node.range[0] < referencingSortingNode.node.range[0] &&
         sortingNode.dependencyNames.includes(reference.identifier.name),
     )
   }

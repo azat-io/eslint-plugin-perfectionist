@@ -1408,6 +1408,16 @@ describe('sort-objects', () => {
       })
     })
 
+    it('ignores variables assigned by a later property', async () => {
+      await valid({
+        code: dedent`
+          let a, b = 1
+          ;({ a = b, b } = object)
+        `,
+        options: [options],
+      })
+    })
+
     it('sorts assigned properties without dependencies between them', async () => {
       await invalid({
         errors: [
