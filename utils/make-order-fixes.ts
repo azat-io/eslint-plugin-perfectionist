@@ -1,3 +1,4 @@
+import type { TSESTree } from '@typescript-eslint/types'
 import type { TSESLint } from '@typescript-eslint/utils'
 
 import type { CommonPartitionOptions } from '../types/common-partition-options'
@@ -21,6 +22,12 @@ interface MakeOrderFixesParameters {
    * preserving file-level documentation comments.
    */
   ignoreFirstNodeHighestBlockComment?: boolean
+
+  /**
+   * Value of the token that precedes each node, such as `|` in unions. Comments
+   * above this token move with the node that follows it.
+   */
+  tokenValueToIgnoreBefore?: string
 
   /**
    * ESLint source code object for accessing text and ranges.
@@ -88,6 +95,7 @@ interface MakeOrderFixesParameters {
  */
 export function makeOrderFixes({
   ignoreFirstNodeHighestBlockComment,
+  tokenValueToIgnoreBefore,
   sortedNodes,
   sourceCode,
   options,
@@ -152,6 +160,21 @@ export function makeOrderFixes({
     ) {
       sortedNodeCode += ';'
     }
+
+    if (tokenValueToIgnoreBefore) {
+      let commentsRange = computeSeparatorComment(node)
+      let sortedCommentsRange = computeSeparatorComment(sortedNode)
+      let sortedCommentsText =
+        sortedCommentsRange ? sourceCode.text.slice(...sortedCommentsRange) : ''
+      if (!commentsRange) {
+        sortedNodeCode = sortedCommentsText + sortedNodeCode
+      } else if (
+        sourceCode.text.slice(...commentsRange) !== sortedCommentsText
+      ) {
+        fixes.push(fixer.replaceTextRange(commentsRange, sortedCommentsText))
+      }
+    }
+
     fixes.push(
       fixer.replaceTextRange(
         getNodeRange({
@@ -168,4 +191,24 @@ export function makeOrderFixes({
   }
 
   return fixes
+
+  function computeSeparatorComment(node: TSESTree.Node): TSESTree.Range | null {
+    let separator = sourceCode.getTokenBefore(node)
+    /* v8 ignore next 3 -- @preserve A type is always preceded by a token. */
+    if (!separator) {
+      return null
+    }
+    if (separator.value !== tokenValueToIgnoreBefore) {
+      return null
+    }
+
+    let [separatorStart] = separator.range
+    let [commentsStart] = getNodeRange({
+      tokenValueToIgnoreBefore,
+      sourceCode,
+      options,
+      node,
+    })
+    return [Math.min(commentsStart, separatorStart), separatorStart]
+  }
 }

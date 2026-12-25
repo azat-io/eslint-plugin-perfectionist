@@ -236,6 +236,7 @@ export function sortUnionOrIntersectionTypes<MessageIds extends string>({
     reportAllErrors<MessageIds>({
       sortNodesExcludingEslintDisabled:
         createSortNodesExcludingEslintDisabled(nodes),
+      tokenValueToIgnoreBefore,
       availableMessageIds,
       options,
       context,

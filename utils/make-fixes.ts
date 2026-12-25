@@ -34,6 +34,12 @@ export interface MakeFixesParameters<T extends SortingNode> {
   ignoreFirstNodeHighestBlockComment?: boolean
 
   /**
+   * Value of the token that precedes each node, such as `|` in unions. Comments
+   * above this token move with the node that follows it.
+   */
+  tokenValueToIgnoreBefore?: string
+
+  /**
    * ESLint source code object for accessing comments and tokens.
    */
   sourceCode: TSESLint.SourceCode
@@ -111,6 +117,7 @@ export interface MakeFixesParameters<T extends SortingNode> {
 export function makeFixes<T extends SortingNode>({
   ignoreFirstNodeHighestBlockComment,
   newlinesBetweenValueGetter,
+  tokenValueToIgnoreBefore,
   hasCommentAboveMissing,
   sortedNodes,
   sourceCode,
@@ -120,6 +127,7 @@ export function makeFixes<T extends SortingNode>({
 }: MakeFixesParameters<T>): TSESLint.RuleFix[] {
   let orderFixes = makeOrderFixes({
     ignoreFirstNodeHighestBlockComment,
+    tokenValueToIgnoreBefore,
     sortedNodes,
     sourceCode,
     options,
