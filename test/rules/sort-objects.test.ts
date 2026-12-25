@@ -1396,6 +1396,99 @@ describe('sort-objects', () => {
     testDependencyDetection(true)
     testDependencyDetection(false)
 
+    it('detects dependencies on variables assigned by another property', async () => {
+      await valid({
+        code: dedent`
+          let a, b
+          ;({ b, a = b } = object)
+        `,
+        options: [options],
+      })
+
+      await valid({
+        code: dedent`
+          let a, b, c
+          ;({ c: { b }, a = b } = object)
+        `,
+        options: [options],
+      })
+
+      await valid({
+        code: dedent`
+          let a, b
+          for ({ b, a = b } of objects) {
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('ignores variables assigned by a later property', async () => {
+      await valid({
+        code: dedent`
+          let a, b = 1
+          ;({ a = b, b } = object)
+        `,
+        options: [options],
+      })
+    })
+
+    it('sorts assigned properties without dependencies between them', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedObjectsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          let a, b
+          ;({ a = () => b, b } = object)
+        `,
+        code: dedent`
+          let a, b
+          ;({ b, a = () => b } = object)
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedObjectsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          let a, b
+          ;({ a = (b => b)(1), b } = object)
+        `,
+        code: dedent`
+          let a, b
+          ;({ b, a = (b => b)(1) } = object)
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedObjectsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          let a, c
+          ;({ a: c, b: a } = object)
+        `,
+        code: dedent`
+          let a, c
+          ;({ b: a, a: c } = object)
+        `,
+        options: [options],
+      })
+    })
+
     describe('legacy detection specific', () => {
       it('ignores dependencies inside functions passed as arguments', async () => {
         await valid({
