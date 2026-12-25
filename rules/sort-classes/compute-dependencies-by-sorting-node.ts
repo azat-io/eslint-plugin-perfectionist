@@ -112,6 +112,7 @@ function computeAccessedMemberNames(
   ): TSESTree.Node | null {
     switch (assignmentNode.type) {
       case AST_NODE_TYPES.AssignmentExpression:
+      case AST_NODE_TYPES.AssignmentPattern:
         return assignmentNode.left
       case AST_NODE_TYPES.VariableDeclarator:
         return assignmentNode.id
@@ -283,9 +284,11 @@ function shouldIgnoreDependencyComputation(
 
 function computeMemberName({ computed, key }: MemberKey, name: string): string {
   /**
-   * `[key]` is named by the value of a variable, so it isn't the member `key`.
+   * `[key]` is named by the value of a variable, so it is neither the member
+   * `key` nor `'[key]'`.
    */
-  return computed && key.type === AST_NODE_TYPES.Identifier ? `[${name}]` : name
+  let isVariable = computed && key.type === AST_NODE_TYPES.Identifier
+  return `${isVariable ? 'variable' : 'name'}:${name}`
 }
 
 function computeSortingNodeName({

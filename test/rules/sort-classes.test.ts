@@ -4072,6 +4072,31 @@ describe('sort-classes', () => {
       })
     })
 
+    it('detects dependencies in a parameter that defaults to `this`', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            b = 1
+            a = (({ b } = this) => b)()
+          }
+        `,
+        options: [{ ...options, groups: [['static-block', 'property']] }],
+      })
+    })
+
+    it('distinguishes computed identifiers from names with brackets', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            '[key]' = 0;
+            [key] = () => 1
+            a = this[key]()
+          }
+        `,
+        options: [{ ...options, groups: [['static-block', 'property']] }],
+      })
+    })
+
     it('ignores `this` when the accessed members are unknown', async () => {
       await valid({
         code: dedent`
