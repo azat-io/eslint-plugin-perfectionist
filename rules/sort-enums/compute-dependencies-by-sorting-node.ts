@@ -40,21 +40,28 @@ function buildAdditionalIdentifierDependenciesComputer({
   enumName: string
 }): AdditionalIdentifierDependenciesComputer<SortingNodeWithoutDependencies> {
   return ({ referencingSortingNode, reference }) => {
+    let quotedDependencies = computeQuotedDependencies({
+      referencingSortingNode,
+      sortingNodes,
+      reference,
+    })
     if (reference.identifier.name !== enumName) {
-      return computeQuotedDependencies({
-        referencingSortingNode,
-        sortingNodes,
-        reference,
-      })
+      return quotedDependencies
     }
 
     let relatedIdentifiers = computeMemberExpressionIdentifiers(
       reference.identifier,
       referencingSortingNode,
     )
-    return sortingNodes.filter(sortingNode =>
-      doesSortingNodeHaveOneOfDependencyNames(sortingNode, relatedIdentifiers),
-    )
+    return [
+      ...quotedDependencies,
+      ...sortingNodes.filter(sortingNode =>
+        doesSortingNodeHaveOneOfDependencyNames(
+          sortingNode,
+          relatedIdentifiers,
+        ),
+      ),
+    ]
   }
 }
 

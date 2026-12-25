@@ -5918,84 +5918,108 @@ describe('sort-enums', () => {
             `,
           })
         })
+
+        it('detects dependencies on quoted enum members', async () => {
+          await valid({
+            code: dedent`
+              enum Enum {
+                'B' = 1,
+                'A' = B,
+              }
+            `,
+            options: [
+              { useExperimentalDependencyDetection, type: 'alphabetical' },
+            ],
+          })
+
+          await valid({
+            code: dedent`
+              enum Enum {
+                'B' = 1,
+                A = 1 | B,
+              }
+            `,
+            options: [
+              { useExperimentalDependencyDetection, type: 'alphabetical' },
+            ],
+          })
+
+          await valid({
+            code: dedent`
+              enum Enum {
+                'Enum' = 1,
+                A = Enum,
+              }
+            `,
+            options: [
+              { useExperimentalDependencyDetection, type: 'alphabetical' },
+            ],
+          })
+
+          await valid({
+            code: dedent`
+              const B = 2
+              enum Enum {
+                'B' = 1,
+                A = B << 1,
+              }
+            `,
+            options: [
+              { useExperimentalDependencyDetection, type: 'alphabetical' },
+            ],
+          })
+        })
+
+        it('ignores function parameters named like a quoted enum member', async () => {
+          await valid({
+            code: dedent`
+              enum Enum {
+                A = (B => B)(1),
+                'B' = 2,
+              }
+            `,
+            options: [
+              { useExperimentalDependencyDetection, type: 'alphabetical' },
+            ],
+          })
+        })
+
+        it('ignores types and nested enum members named like a quoted enum member', async () => {
+          await valid({
+            code: dedent`
+              type B = number
+              enum Enum {
+                A = 1 as B,
+                'B' = 2,
+              }
+            `,
+            options: [
+              { useExperimentalDependencyDetection, type: 'alphabetical' },
+            ],
+          })
+
+          await valid({
+            code: dedent`
+              enum Enum {
+                A = (() => {
+                  enum Nested {
+                    'B' = 1,
+                    C = B,
+                  }
+                  return Nested.C
+                })(),
+                'B' = 2,
+              }
+            `,
+            options: [
+              { useExperimentalDependencyDetection, type: 'alphabetical' },
+            ],
+          })
+        })
       })
     }
     testDependencyDetection(true)
     testDependencyDetection(false)
-
-    it('detects dependencies on quoted enum members', async () => {
-      await valid({
-        code: dedent`
-          enum Enum {
-            'B' = 1,
-            'A' = B,
-          }
-        `,
-        options: [{ type: 'alphabetical' }],
-      })
-
-      await valid({
-        code: dedent`
-          enum Enum {
-            'B' = 1,
-            A = 1 | B,
-          }
-        `,
-        options: [{ type: 'alphabetical' }],
-      })
-
-      await valid({
-        code: dedent`
-          const B = 2
-          enum Enum {
-            'B' = 1,
-            A = B << 1,
-          }
-        `,
-        options: [{ type: 'alphabetical' }],
-      })
-    })
-
-    it('ignores function parameters named like a quoted enum member', async () => {
-      await valid({
-        code: dedent`
-          enum Enum {
-            A = (B => B)(1),
-            'B' = 2,
-          }
-        `,
-        options: [{ type: 'alphabetical' }],
-      })
-    })
-
-    it('ignores types and nested enum members named like a quoted enum member', async () => {
-      await valid({
-        code: dedent`
-          type B = number
-          enum Enum {
-            A = 1 as B,
-            'B' = 2,
-          }
-        `,
-        options: [{ type: 'alphabetical' }],
-      })
-
-      await valid({
-        code: dedent`
-          enum Enum {
-            A = (() => {
-              enum Nested {
-                'B' = 1,
-                C = B,
-              }
-              return Nested.C
-            })(),
-            'B' = 2,
-          }
-        `,
-        options: [{ type: 'alphabetical' }],
-      })
-    })
 
     it('ignores circular dependencies when sorting', async () => {
       await invalid({
