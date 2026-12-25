@@ -139,10 +139,12 @@ export function sortNodesByDependencies<
 
     if (nodesInCircularDependencies.has(sortingNode)) {
       visitedNodes.add(sortingNode)
+      let sortingNodeIndex = nodes.indexOf(sortingNode)
       let dependencies = nodes.filter(
         node =>
-          !nodesInCircularDependencies.has(node) &&
-          isNodeDependentOnOtherNode(node, sortingNode),
+          isNodeDependentOnOtherNode(node, sortingNode) &&
+          (!nodesInCircularDependencies.has(node) ||
+            nodes.indexOf(node) < sortingNodeIndex),
       )
 
       for (let dependency of dependencies) {

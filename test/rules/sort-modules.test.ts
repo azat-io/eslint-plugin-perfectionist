@@ -3015,6 +3015,46 @@ describe('sort-modules', () => {
         })
       })
 
+      it('keeps circular peers together when following an incoming dependency', async () => {
+        await invalid({
+          output: dedent`
+            class B { z = Z }
+            class Z { static b = this.getB(); static getB() { return B } }
+            class A { z = Z }
+          `,
+          code: dedent`
+            class A { z = Z }
+            class B { z = Z }
+            class Z { static b = this.getB(); static getB() { return B } }
+          `,
+          errors: [
+            { messageId: 'unexpectedModulesOrder' },
+            { messageId: 'unexpectedModulesDependencyOrder' },
+          ],
+          options: [{ ...options, useExperimentalDependencyDetection: false }],
+        })
+      })
+
+      it('does not split a cycle when an incoming dependency reaches an extending declaration', async () => {
+        await invalid({
+          errors: [
+            { messageId: 'unexpectedModulesOrder' },
+            { messageId: 'unexpectedModulesDependencyOrder' },
+          ],
+          output: dedent`
+            class B { z = Z }
+            class Z extends B {}
+            class A { z = Z }
+          `,
+          code: dedent`
+            class A { z = Z }
+            class B { z = Z }
+            class Z extends B {}
+          `,
+          options: [{ ...options, useExperimentalDependencyDetection: false }],
+        })
+      })
+
       it('reports order violations involving merged enum declarations', async () => {
         await invalid({
           output: dedent`
