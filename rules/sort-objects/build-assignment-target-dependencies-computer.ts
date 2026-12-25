@@ -1,6 +1,7 @@
 import type { AdditionalIdentifierDependenciesComputer } from '../../utils/compute-dependencies-by-sorting-node'
 import type { SortObjectsSortingNode } from './types'
 
+import { doesSortingNodeHaveOneOfDependencyNames } from '../../utils/does-sorting-node-have-one-of-dependency-names'
 import { rangeContainsRange } from '../../utils/range-contains-range'
 
 /**
@@ -26,7 +27,9 @@ export function buildAssignmentTargetDependenciesComputer(
     return sortingNodes.filter(
       sortingNode =>
         sortingNode.node.range[0] < referencingSortingNode.node.range[0] &&
-        sortingNode.dependencyNames.includes(reference.identifier.name),
+        doesSortingNodeHaveOneOfDependencyNames(sortingNode, [
+          reference.identifier.name,
+        ]),
     )
   }
 }
