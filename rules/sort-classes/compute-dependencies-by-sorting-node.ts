@@ -4,8 +4,8 @@ import type { TSESLint } from '@typescript-eslint/utils'
 import { AST_TOKEN_TYPES, AST_NODE_TYPES } from '@typescript-eslint/types'
 
 import type { AdditionalIdentifierDependenciesComputer } from '../../utils/compute-dependencies-by-sorting-node'
-import type { SortClassesSortingNode, NodeNameDetails } from './types'
 import type { RegexOption } from '../../types/common-options'
+import type { SortClassesSortingNode } from './types'
 
 import { computeDependenciesBySortingNode as baseComputeDependenciesBySortingNode } from '../../utils/compute-dependencies-by-sorting-node'
 import { isNodeInsideDeferredFunction } from '../../utils/is-node-inside-deferred-function'
@@ -16,6 +16,11 @@ type SortingNodeWithoutDependencies = Omit<
   SortClassesSortingNode,
   'dependencies'
 >
+
+interface MemberKey {
+  key: TSESTree.Node
+  computed: boolean
+}
 
 export function computeDependenciesBySortingNode({
   ignoreCallbackDependenciesPatterns,
@@ -59,58 +64,76 @@ export function computeDependenciesBySortingNode({
   return dependenciesBySortingNode
 }
 
-function computeIdentifierOrThisExpressionDependency({
-  ignoreCallbackDependenciesPatterns,
-  sortingNodes,
-  classElement,
-  node,
-}: {
-  node: TSESTree.ThisExpression | TSESTree.JSXIdentifier | TSESTree.Identifier
-  ignoreCallbackDependenciesPatterns: RegexOption
-  sortingNodes: SortingNodeWithoutDependencies[]
-  classElement: TSESTree.ClassElement
-}): SortingNodeWithoutDependencies | null {
-  if (
-    classElement.type !== AST_NODE_TYPES.StaticBlock &&
-    isNodeInsideDeferredFunction({
-      ignoreCallbackDependenciesPatterns,
-      maxParent: classElement,
-      node,
-    })
-  ) {
-    return null
-  }
-
+/**
+ * Computes the names of the class members accessed through `this` or the class
+ * identifier, with a member expression or with destructuring.
+ *
+ * @param node - The `this` expression or the class identifier.
+ * @returns The names of the accessed members.
+ */
+function computeAccessedMemberNames(
+  node: TSESTree.ThisExpression | TSESTree.JSXIdentifier | TSESTree.Identifier,
+): string[] {
   let { parent } = node
-  /* v8 ignore if -- @preserve Unsure how we can reach that case */
-  if (parent.type !== AST_NODE_TYPES.MemberExpression) {
-    return null
+  while (isTypeAssertion(parent)) {
+    ;({ parent } = parent)
   }
 
-  let dependencyName = computeDependencyNameFromMemberExpression(parent)
-  /* v8 ignore if -- @preserve Unsure how we can reach that case */
-  if (!dependencyName) {
-    return null
-  }
-
-  return (
-    sortingNodes.find(
-      currentSortingNode => currentSortingNode.name === dependencyName.name,
-    ) ?? null
-  )
-
-  function computeDependencyNameFromMemberExpression(
-    memberExpression: TSESTree.MemberExpression,
-  ): NodeNameDetails | null {
-    switch (memberExpression.property.type) {
+  return computeAccesses(parent).flatMap(({ computed, key }) => {
+    switch (key.type) {
       case AST_NODE_TYPES.PrivateIdentifier:
       case AST_NODE_TYPES.Identifier:
       case AST_NODE_TYPES.Literal:
-        return computeIdentifierNameDetails(memberExpression.property)
-      /* v8 ignore next 2 -- @preserve Unhandled cases */
+        return computeMemberName(
+          { computed, key },
+          computeIdentifierNameDetails(key).name,
+        )
+      default:
+        return []
+    }
+  })
+
+  function computeAccesses(accessNode: TSESTree.Node): MemberKey[] {
+    if (accessNode.type === AST_NODE_TYPES.MemberExpression) {
+      return [{ computed: accessNode.computed, key: accessNode.property }]
+    }
+
+    let pattern = computeAssignedPattern(accessNode)
+    if (pattern?.type !== AST_NODE_TYPES.ObjectPattern) {
+      return []
+    }
+    return pattern.properties.filter(
+      property => property.type === AST_NODE_TYPES.Property,
+    )
+  }
+
+  function computeAssignedPattern(
+    assignmentNode: TSESTree.Node,
+  ): TSESTree.Node | null {
+    switch (assignmentNode.type) {
+      case AST_NODE_TYPES.AssignmentExpression:
+      case AST_NODE_TYPES.AssignmentPattern:
+        return assignmentNode.left
+      case AST_NODE_TYPES.VariableDeclarator:
+        return assignmentNode.id
       default:
         return null
     }
+  }
+
+  function isTypeAssertion(
+    assertionNode: TSESTree.Node,
+  ): assertionNode is
+    | TSESTree.TSSatisfiesExpression
+    | TSESTree.TSNonNullExpression
+    | TSESTree.TSTypeAssertion
+    | TSESTree.TSAsExpression {
+    return (
+      assertionNode.type === AST_NODE_TYPES.TSSatisfiesExpression ||
+      assertionNode.type === AST_NODE_TYPES.TSNonNullExpression ||
+      assertionNode.type === AST_NODE_TYPES.TSTypeAssertion ||
+      assertionNode.type === AST_NODE_TYPES.TSAsExpression
+    )
   }
 }
 
@@ -139,17 +162,15 @@ function computeThisExpressionDependenciesBySortingNode({
       sourceCode,
     })
 
-    let dependencies = thisExpressions
-      .map(thisExpression =>
-        computeIdentifierOrThisExpressionDependency({
-          sortingNodes:
-            sortingNode.isStatic ? staticSortingNodes : nonStaticSortingNodes,
-          ignoreCallbackDependenciesPatterns,
-          classElement: sortingNode.node,
-          node: thisExpression,
-        }),
-      )
-      .filter(dependency => dependency !== null)
+    let dependencies = thisExpressions.flatMap(thisExpression =>
+      computeIdentifierOrThisExpressionDependencies({
+        sortingNodes:
+          sortingNode.isStatic ? staticSortingNodes : nonStaticSortingNodes,
+        ignoreCallbackDependenciesPatterns,
+        classElement: sortingNode.node,
+        node: thisExpression,
+      }),
+    )
     if (dependencies.length === 0) {
       continue
     }
@@ -157,6 +178,38 @@ function computeThisExpressionDependenciesBySortingNode({
     dependenciesBySortingNode.set(sortingNode, dependencies)
   }
   return dependenciesBySortingNode
+}
+
+function computeIdentifierOrThisExpressionDependencies({
+  ignoreCallbackDependenciesPatterns,
+  sortingNodes,
+  classElement,
+  node,
+}: {
+  node: TSESTree.ThisExpression | TSESTree.JSXIdentifier | TSESTree.Identifier
+  ignoreCallbackDependenciesPatterns: RegexOption
+  sortingNodes: SortingNodeWithoutDependencies[]
+  classElement: TSESTree.ClassElement
+}): SortingNodeWithoutDependencies[] {
+  if (
+    classElement.type !== AST_NODE_TYPES.StaticBlock &&
+    isNodeInsideDeferredFunction({
+      ignoreCallbackDependenciesPatterns,
+      maxParent: classElement,
+      node,
+    })
+  ) {
+    return []
+  }
+
+  let firstSortingNodeByName = new Map(
+    sortingNodes
+      .toReversed()
+      .map(sortingNode => [computeSortingNodeName(sortingNode), sortingNode]),
+  )
+  return computeAccessedMemberNames(node)
+    .map(name => firstSortingNodeByName.get(name))
+    .filter(sortingNode => sortingNode !== undefined)
 }
 
 function buildAdditionalIdentifierDependenciesComputer({
@@ -179,13 +232,12 @@ function buildAdditionalIdentifierDependenciesComputer({
       return []
     }
 
-    let dependency = computeIdentifierOrThisExpressionDependency({
+    return computeIdentifierOrThisExpressionDependencies({
       classElement: referencingSortingNode.node,
       ignoreCallbackDependenciesPatterns,
       sortingNodes: staticSortingNodes,
       node: reference.identifier,
     })
-    return dependency ? [dependency] : []
   }
 }
 
@@ -228,4 +280,20 @@ function shouldIgnoreDependencyComputation(
     default:
       throw new UnreachableCaseError(node)
   }
+}
+
+function computeMemberName({ computed, key }: MemberKey, name: string): string {
+  /**
+   * `[key]` is named by the value of a variable, so it is neither the member
+   * `key` nor `'[key]'`.
+   */
+  let isVariable = computed && key.type === AST_NODE_TYPES.Identifier
+  return `${isVariable ? 'variable' : 'name'}:${name}`
+}
+
+function computeSortingNodeName({
+  node,
+  name,
+}: SortingNodeWithoutDependencies): string {
+  return 'key' in node ? computeMemberName(node, name) : name
 }
