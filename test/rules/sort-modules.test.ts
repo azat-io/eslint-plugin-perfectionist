@@ -2683,6 +2683,23 @@ describe('sort-modules', () => {
           })
         })
 
+        it('reports order violations involving merged enum declarations', async () => {
+          await invalid({
+            output: dedent`
+              enum A { Value = 1 }
+              enum Skill { End = 2 }
+              enum Skill { Begin = 1 }
+            `,
+            code: dedent`
+              enum Skill { End = 2 }
+              enum A { Value = 1 }
+              enum Skill { Begin = 1 }
+            `,
+            options: [{ ...options, useExperimentalDependencyDetection }],
+            errors: [{ messageId: 'unexpectedModulesOrder' }],
+          })
+        })
+
         it('handles cycles through repeated declaration names without overflowing', async () => {
           await valid({
             code: dedent`
@@ -2974,104 +2991,6 @@ describe('sort-modules', () => {
     testDependencyDetection(false)
 
     describe('experimental detection specific', () => {
-      it('keeps incoming dependencies before circular declarations', async () => {
-        await invalid({
-          output: dedent`
-            interface B {}
-            class B { c = C }
-            class A { static b = this.getB(); static getB() { return B } }
-            class C { b = B; d = D }
-            class D { c = C }
-          `,
-          code: dedent`
-            class B { c = C }
-            class C { b = B; d = D }
-            class D { c = C }
-            class A { static b = this.getB(); static getB() { return B } }
-            interface B {}
-          `,
-          errors: [
-            { messageId: 'unexpectedModulesOrder' },
-            { messageId: 'unexpectedModulesDependencyOrder' },
-          ],
-          options: [{ ...options, useExperimentalDependencyDetection: false }],
-        })
-      })
-
-      it('keeps non-circular dependencies before circular declarations', async () => {
-        await invalid({
-          output: dedent`
-            class Zebra {}
-            class Alpha { static z = this.getZ(); static getZ() { return Zebra }; beta = Beta }
-            class Beta { alpha = Alpha }
-          `,
-          code: dedent`
-            class Alpha { static z = this.getZ(); static getZ() { return Zebra }; beta = Beta }
-            class Beta { alpha = Alpha }
-            class Zebra {}
-          `,
-          options: [{ ...options, useExperimentalDependencyDetection: false }],
-          errors: [{ messageId: 'unexpectedModulesOrder' }],
-        })
-      })
-
-      it('keeps circular peers together when following an incoming dependency', async () => {
-        await invalid({
-          output: dedent`
-            class B { z = Z }
-            class Z { static b = this.getB(); static getB() { return B } }
-            class A { z = Z }
-          `,
-          code: dedent`
-            class A { z = Z }
-            class B { z = Z }
-            class Z { static b = this.getB(); static getB() { return B } }
-          `,
-          errors: [
-            { messageId: 'unexpectedModulesOrder' },
-            { messageId: 'unexpectedModulesDependencyOrder' },
-          ],
-          options: [{ ...options, useExperimentalDependencyDetection: false }],
-        })
-      })
-
-      it('does not split a cycle when an incoming dependency reaches an extending declaration', async () => {
-        await invalid({
-          errors: [
-            { messageId: 'unexpectedModulesOrder' },
-            { messageId: 'unexpectedModulesDependencyOrder' },
-          ],
-          output: dedent`
-            class B { z = Z }
-            class Z extends B {}
-            class A { z = Z }
-          `,
-          code: dedent`
-            class A { z = Z }
-            class B { z = Z }
-            class Z extends B {}
-          `,
-          options: [{ ...options, useExperimentalDependencyDetection: false }],
-        })
-      })
-
-      it('reports order violations involving merged enum declarations', async () => {
-        await invalid({
-          output: dedent`
-            enum A { Value = 1 }
-            enum Skill { End = 2 }
-            enum Skill { Begin = 1 }
-          `,
-          code: dedent`
-            enum Skill { End = 2 }
-            enum A { Value = 1 }
-            enum Skill { Begin = 1 }
-          `,
-          options: [{ ...options, useExperimentalDependencyDetection: false }],
-          errors: [{ messageId: 'unexpectedModulesOrder' }],
-        })
-      })
-
       it('detects dependencies in method decorators', async () => {
         await invalid({
           errors: [

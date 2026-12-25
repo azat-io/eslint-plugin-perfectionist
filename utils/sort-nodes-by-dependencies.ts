@@ -137,31 +137,9 @@ export function sortNodesByDependencies<
       return
     }
 
-    if (nodesInCircularDependencies.has(sortingNode)) {
-      visitedNodes.add(sortingNode)
-      let sortingNodeIndex = nodes.indexOf(sortingNode)
-      let dependencies = nodes.filter(
-        node =>
-          isNodeDependentOnOtherNode(node, sortingNode) &&
-          (!nodesInCircularDependencies.has(node) ||
-            nodes.indexOf(node) < sortingNodeIndex),
-      )
-
-      for (let dependency of dependencies) {
-        if (
-          !extraOptions.ignoreEslintDisabledNodes ||
-          !dependency.isEslintDisabled
-        ) {
-          visitNode(dependency)
-        }
-      }
-      result.push(sortingNode)
-      return
-    }
-
-    let dependentNodes = nodes.filter(node =>
-      isNodeDependentOnOtherNode(node, sortingNode),
-    )
+    let dependentNodes = nodes
+      .filter(node => !nodesInCircularDependencies.has(node))
+      .filter(node => isNodeDependentOnOtherNode(node, sortingNode))
 
     for (let dependentNode of dependentNodes) {
       if (

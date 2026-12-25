@@ -244,30 +244,7 @@ function analyzeModule({
     SortModulesSortingNode,
     'overloadSignatureImplementation'
   >[][] = [[]]
-  /**
-   * A reference to a merged enum can observe its members between declarations.
-   * Keep each declaration in place, just like other executable statements.
-   */
-  let enumNames = new Set<string>()
-  let mergedEnumNames = new Set<string>()
-  let seenMergedEnumNames = new Set<string>()
-  for (let statement of module.body) {
-    let declaration =
-      statement.type === AST_NODE_TYPES.ExportNamedDeclaration ?
-        statement.declaration
-      : statement
-    if (
-      declaration?.type === AST_NODE_TYPES.TSEnumDeclaration &&
-      !declaration.declare
-    ) {
-      let { name } = declaration.id
-      if (enumNames.has(name)) {
-        mergedEnumNames.add(name)
-      }
-      enumNames.add(name)
-    }
-  }
-
+  let seenEnumNames = new Set<string>()
   let blockId = 0
   for (let node of module.body) {
     let additionalModuleStatements = computeAdditionalModuleStatements(
@@ -341,17 +318,6 @@ function analyzeModule({
       node,
     })
 
-    if (
-      details.nodeDetails?.selector === 'enum' &&
-      mergedEnumNames.has(details.nodeDetails.name)
-    ) {
-      if (seenMergedEnumNames.has(details.nodeDetails.name)) {
-        sortingNodeGroupsWithoutOverloadSignature.push([])
-        blockId++
-      }
-      seenMergedEnumNames.add(details.nodeDetails.name)
-    }
-
     if (!details.nodeDetails) {
       if (details.shouldPartitionAfterNode) {
         sortingNodeGroupsWithoutOverloadSignature.push([])
@@ -387,6 +353,18 @@ function analyzeModule({
       !modifiers.includes('declare')
     ) {
       nonDeclareClassOrEnumNodes.add(node)
+    }
+
+    /**
+     * Code between declarations of a merged enum can observe its members, so a
+     * repeated declaration starts a new block.
+     */
+    if (selector === 'enum' && !modifiers.includes('declare')) {
+      if (seenEnumNames.has(name)) {
+        sortingNodeGroupsWithoutOverloadSignature.push([])
+        blockId++
+      }
+      seenEnumNames.add(name)
     }
 
     let decoratorNames = decorators.map(decorator =>
