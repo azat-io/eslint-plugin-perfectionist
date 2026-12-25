@@ -2683,6 +2683,28 @@ describe('sort-modules', () => {
           })
         })
 
+        it('handles cycles through repeated declaration names without overflowing', async () => {
+          await valid({
+            code: dedent`
+              const defaults = { Color: 1 }
+
+              enum Kind { Item = defaults.Color }
+              enum Kind { Other = 2 }
+
+              interface Item { id: number }
+              class Item { color = new Color() }
+              class Color { kind = Kind.Item }
+            `,
+            options: [
+              {
+                ...options,
+                useExperimentalDependencyDetection,
+                type: 'unsorted',
+              },
+            ],
+          })
+        })
+
         it('detects dependencies in decorator expressions', async () => {
           await invalid({
             output: dedent`
