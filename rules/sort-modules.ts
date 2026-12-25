@@ -250,6 +250,7 @@ function analyzeModule({
    */
   let enumNames = new Set<string>()
   let mergedEnumNames = new Set<string>()
+  let seenMergedEnumNames = new Set<string>()
   for (let statement of module.body) {
     let declaration =
       statement.type === AST_NODE_TYPES.ExportNamedDeclaration ?
@@ -344,9 +345,11 @@ function analyzeModule({
       details.nodeDetails?.selector === 'enum' &&
       mergedEnumNames.has(details.nodeDetails.name)
     ) {
-      sortingNodeGroupsWithoutOverloadSignature.push([])
-      blockId++
-      continue
+      if (seenMergedEnumNames.has(details.nodeDetails.name)) {
+        sortingNodeGroupsWithoutOverloadSignature.push([])
+        blockId++
+      }
+      seenMergedEnumNames.add(details.nodeDetails.name)
     }
 
     if (!details.nodeDetails) {

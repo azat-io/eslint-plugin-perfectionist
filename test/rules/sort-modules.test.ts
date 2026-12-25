@@ -2998,6 +2998,23 @@ describe('sort-modules', () => {
         })
       })
 
+      it('reports order violations involving merged enum declarations', async () => {
+        await invalid({
+          output: dedent`
+            enum A { Value = 1 }
+            enum Skill { End = 2 }
+            enum Skill { Begin = 1 }
+          `,
+          code: dedent`
+            enum Skill { End = 2 }
+            enum A { Value = 1 }
+            enum Skill { Begin = 1 }
+          `,
+          options: [{ ...options, useExperimentalDependencyDetection: false }],
+          errors: [{ messageId: 'unexpectedModulesOrder' }],
+        })
+      })
+
       it('detects dependencies in method decorators', async () => {
         await invalid({
           errors: [
