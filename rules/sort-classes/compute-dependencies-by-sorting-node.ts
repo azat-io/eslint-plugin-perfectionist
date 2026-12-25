@@ -17,6 +17,11 @@ type SortingNodeWithoutDependencies = Omit<
   'dependencies'
 >
 
+interface MemberKey {
+  key: TSESTree.Node
+  computed: boolean
+}
+
 export function computeDependenciesBySortingNode({
   ignoreCallbackDependenciesPatterns,
   sortingNodes,
@@ -57,6 +62,78 @@ export function computeDependenciesBySortingNode({
   }
 
   return dependenciesBySortingNode
+}
+
+/**
+ * Computes the names of the class members accessed through `this` or the class
+ * identifier, with a member expression or with destructuring.
+ *
+ * @param node - The `this` expression or the class identifier.
+ * @returns The names of the accessed members.
+ */
+function computeAccessedMemberNames(
+  node: TSESTree.ThisExpression | TSESTree.JSXIdentifier | TSESTree.Identifier,
+): string[] {
+  let { parent } = node
+  while (isTypeAssertion(parent)) {
+    ;({ parent } = parent)
+  }
+
+  return computeAccesses(parent).flatMap(({ computed, key }) => {
+    switch (key.type) {
+      case AST_NODE_TYPES.PrivateIdentifier:
+      case AST_NODE_TYPES.Identifier:
+      case AST_NODE_TYPES.Literal:
+        return computeMemberName(
+          { computed, key },
+          computeIdentifierNameDetails(key).name,
+        )
+      default:
+        return []
+    }
+  })
+
+  function computeAccesses(accessNode: TSESTree.Node): MemberKey[] {
+    if (accessNode.type === AST_NODE_TYPES.MemberExpression) {
+      return [{ computed: accessNode.computed, key: accessNode.property }]
+    }
+
+    let pattern = computeAssignedPattern(accessNode)
+    if (pattern?.type !== AST_NODE_TYPES.ObjectPattern) {
+      return []
+    }
+    return pattern.properties.filter(
+      property => property.type === AST_NODE_TYPES.Property,
+    )
+  }
+
+  function computeAssignedPattern(
+    assignmentNode: TSESTree.Node,
+  ): TSESTree.Node | null {
+    switch (assignmentNode.type) {
+      case AST_NODE_TYPES.AssignmentExpression:
+        return assignmentNode.left
+      case AST_NODE_TYPES.VariableDeclarator:
+        return assignmentNode.id
+      default:
+        return null
+    }
+  }
+
+  function isTypeAssertion(
+    assertionNode: TSESTree.Node,
+  ): assertionNode is
+    | TSESTree.TSSatisfiesExpression
+    | TSESTree.TSNonNullExpression
+    | TSESTree.TSTypeAssertion
+    | TSESTree.TSAsExpression {
+    return (
+      assertionNode.type === AST_NODE_TYPES.TSSatisfiesExpression ||
+      assertionNode.type === AST_NODE_TYPES.TSNonNullExpression ||
+      assertionNode.type === AST_NODE_TYPES.TSTypeAssertion ||
+      assertionNode.type === AST_NODE_TYPES.TSAsExpression
+    )
+  }
 }
 
 function computeThisExpressionDependenciesBySortingNode({
@@ -102,6 +179,38 @@ function computeThisExpressionDependenciesBySortingNode({
   return dependenciesBySortingNode
 }
 
+function computeIdentifierOrThisExpressionDependencies({
+  ignoreCallbackDependenciesPatterns,
+  sortingNodes,
+  classElement,
+  node,
+}: {
+  node: TSESTree.ThisExpression | TSESTree.JSXIdentifier | TSESTree.Identifier
+  ignoreCallbackDependenciesPatterns: RegexOption
+  sortingNodes: SortingNodeWithoutDependencies[]
+  classElement: TSESTree.ClassElement
+}): SortingNodeWithoutDependencies[] {
+  if (
+    classElement.type !== AST_NODE_TYPES.StaticBlock &&
+    isNodeInsideDeferredFunction({
+      ignoreCallbackDependenciesPatterns,
+      maxParent: classElement,
+      node,
+    })
+  ) {
+    return []
+  }
+
+  let firstSortingNodeByName = new Map(
+    sortingNodes
+      .toReversed()
+      .map(sortingNode => [computeSortingNodeName(sortingNode), sortingNode]),
+  )
+  return computeAccessedMemberNames(node)
+    .map(name => firstSortingNodeByName.get(name))
+    .filter(sortingNode => sortingNode !== undefined)
+}
+
 function buildAdditionalIdentifierDependenciesComputer({
   ignoreCallbackDependenciesPatterns,
   staticSortingNodes,
@@ -129,38 +238,6 @@ function buildAdditionalIdentifierDependenciesComputer({
       node: reference.identifier,
     })
   }
-}
-
-function computeIdentifierOrThisExpressionDependencies({
-  ignoreCallbackDependenciesPatterns,
-  sortingNodes,
-  classElement,
-  node,
-}: {
-  node: TSESTree.ThisExpression | TSESTree.JSXIdentifier | TSESTree.Identifier
-  ignoreCallbackDependenciesPatterns: RegexOption
-  sortingNodes: SortingNodeWithoutDependencies[]
-  classElement: TSESTree.ClassElement
-}): SortingNodeWithoutDependencies[] {
-  if (
-    classElement.type !== AST_NODE_TYPES.StaticBlock &&
-    isNodeInsideDeferredFunction({
-      ignoreCallbackDependenciesPatterns,
-      maxParent: classElement,
-      node,
-    })
-  ) {
-    return []
-  }
-
-  let firstSortingNodeByName = new Map(
-    sortingNodes
-      .toReversed()
-      .map(sortingNode => [sortingNode.name, sortingNode]),
-  )
-  return computeAccessedMemberNames(node)
-    .map(name => firstSortingNodeByName.get(name))
-    .filter(sortingNode => sortingNode !== undefined)
 }
 
 function computeThisExpressionsInsideClassElement({
@@ -204,70 +281,16 @@ function shouldIgnoreDependencyComputation(
   }
 }
 
-function computeAccessedKeys(node: TSESTree.Node): TSESTree.Node[] {
-  if (node.type === AST_NODE_TYPES.MemberExpression) {
-    let isDynamic =
-      node.computed && node.property.type === AST_NODE_TYPES.Identifier
-    return isDynamic ? [] : [node.property]
-  }
-
-  let pattern = computeAssignedPattern(node)
-  if (pattern?.type !== AST_NODE_TYPES.ObjectPattern) {
-    return []
-  }
-  return pattern.properties
-    .filter(property => property.type === AST_NODE_TYPES.Property)
-    .filter(property => !property.computed)
-    .map(property => property.key)
+function computeMemberName({ computed, key }: MemberKey, name: string): string {
+  /**
+   * `[key]` is named by the value of a variable, so it isn't the member `key`.
+   */
+  return computed && key.type === AST_NODE_TYPES.Identifier ? `[${name}]` : name
 }
 
-/**
- * Computes the names of the class members accessed through `this` or the class
- * identifier, with a member expression or with destructuring.
- *
- * @param node - The `this` expression or the class identifier.
- * @returns The names of the accessed members.
- */
-function computeAccessedMemberNames(
-  node: TSESTree.ThisExpression | TSESTree.JSXIdentifier | TSESTree.Identifier,
-): string[] {
-  let { parent } = node
-  while (isTypeAssertion(parent)) {
-    ;({ parent } = parent)
-  }
-
-  return computeAccessedKeys(parent)
-    .filter(
-      key =>
-        key.type === AST_NODE_TYPES.PrivateIdentifier ||
-        key.type === AST_NODE_TYPES.Identifier ||
-        key.type === AST_NODE_TYPES.Literal,
-    )
-    .map(key => computeIdentifierNameDetails(key).name)
-}
-
-function isTypeAssertion(
-  node: TSESTree.Node,
-): node is
-  | TSESTree.TSSatisfiesExpression
-  | TSESTree.TSNonNullExpression
-  | TSESTree.TSTypeAssertion
-  | TSESTree.TSAsExpression {
-  return (
-    node.type === AST_NODE_TYPES.TSSatisfiesExpression ||
-    node.type === AST_NODE_TYPES.TSNonNullExpression ||
-    node.type === AST_NODE_TYPES.TSTypeAssertion ||
-    node.type === AST_NODE_TYPES.TSAsExpression
-  )
-}
-
-function computeAssignedPattern(node: TSESTree.Node): TSESTree.Node | null {
-  switch (node.type) {
-    case AST_NODE_TYPES.AssignmentExpression:
-      return node.left
-    case AST_NODE_TYPES.VariableDeclarator:
-      return node.id
-    default:
-      return null
-  }
+function computeSortingNodeName({
+  node,
+  name,
+}: SortingNodeWithoutDependencies): string {
+  return 'key' in node ? computeMemberName(node, name) : name
 }

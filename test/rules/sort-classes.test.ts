@@ -3992,11 +3992,101 @@ describe('sort-classes', () => {
       })
     })
 
+    it('detects dependencies between computed members', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            [b] = 1
+            a = this[b]
+          }
+        `,
+        options: [{ ...options, groups: [['static-block', 'property']] }],
+      })
+
+      await valid({
+        code: dedent`
+          class Class {
+            [b] = 1
+            a = (this as any)[b]
+          }
+        `,
+        options: [{ ...options, groups: [['static-block', 'property']] }],
+      })
+
+      await valid({
+        code: dedent`
+          class Class {
+            static [b] = 1
+            static a = Class[b].c
+          }
+        `,
+        options: [{ ...options, groups: [['static-block', 'property']] }],
+      })
+
+      await valid({
+        code: dedent`
+          class Class {
+            [b] = 1
+            a = (() => {
+              const { [b]: c } = this
+              return c
+            })()
+          }
+        `,
+        options: [{ ...options, groups: [['static-block', 'property']] }],
+      })
+    })
+
+    it('ignores members with the same name when only one of them is computed', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            a = this[b]
+            b = 1
+          }
+        `,
+        options: [{ ...options, groups: [['static-block', 'property']] }],
+      })
+
+      await valid({
+        code: dedent`
+          class Class {
+            a = this.b
+            [b] = 1
+          }
+        `,
+        options: [{ ...options, groups: [['static-block', 'property']] }],
+      })
+
+      await valid({
+        code: dedent`
+          class Class {
+            a = (() => {
+              const { b } = this
+              return b
+            })()
+            [b] = 1
+          }
+        `,
+        options: [{ ...options, groups: [['static-block', 'property']] }],
+      })
+    })
+
     it('ignores `this` when the accessed members are unknown', async () => {
       await valid({
         code: dedent`
           class Class {
             a = (this as any)[b]
+            b = 1
+          }
+        `,
+        options: [{ ...options, groups: [['static-block', 'property']] }],
+      })
+
+      await valid({
+        code: dedent`
+          class Class {
+            a = this[String(b)]
             b = 1
           }
         `,
