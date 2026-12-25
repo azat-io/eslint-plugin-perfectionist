@@ -139,6 +139,20 @@ export function sortNodesByDependencies<
 
     if (nodesInCircularDependencies.has(sortingNode)) {
       visitedNodes.add(sortingNode)
+      let dependencies = nodes.filter(
+        node =>
+          !nodesInCircularDependencies.has(node) &&
+          isNodeDependentOnOtherNode(node, sortingNode),
+      )
+
+      for (let dependency of dependencies) {
+        if (
+          !extraOptions.ignoreEslintDisabledNodes ||
+          !dependency.isEslintDisabled
+        ) {
+          visitNode(dependency)
+        }
+      }
       result.push(sortingNode)
       return
     }

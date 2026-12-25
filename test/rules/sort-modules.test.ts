@@ -2998,6 +2998,23 @@ describe('sort-modules', () => {
         })
       })
 
+      it('keeps non-circular dependencies before circular declarations', async () => {
+        await invalid({
+          output: dedent`
+            class Zebra {}
+            class Alpha { static z = this.getZ(); static getZ() { return Zebra }; beta = Beta }
+            class Beta { alpha = Alpha }
+          `,
+          code: dedent`
+            class Alpha { static z = this.getZ(); static getZ() { return Zebra }; beta = Beta }
+            class Beta { alpha = Alpha }
+            class Zebra {}
+          `,
+          options: [{ ...options, useExperimentalDependencyDetection: false }],
+          errors: [{ messageId: 'unexpectedModulesOrder' }],
+        })
+      })
+
       it('reports order violations involving merged enum declarations', async () => {
         await invalid({
           output: dedent`
