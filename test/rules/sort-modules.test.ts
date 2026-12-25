@@ -2646,6 +2646,82 @@ describe('sort-modules', () => {
           })
         })
 
+        it('keeps merged enum declarations on their own sides of a snapshot', async () => {
+          await valid({
+            code: dedent`
+              enum Skill { Begin = 1 }
+              export enum K { Start = Skill.Begin }
+              export const snapshot = Object.keys(Skill)
+              enum Skill { End = 2 }
+            `,
+            options: [{ ...options, useExperimentalDependencyDetection }],
+          })
+        })
+
+        it('handles dependencies between two merged enums across blocks', async () => {
+          await valid({
+            code: dedent`
+              const defaults = { Flags: 1 }
+              enum Flags { Read = defaults.Flags }
+              const snapshot = Object.keys(Flags)
+              enum Code { First = 1 }
+              enum Code { Second = Flags.Read }
+              enum Flags { Write = Flags.Read + Code.First }
+            `,
+            options: [{ ...options, useExperimentalDependencyDetection }],
+          })
+        })
+
+        it('preserves a snapshot taken between merged enum declarations', async () => {
+          await valid({
+            code: dedent`
+              enum Skill { Begin = 1 }
+              enum K { Seen = Object.keys(Skill).length }
+              enum Skill { End = 2 }
+            `,
+            options: [{ useExperimentalDependencyDetection, type: 'unsorted' }],
+          })
+        })
+
+        it('reports order violations involving merged enum declarations', async () => {
+          await invalid({
+            output: dedent`
+              enum A { Value = 1 }
+              enum Skill { End = 2 }
+              enum Skill { Begin = 1 }
+            `,
+            code: dedent`
+              enum Skill { End = 2 }
+              enum A { Value = 1 }
+              enum Skill { Begin = 1 }
+            `,
+            options: [{ ...options, useExperimentalDependencyDetection }],
+            errors: [{ messageId: 'unexpectedModulesOrder' }],
+          })
+        })
+
+        it('handles cycles through repeated declaration names without overflowing', async () => {
+          await valid({
+            code: dedent`
+              const defaults = { Color: 1 }
+
+              enum Kind { Item = defaults.Color }
+              enum Kind { Other = 2 }
+
+              interface Item { id: number }
+              class Item { color = new Color() }
+              class Color { kind = Kind.Item }
+            `,
+            options: [
+              {
+                ...options,
+                useExperimentalDependencyDetection,
+                type: 'unsorted',
+              },
+            ],
+          })
+        })
+
         it('detects dependencies in decorator expressions', async () => {
           await invalid({
             output: dedent`
