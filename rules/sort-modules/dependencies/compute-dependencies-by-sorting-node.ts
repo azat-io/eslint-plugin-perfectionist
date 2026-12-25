@@ -47,12 +47,52 @@ export function computeDependenciesBySortingNode({
   SortModulesSortingNodeWithoutDependencies,
   SortModulesSortingNodeWithoutDependencies[]
 > {
-  return baseComputeDependenciesBySortingNode({
-    shouldIgnoreIdentifierComputer: buildShouldIgnoreIdentifierComputer({
-      emitDecoratorMetadata,
-      dependencyDetection,
-      sortingNodes,
-    }),
+  let shouldIgnore = buildShouldIgnoreIdentifierComputer({
+    emitDecoratorMetadata,
+    dependencyDetection,
+    sortingNodes,
+  })
+  let bases = new Set<SortModulesSortingNodeWithoutDependencies>()
+  let otherForwardReferences =
+    new Set<SortModulesSortingNodeWithoutDependencies>()
+  let callbacks: {
+    from: SortModulesSortingNodeWithoutDependencies
+    to: SortModulesSortingNodeWithoutDependencies
+  }[] = []
+
+  let dependencies = baseComputeDependenciesBySortingNode({
+    shouldIgnoreIdentifierComputer: params => {
+      if (shouldIgnore(params)) {
+        return true
+      }
+      let {
+        referencingSortingNode: from,
+        referencedSortingNode: to,
+        identifier,
+      } = params
+      if (dependencyDetection === 'soft' || from.blockId !== to.blockId) {
+        return false
+      }
+
+      let { node } = from
+      let declaration = 'declaration' in node ? node.declaration : node
+      if (
+        declaration?.type === AST_NODE_TYPES.ClassDeclaration &&
+        declaration.superClass &&
+        rangeContainsRange(declaration.superClass.range, identifier.range)
+      ) {
+        bases.add(to)
+      }
+
+      if (node.range[0] < to.node.range[0]) {
+        if (isDecoratorCallback(identifier, node)) {
+          callbacks.push({ from, to })
+        } else {
+          otherForwardReferences.add(from)
+        }
+      }
+      return false
+    },
     additionalIdentifierDependenciesComputer:
       buildAdditionalIdentifierDependenciesComputer({ sortingNodes }),
     shouldIgnoreSortingNodeComputer:
@@ -60,6 +100,55 @@ export function computeDependenciesBySortingNode({
     sortingNodes,
     sourceCode,
   })
+
+  // A forward decorator callback can close a cycle that masks an extends
+  // dependency. Only break it if the remaining non-callback dependencies
+  // already follow source order. Otherwise another cycle could still hide
+  // the base class and pulling its subclass forward would be unsafe.
+  for (let { from, to } of callbacks) {
+    let hasBase = false
+    let hasOtherForwardReference = false
+    let visited = new Set([to])
+    for (let current of visited) {
+      hasBase ||= bases.has(current)
+      hasOtherForwardReference ||= otherForwardReferences.has(current)
+      for (let dependency of dependencies.get(current) ?? []) {
+        if (dependency.blockId === from.blockId) {
+          visited.add(dependency)
+        }
+      }
+    }
+    if (visited.has(from) && hasBase && !hasOtherForwardReference) {
+      dependencies.set(
+        from,
+        dependencies.get(from)!.filter(node => node !== to),
+      )
+    }
+  }
+  return dependencies
+}
+
+function isDecoratorCallback(
+  identifier: TSESTree.JSXIdentifier | TSESTree.Identifier,
+  node: TSESTree.Node,
+): boolean {
+  let callback = false
+  let parent: TSESTree.Node | undefined = identifier.parent
+  while (parent && parent !== node) {
+    if (parent.type === AST_NODE_TYPES.Decorator) {
+      return callback
+    }
+    if (
+      (parent.type === AST_NODE_TYPES.ArrowFunctionExpression ||
+        parent.type === AST_NODE_TYPES.FunctionExpression) &&
+      parent.parent.type === AST_NODE_TYPES.CallExpression &&
+      parent.parent.callee !== parent
+    ) {
+      callback = true
+    }
+    parent = parent.parent
+  }
+  return false
 }
 
 function buildShouldIgnoreIdentifierComputer({
