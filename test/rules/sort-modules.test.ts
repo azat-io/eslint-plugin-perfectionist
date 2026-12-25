@@ -2974,6 +2974,30 @@ describe('sort-modules', () => {
     testDependencyDetection(false)
 
     describe('experimental detection specific', () => {
+      it('keeps incoming dependencies before circular declarations', async () => {
+        await invalid({
+          output: dedent`
+            interface B {}
+            class B { c = C }
+            class A { static b = this.getB(); static getB() { return B } }
+            class C { b = B; d = D }
+            class D { c = C }
+          `,
+          code: dedent`
+            class B { c = C }
+            class C { b = B; d = D }
+            class D { c = C }
+            class A { static b = this.getB(); static getB() { return B } }
+            interface B {}
+          `,
+          errors: [
+            { messageId: 'unexpectedModulesOrder' },
+            { messageId: 'unexpectedModulesDependencyOrder' },
+          ],
+          options: [{ ...options, useExperimentalDependencyDetection: false }],
+        })
+      })
+
       it('detects dependencies in method decorators', async () => {
         await invalid({
           errors: [
