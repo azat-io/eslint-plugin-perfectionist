@@ -3922,6 +3922,177 @@ describe('sort-classes', () => {
     testDependencyDetection(true)
     testDependencyDetection(false)
 
+    it('detects dependencies of called methods', async () => {
+      await valid(dedent`
+        class Cart {
+          private prices = [1, 2]
+          total = this.sum()
+
+          private sum() {
+            return this.prices.length
+          }
+        }
+      `)
+
+      await valid(dedent`
+        class Config {
+          static values = new Map()
+          static port = Config.read('port')
+
+          static read(key) {
+            return Config.values.get(key)
+          }
+        }
+      `)
+    })
+
+    it('sorts independent properties next to a method call', async () => {
+      await invalid({
+        output: dedent`
+          class Class {
+            b = 1
+            a = this.sum()
+            c = 3
+            d = 2
+
+            sum() {
+              return this.b
+            }
+          }
+        `,
+        code: dedent`
+          class Class {
+            b = 1
+            a = this.sum()
+            d = 2
+            c = 3
+
+            sum() {
+              return this.b
+            }
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedClassesOrder',
+            data: { right: 'c', left: 'd' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('detects dependencies of called function properties', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            c = 1
+            b = () => this.c
+            a = this.b()
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('detects dependencies of members passed as callbacks', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            c = 1
+            b = value => value + this.c
+            a = [1].map(this.b)
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('detects dependencies of getters', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            b = 1
+            a = this.c
+
+            get c() {
+              return this.b
+            }
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('detects dependencies of methods called by other methods', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            b = 1
+            a = this.c()
+
+            c() {
+              return this.d()
+            }
+
+            d(): number
+            d(value?: number) {
+              return value ? this.c() : this.b
+            }
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('ignores dependencies of methods that are not called', async () => {
+      await invalid({
+        output: dedent`
+          class Class {
+            a = this.c.bind(this)
+            b = 1
+
+            c() {
+              return this.b
+            }
+          }
+        `,
+        code: dedent`
+          class Class {
+            b = 1
+            a = this.c.bind(this)
+
+            c() {
+              return this.b
+            }
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedClassesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('ignores dependencies of called methods declared after the caller', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            a = this.c()
+            b = this.a
+
+            c() {
+              return this.b
+            }
+          }
+        `,
+        options: [options],
+      })
+    })
+
     it('ignores unknown group', async () => {
       await invalid({
         errors: [
