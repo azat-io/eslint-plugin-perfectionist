@@ -4378,6 +4378,46 @@ describe('sort-classes', () => {
         })
       })
 
+      it('ignores setters when a getter has the same name', async () => {
+        await invalid({
+          output: dedent`
+            class Class {
+              a = String(this.c)
+              b = 1
+
+              set c(value) {
+                this.b
+              }
+
+              get c() {
+                return 1
+              }
+            }
+          `,
+          code: dedent`
+            class Class {
+              b = 1
+              a = String(this.c)
+
+              set c(value) {
+                this.b
+              }
+
+              get c() {
+                return 1
+              }
+            }
+          `,
+          errors: [
+            {
+              messageId: 'unexpectedClassesOrder',
+              data: { right: 'a', left: 'b' },
+            },
+          ],
+          options: [options],
+        })
+      })
+
       it('detects dependencies of members accessed through assertions and destructuring', async () => {
         await valid({
           code: dedent`

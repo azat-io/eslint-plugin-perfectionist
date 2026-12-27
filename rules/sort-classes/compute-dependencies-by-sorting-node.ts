@@ -234,11 +234,13 @@ function computeExecutedFunction(
   switch (value.type) {
     case AST_NODE_TYPES.ArrowFunctionExpression:
     case AST_NODE_TYPES.FunctionExpression: {
-      let isGetter = 'kind' in classElement && classElement.kind === 'get'
+      let kind = 'kind' in classElement ? classElement.kind : null
       let isCalledOrPassedToCall =
         accessNode.parent.type === AST_NODE_TYPES.CallExpression
 
-      return isGetter || isCalledOrPassedToCall ? value : null
+      return kind === 'get' || (kind !== 'set' && isCalledOrPassedToCall) ?
+          value
+        : null
     }
     default:
       return null
