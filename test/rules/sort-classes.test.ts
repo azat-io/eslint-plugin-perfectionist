@@ -4072,6 +4072,62 @@ describe('sort-classes', () => {
       })
     })
 
+    it('keeps the order when a computed key may match an earlier member', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            b = { c: 1 }
+            a = this[b].c
+          }
+        `,
+        options: [{ ...options, groups: [['static-block', 'property']] }],
+      })
+
+      await valid({
+        code: dedent`
+          class Class {
+            [b] = { c: 1 }
+            a = this.b.c
+          }
+        `,
+        options: [{ ...options, groups: [['static-block', 'property']] }],
+      })
+
+      await valid({
+        code: dedent`
+          class Class {
+            static b = { c: 1 }
+            static a = Class[b].c
+          }
+        `,
+        options: [{ ...options, groups: [['static-block', 'property']] }],
+      })
+    })
+
+    it('distinguishes members with the same name when both are present', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            [b] = 1
+            a = this[b]
+            b = 1
+          }
+        `,
+        options: [{ ...options, groups: [['static-block', 'property']] }],
+      })
+
+      await valid({
+        code: dedent`
+          class Class {
+            b = 1
+            a = this.b;
+            [b] = 1
+          }
+        `,
+        options: [{ ...options, groups: [['static-block', 'property']] }],
+      })
+    })
+
     it('detects dependencies in a parameter that defaults to `this`', async () => {
       await valid({
         code: dedent`

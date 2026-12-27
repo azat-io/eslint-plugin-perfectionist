@@ -17,6 +17,11 @@ type SortingNodeWithoutDependencies = Omit<
   'dependencies'
 >
 
+interface AccessedMember {
+  isNamedByVariable: boolean
+  name: string
+}
+
 interface MemberKey {
   key: TSESTree.Node
   computed: boolean
@@ -65,15 +70,15 @@ export function computeDependenciesBySortingNode({
 }
 
 /**
- * Computes the names of the class members accessed through `this` or the class
- * identifier, with a member expression or with destructuring.
+ * Computes the class members accessed through `this` or the class identifier,
+ * with a member expression or with destructuring.
  *
  * @param node - The `this` expression or the class identifier.
- * @returns The names of the accessed members.
+ * @returns The names of the members and whether a variable holds them.
  */
-function computeAccessedMemberNames(
+function computeAccessedMembers(
   node: TSESTree.ThisExpression | TSESTree.JSXIdentifier | TSESTree.Identifier,
-): string[] {
+): AccessedMember[] {
   let { parent } = node
   while (isTypeAssertion(parent)) {
     ;({ parent } = parent)
@@ -84,10 +89,10 @@ function computeAccessedMemberNames(
       case AST_NODE_TYPES.PrivateIdentifier:
       case AST_NODE_TYPES.Identifier:
       case AST_NODE_TYPES.Literal:
-        return computeMemberName(
-          { computed, key },
-          computeIdentifierNameDetails(key).name,
-        )
+        return {
+          isNamedByVariable: isComputedIdentifier({ computed, key }),
+          name: computeIdentifierNameDetails(key).name,
+        }
       default:
         return []
     }
@@ -202,14 +207,21 @@ function computeIdentifierOrThisExpressionDependencies({
     return []
   }
 
-  let firstSortingNodeByName = new Map(
-    sortingNodes
-      .toReversed()
-      .map(sortingNode => [computeSortingNodeName(sortingNode), sortingNode]),
+  let accessedMembers = computeAccessedMembers(node)
+
+  /**
+   * The value of the variable in `[key]` is unknown, so `this[key]` may or may
+   * not access the member `key`. In that case, only an earlier member is a
+   * dependency, which keeps the existing order.
+   */
+  return sortingNodes.filter(sortingNode =>
+    accessedMembers.some(
+      ({ isNamedByVariable, name }) =>
+        name === sortingNode.name &&
+        (isNamedByVariable === isSortingNodeNamedByVariable(sortingNode) ||
+          sortingNode.node.range[0] < classElement.range[0]),
+    ),
   )
-  return computeAccessedMemberNames(node)
-    .map(name => firstSortingNodeByName.get(name))
-    .filter(sortingNode => sortingNode !== undefined)
 }
 
 function buildAdditionalIdentifierDependenciesComputer({
@@ -282,18 +294,12 @@ function shouldIgnoreDependencyComputation(
   }
 }
 
-function computeMemberName({ computed, key }: MemberKey, name: string): string {
-  /**
-   * `[key]` is named by the value of a variable, so it is neither the member
-   * `key` nor `'[key]'`.
-   */
-  let isVariable = computed && key.type === AST_NODE_TYPES.Identifier
-  return `${isVariable ? 'variable' : 'name'}:${name}`
+function isSortingNodeNamedByVariable({
+  node,
+}: SortingNodeWithoutDependencies): boolean {
+  return 'key' in node && isComputedIdentifier(node)
 }
 
-function computeSortingNodeName({
-  node,
-  name,
-}: SortingNodeWithoutDependencies): string {
-  return 'key' in node ? computeMemberName(node, name) : name
+function isComputedIdentifier({ computed, key }: MemberKey): boolean {
+  return computed && key.type === AST_NODE_TYPES.Identifier
 }
