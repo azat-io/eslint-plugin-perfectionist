@@ -4128,6 +4128,60 @@ describe('sort-classes', () => {
       })
     })
 
+    it('distinguishes computed keys using different variables with the same name', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            a = (() => {
+              const b = 'c'
+              const { [b]: d } = this
+              return d
+            })();
+            [b] = 1
+          }
+        `,
+        options: [{ ...options, groups: [['static-block', 'property']] }],
+      })
+
+      await valid({
+        code: dedent`
+          class Class {
+            b = (() => {
+              const a = 'c'
+              return { d: this[a] }
+            })();
+            [a] = this.b.d
+          }
+        `,
+        options: [{ ...options, groups: [['static-block', 'property']] }],
+      })
+
+      await valid({
+        code: dedent`
+          const b = 'c'
+          class Class {
+            static [b] = 1
+            static a = Class[b]
+          }
+        `,
+        options: [{ ...options, groups: [['static-block', 'property']] }],
+      })
+    })
+
+    it('ignores static blocks when accessing a member named `static`', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            static a = this.static
+            static {}
+          }
+        `,
+        options: [
+          { ...options, groups: [['static-block', 'static-property']] },
+        ],
+      })
+    })
+
     it('detects dependencies in a parameter that defaults to `this`', async () => {
       await valid({
         code: dedent`

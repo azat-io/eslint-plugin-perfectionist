@@ -2,6 +2,7 @@ import type { TSESTree } from '@typescript-eslint/types'
 import type { TSESLint } from '@typescript-eslint/utils'
 
 import { AST_TOKEN_TYPES, AST_NODE_TYPES } from '@typescript-eslint/types'
+import * as ASTUtils from '@typescript-eslint/utils/ast-utils'
 
 import type { AdditionalIdentifierDependenciesComputer } from '../../utils/compute-dependencies-by-sorting-node'
 import type { RegexOption } from '../../types/common-options'
@@ -12,15 +13,15 @@ import { isNodeInsideDeferredFunction } from '../../utils/is-node-inside-deferre
 import { computeIdentifierNameDetails } from './compute-identifier-name-details'
 import { UnreachableCaseError } from '../../utils/unreachable-case-error'
 
+interface AccessedMember {
+  variable: TSESLint.Scope.Variable | undefined | null
+  name: string
+}
+
 type SortingNodeWithoutDependencies = Omit<
   SortClassesSortingNode,
   'dependencies'
 >
-
-interface AccessedMember {
-  isNamedByVariable: boolean
-  name: string
-}
 
 interface MemberKey {
   key: TSESTree.Node
@@ -44,6 +45,7 @@ export function computeDependenciesBySortingNode({
       buildAdditionalIdentifierDependenciesComputer({
         ignoreCallbackDependenciesPatterns,
         staticSortingNodes,
+        sourceCode,
         classBody,
       }),
     shouldIgnoreSortingNodeComputer: sortingNode =>
@@ -74,10 +76,12 @@ export function computeDependenciesBySortingNode({
  * with a member expression or with destructuring.
  *
  * @param node - The `this` expression or the class identifier.
- * @returns The names of the members and whether a variable holds them.
+ * @param sourceCode - The source code object.
+ * @returns The names of the members and the variables holding them.
  */
 function computeAccessedMembers(
   node: TSESTree.ThisExpression | TSESTree.JSXIdentifier | TSESTree.Identifier,
+  sourceCode: TSESLint.SourceCode,
 ): AccessedMember[] {
   let { parent } = node
   while (isTypeAssertion(parent)) {
@@ -90,7 +94,7 @@ function computeAccessedMembers(
       case AST_NODE_TYPES.Identifier:
       case AST_NODE_TYPES.Literal:
         return {
-          isNamedByVariable: isComputedIdentifier({ computed, key }),
+          variable: computeKeyVariable({ computed, key }, sourceCode),
           name: computeIdentifierNameDetails(key).name,
         }
       default:
@@ -174,6 +178,7 @@ function computeThisExpressionDependenciesBySortingNode({
         ignoreCallbackDependenciesPatterns,
         classElement: sortingNode.node,
         node: thisExpression,
+        sourceCode,
       }),
     )
     if (dependencies.length === 0) {
@@ -189,12 +194,14 @@ function computeIdentifierOrThisExpressionDependencies({
   ignoreCallbackDependenciesPatterns,
   sortingNodes,
   classElement,
+  sourceCode,
   node,
 }: {
   node: TSESTree.ThisExpression | TSESTree.JSXIdentifier | TSESTree.Identifier
   ignoreCallbackDependenciesPatterns: RegexOption
   sortingNodes: SortingNodeWithoutDependencies[]
   classElement: TSESTree.ClassElement
+  sourceCode: TSESLint.SourceCode
 }): SortingNodeWithoutDependencies[] {
   if (
     classElement.type !== AST_NODE_TYPES.StaticBlock &&
@@ -207,7 +214,7 @@ function computeIdentifierOrThisExpressionDependencies({
     return []
   }
 
-  let accessedMembers = computeAccessedMembers(node)
+  let accessedMembers = computeAccessedMembers(node, sourceCode)
 
   /**
    * The value of the variable in `[key]` is unknown, so `this[key]` may or may
@@ -216,9 +223,9 @@ function computeIdentifierOrThisExpressionDependencies({
    */
   return sortingNodes.filter(sortingNode =>
     accessedMembers.some(
-      ({ isNamedByVariable, name }) =>
+      ({ variable, name }) =>
         name === sortingNode.name &&
-        (isNamedByVariable === isSortingNodeNamedByVariable(sortingNode) ||
+        (variable === computeSortingNodeVariable(sortingNode, sourceCode) ||
           sortingNode.node.range[0] < classElement.range[0]),
     ),
   )
@@ -227,10 +234,12 @@ function computeIdentifierOrThisExpressionDependencies({
 function buildAdditionalIdentifierDependenciesComputer({
   ignoreCallbackDependenciesPatterns,
   staticSortingNodes,
+  sourceCode,
   classBody,
 }: {
   staticSortingNodes: SortingNodeWithoutDependencies[]
   ignoreCallbackDependenciesPatterns: RegexOption
+  sourceCode: TSESLint.SourceCode
   classBody: TSESTree.ClassBody
 }): AdditionalIdentifierDependenciesComputer<SortingNodeWithoutDependencies> {
   return ({ referencingSortingNode, reference }) => {
@@ -249,6 +258,7 @@ function buildAdditionalIdentifierDependenciesComputer({
       ignoreCallbackDependenciesPatterns,
       sortingNodes: staticSortingNodes,
       node: reference.identifier,
+      sourceCode,
     })
   }
 }
@@ -294,12 +304,27 @@ function shouldIgnoreDependencyComputation(
   }
 }
 
-function isSortingNodeNamedByVariable({
-  node,
-}: SortingNodeWithoutDependencies): boolean {
-  return 'key' in node && isComputedIdentifier(node)
+/**
+ * Computes the variable holding the name of a member, such as `key` in `[key]`
+ * and `this[key]`.
+ *
+ * @param memberKey - The key node and whether it is in brackets.
+ * @param sourceCode - The source code object.
+ * @returns The variable, `null` if it isn't declared, or `undefined` if the
+ *   name doesn't come from a variable.
+ */
+function computeKeyVariable(
+  { computed, key }: MemberKey,
+  sourceCode: TSESLint.SourceCode,
+): TSESLint.Scope.Variable | undefined | null {
+  return computed && key.type === AST_NODE_TYPES.Identifier ?
+      ASTUtils.findVariable(sourceCode.getScope(key), key.name)
+    : undefined
 }
 
-function isComputedIdentifier({ computed, key }: MemberKey): boolean {
-  return computed && key.type === AST_NODE_TYPES.Identifier
+function computeSortingNodeVariable(
+  { node }: SortingNodeWithoutDependencies,
+  sourceCode: TSESLint.SourceCode,
+): TSESLint.Scope.Variable | undefined | null {
+  return 'key' in node ? computeKeyVariable(node, sourceCode) : undefined
 }
