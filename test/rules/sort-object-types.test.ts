@@ -3922,6 +3922,38 @@ describe('sort-object-types', () => {
         `,
       })
     })
+
+    it('keeps overload signatures in the group of the last signature', async () => {
+      await valid({
+        code: dedent`
+          type Type = {
+            b(value: string): string
+            b(
+              value: unknown,
+            ): unknown
+            a(): void
+          }
+        `,
+        options: [
+          {
+            ...options,
+            groups: ['multiline-method', 'method'],
+          },
+        ],
+      })
+    })
+
+    it('keeps overload signatures with string keys in order', async () => {
+      await valid({
+        code: dedent`
+          type Type = {
+            'format'(value: string): string
+            'format'(value: boolean | string): boolean | string
+          }
+        `,
+        options: [options],
+      })
+    })
   })
 
   describe('natural', () => {
@@ -8338,6 +8370,106 @@ describe('sort-object-types', () => {
             new (value: number | string): number;
           }
         `,
+        options: [options],
+      })
+    })
+
+    it('considers the latest overload signature if the implementation is not present', async () => {
+      await invalid({
+        output: dedent`
+          type Type = {
+            b(): void
+            b(arg: string): void
+            a(arg: string | number | boolean): void
+            a(): void
+          }
+        `,
+        code: dedent`
+          type Type = {
+            a(arg: string | number | boolean): void
+            a(): void
+            b(): void
+            b(arg: string): void
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedObjectTypesOrder',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('keeps overload signatures in order when the last one is in another partition', async () => {
+      await valid({
+        code: dedent`
+          type Type = {
+            format(value: string): string
+            format(value: string | number): string | number
+
+            format(value: unknown): unknown
+          }
+        `,
+        options: [
+          {
+            ...options,
+            partitionByNewLine: true,
+          },
+        ],
+      })
+    })
+
+    it('keeps overload signatures with computed keys in order', async () => {
+      await valid({
+        code: dedent`
+          type Formatter = {
+            format(input: string): string
+            ['format'](v: unknown): null
+            format(): void
+          }
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        output: dedent`
+          type Type = {
+            [format](value: string | number): unknown
+            format(input: string): string
+            format(): void
+          }
+        `,
+        code: dedent`
+          type Type = {
+            format(input: string): string
+            format(): void
+            [format](value: string | number): unknown
+          }
+        `,
+        errors: [
+          {
+            data: { right: 'format', left: 'format' },
+            messageId: 'unexpectedObjectTypesOrder',
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('keeps overload signatures in place when one of them is disabled', async () => {
+      await valid({
+        code: dedent`
+          type Type = {
+            f(x: string | number | boolean): 'first'
+            // eslint-disable-next-line rule-to-test/sort-object-types
+            f(x: string | number): 'second'
+            z(): 'intermediate'
+            f(x: any): any
+          }
+        `,
+        linterOptions: { reportUnusedDisableDirectives: 'off' },
         options: [options],
       })
     })
