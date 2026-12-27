@@ -46,7 +46,6 @@ import { buildOptionsByGroupIndexComputer } from '../utils/build-options-by-grou
 import { computeOverloadSignatureGroups } from './sort-modules/compute-overload-signature-groups'
 import { readClosestTsConfigByPath } from '../utils/tsconfig/read-closest-ts-config-by-path'
 import { splitGroupsAtArrowFunctions } from './sort-modules/split-groups-at-arrow-functions'
-import { limitDependenciesToBlocks } from './sort-modules/limit-dependencies-to-blocks'
 import { validateCustomSortConfig } from '../utils/validate-custom-sort-config'
 import { tsconfigJsonSchema } from '../utils/json-schemas/tsconfig-json-schema'
 import { sortNodesByDependencies } from '../utils/sort-nodes-by-dependencies'
@@ -245,6 +244,7 @@ function analyzeModule({
     SortModulesSortingNode,
     'overloadSignatureImplementation'
   >[][] = [[]]
+  let seenEnumNames = new Set<string>()
   let blockId = 0
   for (let node of module.body) {
     let additionalModuleStatements = computeAdditionalModuleStatements(
@@ -355,6 +355,18 @@ function analyzeModule({
       nonDeclareClassOrEnumNodes.add(node)
     }
 
+    /**
+     * Code between declarations of a merged enum can observe its members, so a
+     * repeated declaration starts a new block.
+     */
+    if (selector === 'enum' && !modifiers.includes('declare')) {
+      if (seenEnumNames.has(name)) {
+        sortingNodeGroupsWithoutOverloadSignature.push([])
+        blockId++
+      }
+      seenEnumNames.add(name)
+    }
+
     let decoratorNames = decorators.map(decorator =>
       getDecoratorName({
         sourceCode,
@@ -451,29 +463,45 @@ function analyzeModule({
       sortingNodeGroups,
     })
   }
-  sortingNodeGroups = limitDependenciesToBlocks(sortingNodeGroups)
 
-  let sortingNodes = sortingNodeGroups.flat()
+  /**
+   * Resolve dependencies within each block so matching names cannot move
+   * declarations across an intervening statement.
+   */
+  let groupsByBlock = new Map<number, SortModulesSortingNode[][]>()
+  for (let group of sortingNodeGroups) {
+    let [first] = group
+    if (!first) {
+      continue
+    }
+    let groups = groupsByBlock.get(first.blockId) ?? []
+    groups.push(group)
+    groupsByBlock.set(first.blockId, groups)
+  }
 
-  reportAllErrors<MessageId, SortModulesSortingNode>({
-    availableMessageIds: {
-      missedSpacingBetweenMembers: MISSED_SPACING_ERROR_ID,
-      unexpectedDependencyOrder: DEPENDENCY_ORDER_ERROR_ID,
-      extraSpacingBetweenMembers: EXTRA_SPACING_ERROR_ID,
-      unexpectedGroupOrder: GROUP_ORDER_ERROR_ID,
-      unexpectedOrder: ORDER_ERROR_ID,
-    },
-    newlinesBetweenValueGetter: overloadSignatureNewlinesBetweenValueGetter,
-    sortNodesExcludingEslintDisabled,
-    nodes: sortingNodes,
-    options,
-    context,
-  })
+  for (let groups of groupsByBlock.values()) {
+    reportAllErrors<MessageId, SortModulesSortingNode>({
+      availableMessageIds: {
+        missedSpacingBetweenMembers: MISSED_SPACING_ERROR_ID,
+        unexpectedDependencyOrder: DEPENDENCY_ORDER_ERROR_ID,
+        extraSpacingBetweenMembers: EXTRA_SPACING_ERROR_ID,
+        unexpectedGroupOrder: GROUP_ORDER_ERROR_ID,
+        unexpectedOrder: ORDER_ERROR_ID,
+      },
+      sortNodesExcludingEslintDisabled: ignoreDisabled =>
+        sortBlock(groups, ignoreDisabled),
+      newlinesBetweenValueGetter: overloadSignatureNewlinesBetweenValueGetter,
+      nodes: groups.flat(),
+      options,
+      context,
+    })
+  }
 
-  function sortNodesExcludingEslintDisabled(
+  function sortBlock(
+    groups: SortModulesSortingNode[][],
     ignoreEslintDisabledNodes: boolean,
   ): SortModulesSortingNode[] {
-    let nodesSortedByGroups = sortingNodeGroups.flatMap(sortingNodeGroup =>
+    let nodesSortedByGroups = groups.flatMap(sortingNodeGroup =>
       sortNodesByGroups({
         comparatorByOptionsComputer: buildComparatorByOptionsComputer({
           useExperimentalDependencyDetection:

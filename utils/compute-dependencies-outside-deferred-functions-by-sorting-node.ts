@@ -1,7 +1,10 @@
 import type { TSESTree } from '@typescript-eslint/types'
 import type { TSESLint } from '@typescript-eslint/utils'
 
-import type { ShouldIgnoreIdentifierComputer } from './compute-dependencies-by-sorting-node'
+import type {
+  AdditionalIdentifierDependenciesComputer,
+  ShouldIgnoreIdentifierComputer,
+} from './compute-dependencies-by-sorting-node'
 import type { SortingNodeWithDependencies } from './sort-nodes-by-dependencies'
 import type { RegexOption } from '../types/common-options'
 
@@ -12,16 +15,35 @@ export function computeDependenciesOutsideDeferredFunctionsBySortingNode<
   Node extends TSESTree.Node,
   T extends Pick<SortingNodeWithDependencies<Node>, 'dependencyNames' | 'node'>,
 >({
+  additionalIdentifierDependenciesComputer,
   ignoreCallbackDependenciesPatterns,
   sortingNodes,
   sourceCode,
 }: {
+  additionalIdentifierDependenciesComputer?: AdditionalIdentifierDependenciesComputer<T>
   ignoreCallbackDependenciesPatterns: RegexOption
   sourceCode: TSESLint.SourceCode
   sortingNodes: T[]
 }): Map<T, T[]> {
+  let shouldIgnoreIdentifierComputer = buildShouldIgnoreIdentifierComputer()
   return computeDependenciesBySortingNode({
-    shouldIgnoreIdentifierComputer: buildShouldIgnoreIdentifierComputer(),
+    additionalIdentifierDependenciesComputer: ({
+      referencingSortingNode,
+      reference,
+    }) => {
+      let { identifier } = reference
+      if (
+        !additionalIdentifierDependenciesComputer ||
+        shouldIgnoreIdentifierComputer({ referencingSortingNode, identifier })
+      ) {
+        return []
+      }
+      return additionalIdentifierDependenciesComputer({
+        referencingSortingNode,
+        reference,
+      })
+    },
+    shouldIgnoreIdentifierComputer,
     sortingNodes,
     sourceCode,
   })

@@ -23,7 +23,6 @@ import {
 } from './types'
 import { buildOverloadSignatureNewlinesBetweenValueGetter } from '../../utils/overload-signature/build-overload-signature-newlines-between-value-getter'
 import { populateSortingNodeGroupsWithOverloadSignature } from '../../utils/overload-signature/populate-sorting-node-groups-with-overload-signature'
-import { populateSortingNodeGroupsWithDependencies } from '../../utils/populate-sorting-node-groups-with-dependencies'
 import { defaultComparatorByOptionsComputer } from '../../utils/compare/default-comparator-by-options-computer'
 import { validateNewlinesAndPartitionConfig } from '../../utils/validate-newlines-and-partition-config'
 import { buildOptionsByGroupIndexComputer } from '../../utils/build-options-by-group-index-computer'
@@ -340,10 +339,19 @@ export function sortClass({
       classBody: node,
       sourceCode,
     })
-    sortingNodeGroups = populateSortingNodeGroupsWithDependencies({
-      dependenciesBySortingNode,
-      sortingNodeGroups,
-    })
+    /**
+     * The members `[key]` and `key` have the same dependency name, so
+     * dependencies point to members instead of names.
+     */
+    sortingNodeGroups = sortingNodeGroups.map(nodes =>
+      nodes.map(sortingNode => ({
+        ...sortingNode,
+        dependencies: (
+          dependenciesBySortingNode.get(sortingNode) ?? []
+        ).flatMap(computeUniqueDependencyNames),
+        dependencyNames: computeUniqueDependencyNames(sortingNode),
+      })),
+    )
   }
 
   let sortingNodes = sortingNodeGroups.flat()
@@ -382,4 +390,11 @@ export function sortClass({
       ignoreEslintDisabledNodes,
     })
   }
+}
+
+function computeUniqueDependencyNames({
+  dependencyNames,
+  node,
+}: Pick<SortClassesSortingNode, 'dependencyNames' | 'node'>): string[] {
+  return dependencyNames.map(name => `${name}:${node.range.join('-')}`)
 }

@@ -1396,6 +1396,209 @@ describe('sort-objects', () => {
     testDependencyDetection(true)
     testDependencyDetection(false)
 
+    it('detects dependencies on variables assigned by another property', async () => {
+      await valid({
+        code: dedent`
+          let a, b
+          ;({ b, a = b } = object)
+        `,
+        options: [options],
+      })
+
+      await valid({
+        code: dedent`
+          let a, b, c
+          ;({ c: { b }, a = b } = object)
+        `,
+        options: [options],
+      })
+
+      await valid({
+        code: dedent`
+          let a, b
+          for ({ b, a = b } of objects) {
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('ignores variables assigned by a later property', async () => {
+      await valid({
+        code: dedent`
+          let a, b = 1
+          ;({ a = b, b } = object)
+        `,
+        options: [options],
+      })
+    })
+
+    it('ignores later assignments of a variable that is assigned twice', async () => {
+      await valid({
+        code: dedent`
+          let b, c
+          ;({ b, c = b, z: b } = object)
+        `,
+        options: [options],
+      })
+
+      await valid({
+        code: dedent`
+          let a, b
+          ;({ b, a = b, z: b } = object)
+        `,
+        options: [options],
+      })
+
+      await valid({
+        code: dedent`
+          let a, b, c, d
+          ;({ a: { a, b }, d = a, e: c = b, z: b } = object)
+        `,
+        options: [options],
+      })
+
+      await valid({
+        code: dedent`
+          var { b, c = b, z: b } = object
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps the order of properties assigning the same variable', async () => {
+      await valid({
+        code: dedent`
+          let b, c
+          ;({ z: b, b, c = b } = object)
+        `,
+        options: [options],
+      })
+
+      await valid({
+        code: dedent`
+          let b, c
+          ;({ z: { b }, b, c = b } = object)
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedObjectsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          let a, b
+          ;({ a = 1, z: b, b } = object)
+        `,
+        code: dedent`
+          let a, b
+          ;({ z: b, b, a = 1 } = object)
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps the order of a property reading a variable assigned later', async () => {
+      await valid({
+        code: dedent`
+          let b, z
+          ;({ z = b, b } = object)
+        `,
+        options: [options],
+      })
+
+      await valid({
+        code: dedent`
+          let a, b, d
+          ;({ b: a = d, z: { b, d }, a: b } = object)
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedObjectsOrder',
+            data: { right: 'b', left: 'z' },
+          },
+        ],
+        options: [
+          {
+            ...options,
+            ignoreCallbackDependenciesPatterns: ['^compute$'],
+          },
+        ],
+        output: dedent`
+          let b, z
+          ;({ b, z = compute(() => b) } = object)
+        `,
+        code: dedent`
+          let b, z
+          ;({ z = compute(() => b), b } = object)
+        `,
+      })
+    })
+
+    it('sorts assigned properties without dependencies between them', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedObjectsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          let a, b
+          ;({ a = () => b, b } = object)
+        `,
+        code: dedent`
+          let a, b
+          ;({ b, a = () => b } = object)
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedObjectsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          let a, b
+          ;({ a = (b => b)(1), b } = object)
+        `,
+        code: dedent`
+          let a, b
+          ;({ b, a = (b => b)(1) } = object)
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedObjectsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          let a, c
+          ;({ a: c, b: a } = object)
+        `,
+        code: dedent`
+          let a, c
+          ;({ b: a, a: c } = object)
+        `,
+        options: [options],
+      })
+    })
+
     describe('legacy detection specific', () => {
       it('ignores dependencies inside functions passed as arguments', async () => {
         await valid({
