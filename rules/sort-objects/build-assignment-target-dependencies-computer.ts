@@ -9,6 +9,9 @@ import { rangeContainsRange } from '../../utils/range-contains-range'
  * earlier property, such as `b` in `({ b, a = b } = object)`. The variables are
  * declared outside the pattern, so they don't resolve to the property.
  *
+ * A property assigning a variable also depends on the earlier ones assigning
+ * it, because the last assignment defines the value.
+ *
  * @param sortingNodes - The sorting nodes of the pattern.
  * @returns The function computing the dependencies of a reference.
  */
@@ -20,7 +23,7 @@ export function buildAssignmentTargetDependenciesComputer(
       identifier =>
         rangeContainsRange(referencingSortingNode.node.range, identifier.range),
     )
-    if (isDeclaredInReferencingNode || !reference.isRead()) {
+    if (isDeclaredInReferencingNode) {
       return []
     }
 

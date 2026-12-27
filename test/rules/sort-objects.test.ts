@@ -1451,6 +1451,42 @@ describe('sort-objects', () => {
       })
     })
 
+    it('keeps the order of properties assigning the same variable', async () => {
+      await valid({
+        code: dedent`
+          let b, c
+          ;({ z: b, b, c = b } = object)
+        `,
+        options: [options],
+      })
+
+      await valid({
+        code: dedent`
+          let b, c
+          ;({ z: { b }, b, c = b } = object)
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedObjectsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          let a, b
+          ;({ a = 1, z: b, b } = object)
+        `,
+        code: dedent`
+          let a, b
+          ;({ z: b, b, a = 1 } = object)
+        `,
+        options: [options],
+      })
+    })
+
     it('sorts assigned properties without dependencies between them', async () => {
       await invalid({
         errors: [
