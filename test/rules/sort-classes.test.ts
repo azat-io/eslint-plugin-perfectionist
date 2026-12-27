@@ -4451,6 +4451,36 @@ describe('sort-classes', () => {
         })
       })
 
+      it('detects dependencies of called members with type assertions', async () => {
+        await valid({
+          code: dedent`
+            class Class {
+              b = 1
+              a = this.c!()
+
+              c() {
+                return this.b
+              }
+            }
+          `,
+          options: [options],
+        })
+
+        await valid({
+          code: dedent`
+            class Class {
+              b = 1
+              a = (this.c as any)()
+
+              c() {
+                return this.b
+              }
+            }
+          `,
+          options: [options],
+        })
+      })
+
       it('detects dependencies of methods called by other methods', async () => {
         await valid({
           code: dedent`

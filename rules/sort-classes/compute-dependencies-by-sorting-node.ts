@@ -147,10 +147,7 @@ export function computeDependenciesBySortingNode({
     let isStatic =
       reference.type !== AST_NODE_TYPES.ThisExpression || sortingNode.isStatic
 
-    let { parent } = reference
-    while (isTypeAssertion(parent)) {
-      ;({ parent } = parent)
-    }
+    let parent = computeAssertedParent(reference)
 
     return computeAccessNodes(parent).flatMap(accessNode => {
       let { computed } = accessNode
@@ -236,7 +233,7 @@ function computeExecutedFunction(
     case AST_NODE_TYPES.FunctionExpression: {
       let kind = 'kind' in classElement ? classElement.kind : null
       let isCalledOrPassedToCall =
-        accessNode.parent.type === AST_NODE_TYPES.CallExpression
+        computeAssertedParent(accessNode).type === AST_NODE_TYPES.CallExpression
 
       return kind === 'get' || (kind !== 'set' && isCalledOrPassedToCall) ?
           value
@@ -326,6 +323,22 @@ function computeKeyVariable(
   return computed && key.type === AST_NODE_TYPES.Identifier ?
       ASTUtils.findVariable(sourceCode.getScope(key), key.name)
     : undefined
+}
+
+/**
+ * Computes the parent of a node, skipping the type assertions around the node.
+ *
+ * @param node - The node that may be asserted, such as `this.a` in `this.a!`.
+ * @returns The first parent that isn't a type assertion.
+ */
+function computeAssertedParent(
+  node: TSESTree.JSXIdentifier | TSESTree.Expression | TSESTree.Property,
+): TSESTree.Node {
+  let parent: TSESTree.Node = node.parent
+  while (isTypeAssertion(parent)) {
+    ;({ parent } = parent)
+  }
+  return parent
 }
 
 function computeSortingNodeVariable(
