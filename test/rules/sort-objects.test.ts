@@ -1418,6 +1418,39 @@ describe('sort-objects', () => {
       })
     })
 
+    it('ignores later assignments of a variable that is assigned twice', async () => {
+      await valid({
+        code: dedent`
+          let b, c
+          ;({ b, c = b, z: b } = object)
+        `,
+        options: [options],
+      })
+
+      await valid({
+        code: dedent`
+          let a, b
+          ;({ b, a = b, z: b } = object)
+        `,
+        options: [options],
+      })
+
+      await valid({
+        code: dedent`
+          let a, b, c, d
+          ;({ a: { a, b }, d = a, e: c = b, z: b } = object)
+        `,
+        options: [options],
+      })
+
+      await valid({
+        code: dedent`
+          var { b, c = b, z: b } = object
+        `,
+        options: [options],
+      })
+    })
+
     it('sorts assigned properties without dependencies between them', async () => {
       await invalid({
         errors: [
