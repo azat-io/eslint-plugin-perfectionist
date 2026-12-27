@@ -257,7 +257,11 @@ export function sortObject({
     let dependenciesBySortingNode =
       computeDependenciesOutsideDeferredFunctionsBySortingNode({
         additionalIdentifierDependenciesComputer:
-          buildAssignmentTargetDependenciesComputer(sortingNodeGroups.flat()),
+          buildAssignmentTargetDependenciesComputer({
+            ignoreCallbackDependenciesPatterns:
+              options.ignoreCallbackDependenciesPatterns,
+            sortingNodes: sortingNodeGroups.flat(),
+          }),
         ignoreCallbackDependenciesPatterns:
           options.ignoreCallbackDependenciesPatterns,
         sortingNodes: sortingNodeGroups.flat(),

@@ -1487,6 +1487,47 @@ describe('sort-objects', () => {
       })
     })
 
+    it('keeps the order of a property reading a variable assigned later', async () => {
+      await valid({
+        code: dedent`
+          let b, z
+          ;({ z = b, b } = object)
+        `,
+        options: [options],
+      })
+
+      await valid({
+        code: dedent`
+          let a, b, d
+          ;({ b: a = d, z: { b, d }, a: b } = object)
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedObjectsOrder',
+            data: { right: 'b', left: 'z' },
+          },
+        ],
+        options: [
+          {
+            ...options,
+            ignoreCallbackDependenciesPatterns: ['^compute$'],
+          },
+        ],
+        output: dedent`
+          let b, z
+          ;({ b, z = compute(() => b) } = object)
+        `,
+        code: dedent`
+          let b, z
+          ;({ z = compute(() => b), b } = object)
+        `,
+      })
+    })
+
     it('sorts assigned properties without dependencies between them', async () => {
       await invalid({
         errors: [

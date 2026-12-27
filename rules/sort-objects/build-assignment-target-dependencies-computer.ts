@@ -1,38 +1,58 @@
 import type { AdditionalIdentifierDependenciesComputer } from '../../utils/compute-dependencies-by-sorting-node'
+import type { RegexOption } from '../../types/common-options'
 import type { SortObjectsSortingNode } from './types'
 
-import { doesSortingNodeHaveOneOfDependencyNames } from '../../utils/does-sorting-node-have-one-of-dependency-names'
+import { isNodeInsideDeferredFunction } from '../../utils/is-node-inside-deferred-function'
 import { rangeContainsRange } from '../../utils/range-contains-range'
 
 /**
- * Builds a function that computes the dependencies on variables assigned by an
- * earlier property, such as `b` in `({ b, a = b } = object)`. The variables are
- * declared outside the pattern, so they don't resolve to the property.
+ * Builds a function that computes the dependencies between properties using the
+ * same variable declared outside the pattern. For example, `a` depends on `b`
+ * in `({ b, a = b } = object)`.
  *
- * A property assigning a variable also depends on the earlier ones assigning
- * it, because the last assignment defines the value.
+ * If at least one of two properties assigns the variable, swapping them can
+ * change a value, so the later property depends on the earlier one.
  *
- * @param sortingNodes - The sorting nodes of the pattern.
+ * @param params - The parameters object.
+ * @param params.ignoreCallbackDependenciesPatterns - The patterns of callbacks
+ *   whose dependencies are ignored.
+ * @param params.sortingNodes - The sorting nodes of the pattern.
  * @returns The function computing the dependencies of a reference.
  */
-export function buildAssignmentTargetDependenciesComputer(
-  sortingNodes: SortObjectsSortingNode[],
-): AdditionalIdentifierDependenciesComputer<SortObjectsSortingNode> {
+export function buildAssignmentTargetDependenciesComputer({
+  ignoreCallbackDependenciesPatterns,
+  sortingNodes,
+}: {
+  ignoreCallbackDependenciesPatterns: RegexOption
+  sortingNodes: SortObjectsSortingNode[]
+}): AdditionalIdentifierDependenciesComputer<SortObjectsSortingNode> {
   return ({ referencingSortingNode, reference }) => {
-    let isDeclaredInReferencingNode = reference.resolved!.identifiers.some(
-      identifier =>
-        rangeContainsRange(referencingSortingNode.node.range, identifier.range),
+    let { identifiers, references } = reference.resolved!
+    let isDeclaredInPattern = identifiers.some(identifier =>
+      sortingNodes.some(({ node }) =>
+        rangeContainsRange(node.range, identifier.range),
+      ),
     )
-    if (isDeclaredInReferencingNode) {
+    if (isDeclaredInPattern) {
       return []
     }
 
+    let conflictingReferences = references.filter(
+      otherReference => reference.isWrite() || otherReference.isWrite(),
+    )
+
     return sortingNodes.filter(
-      sortingNode =>
-        sortingNode.node.range[0] < referencingSortingNode.node.range[0] &&
-        doesSortingNodeHaveOneOfDependencyNames(sortingNode, [
-          reference.identifier.name,
-        ]),
+      ({ node }) =>
+        node.range[0] < referencingSortingNode.node.range[0] &&
+        conflictingReferences.some(
+          ({ identifier }) =>
+            rangeContainsRange(node.range, identifier.range) &&
+            !isNodeInsideDeferredFunction({
+              ignoreCallbackDependenciesPatterns,
+              node: identifier,
+              maxParent: node,
+            }),
+        ),
     )
   }
 }
