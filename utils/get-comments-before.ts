@@ -1,6 +1,8 @@
 import type { TSESLint } from '@typescript-eslint/utils'
 import type { TSESTree } from '@typescript-eslint/types'
 
+import { getTokenBeforePotentiallyParenthesized } from './get-token-before-potentially-parenthesized'
+
 interface GetCommentsBeforeParameters {
   tokenValueToIgnoreBefore?: string
   sourceCode: TSESLint.SourceCode
@@ -24,14 +26,18 @@ export function getCommentsBefore({
   node,
 }: GetCommentsBeforeParameters): TSESTree.Comment[] {
   let commentsBefore = getRelevantCommentsBeforeNodeOrToken(sourceCode, node)
-  let tokenBeforeNode = sourceCode.getTokenBefore(node)
-  if (
-    !tokenValueToIgnoreBefore ||
-    commentsBefore.length > 0 ||
-    tokenBeforeNode?.value !== tokenValueToIgnoreBefore
-  ) {
+  if (!tokenValueToIgnoreBefore || commentsBefore.length > 0) {
     return commentsBefore
   }
+
+  let tokenBeforeNode = getTokenBeforePotentiallyParenthesized({
+    sourceCode,
+    node,
+  })
+  if (tokenBeforeNode?.value !== tokenValueToIgnoreBefore) {
+    return commentsBefore
+  }
+
   return getRelevantCommentsBeforeNodeOrToken(sourceCode, tokenBeforeNode)
 }
 

@@ -352,6 +352,31 @@ describe('sort-intersection-types', () => {
           `,
         })
       })
+      it('keeps comments with parenthesized intersection members', async () => {
+        await invalid({
+          errors: [
+            {
+              messageId: 'unexpectedIntersectionTypesOrder',
+              data: { right: 'A | B', left: 'Z' },
+            },
+          ],
+          output: dedent`
+            type T =
+              /** A or B */
+              & (A | B)
+              /** Z */
+              & Z
+          `,
+          code: dedent`
+            type T =
+              /** Z */
+              & Z
+              /** A or B */
+              & (A | B)
+          `,
+          options: [options],
+        })
+      })
     })
 
     it('sorts intersections using groups', async () => {

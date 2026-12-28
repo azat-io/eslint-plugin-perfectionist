@@ -348,6 +348,31 @@ describe('sort-union-types', () => {
           `,
         })
       })
+      it('keeps comments with parenthesized union members', async () => {
+        await invalid({
+          errors: [
+            {
+              messageId: 'unexpectedUnionTypesOrder',
+              data: { right: 'A & B', left: 'Z' },
+            },
+          ],
+          output: dedent`
+            type T =
+              /** A and B */
+              | (A & B)
+              /** Z */
+              | Z
+          `,
+          code: dedent`
+            type T =
+              /** Z */
+              | Z
+              /** A and B */
+              | (A & B)
+          `,
+          options: [options],
+        })
+      })
     })
 
     it('keeps multiline trailing block comments anchored when sorting', async () => {

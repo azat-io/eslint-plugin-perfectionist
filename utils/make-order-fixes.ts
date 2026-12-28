@@ -4,6 +4,7 @@ import type { TSESLint } from '@typescript-eslint/utils'
 import type { CommonPartitionOptions } from '../types/common-partition-options'
 import type { SortingNode } from '../types/sorting-node'
 
+import { getTokenBeforePotentiallyParenthesized } from './get-token-before-potentially-parenthesized'
 import { isExpressionContinuationToken } from './is-expression-continuation-token'
 import { doesNodeEndWithExpression } from './does-node-end-with-expression'
 import { getNodeRange } from './get-node-range'
@@ -197,7 +198,10 @@ export function makeOrderFixes({
   function computeRangeOfCommentsAboveToken(
     node: TSESTree.Node,
   ): TSESTree.Range | null {
-    let tokenBefore = sourceCode.getTokenBefore(node)
+    let tokenBefore = getTokenBeforePotentiallyParenthesized({
+      sourceCode,
+      node,
+    })
     /* v8 ignore next 3 -- @preserve Only the first token of a file has none. */
     if (!tokenBefore) {
       return null
