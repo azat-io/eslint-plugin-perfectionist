@@ -1,3 +1,4 @@
+import type { TSESTree } from '@typescript-eslint/types'
 import type { TSESLint } from '@typescript-eslint/utils'
 
 import type { CommonPartitionOptions } from '../types/common-partition-options'
@@ -160,6 +161,20 @@ export function makeOrderFixes({
     ) {
       sortedNodeCode += ';'
     }
+
+    if (tokenValueToIgnoreBefore) {
+      let commentsRange = computeRangeOfCommentsAboveToken(node)
+      let sortedCommentsRange = computeRangeOfCommentsAboveToken(sortedNode)
+      let sortedCommentsText =
+        sortedCommentsRange ? sourceCode.text.slice(...sortedCommentsRange) : ''
+      if (
+        commentsRange &&
+        sourceCode.text.slice(...commentsRange) !== sortedCommentsText
+      ) {
+        fixes.push(fixer.replaceTextRange(commentsRange, sortedCommentsText))
+      }
+    }
+
     fixes.push(
       fixer.replaceTextRange(
         getNodeRange({
@@ -177,4 +192,28 @@ export function makeOrderFixes({
   }
 
   return fixes
+
+  function computeRangeOfCommentsAboveToken(
+    node: TSESTree.Node,
+  ): TSESTree.Range | null {
+    let tokenBefore = sourceCode.getTokenBefore(node)
+    /* v8 ignore next 3 -- @preserve Only the first token of a file has none. */
+    if (!tokenBefore) {
+      return null
+    }
+    if (tokenBefore.value !== tokenValueToIgnoreBefore) {
+      return null
+    }
+
+    let [tokenStart] = tokenBefore.range
+    let [commentsStart] = getNodeRange({
+      ignoreHighestBlockComment: false,
+      implicitDecorators: undefined,
+      tokenValueToIgnoreBefore,
+      sourceCode,
+      options,
+      node,
+    })
+    return [Math.min(commentsStart, tokenStart), tokenStart]
+  }
 }
