@@ -157,13 +157,23 @@ export function makeFixes<T extends SortingNode>({
       sourceCode,
       fixer,
       nodes,
-    }).filter(newlinesFix =>
-      orderFixes.every(
-        orderFix =>
-          newlinesFix.range[1] <= orderFix.range[0] ||
-          orderFix.range[1] <= newlinesFix.range[0],
-      ),
-    )
+    })
+
+    if (tokenValueToIgnoreBefore && orderFixes.length > 0) {
+      let orderIndex = 0
+
+      newlinesFixes = newlinesFixes.filter(newlinesFix => {
+        let [start, end] = newlinesFix.range
+        let orderFix = orderFixes[orderIndex]
+
+        while (orderFix && orderFix.range[1] <= start) {
+          orderIndex++
+          orderFix = orderFixes[orderIndex]
+        }
+
+        return !orderFix || end <= orderFix.range[0]
+      })
+    }
     if (newlinesFixes.length > 0) {
       return [...orderFixes, ...newlinesFixes]
     }
