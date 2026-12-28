@@ -373,6 +373,36 @@ describe('sort-union-types', () => {
           options: [options],
         })
       })
+
+      it('keeps blank lines inside moved block comments', async () => {
+        await invalid({
+          output: dedent`
+            type Type =
+              | A
+              /* B docs
+
+               * second paragraph
+               */
+              | B
+          `,
+          code: dedent`
+            type Type =
+              /* B docs
+
+               * second paragraph
+               */
+              | B
+              | A
+          `,
+          errors: [
+            {
+              messageId: 'unexpectedUnionTypesOrder',
+              data: { right: 'A', left: 'B' },
+            },
+          ],
+          options: [{ ...options, newlinesInside: 0 }],
+        })
+      })
     })
 
     it('keeps multiline trailing block comments anchored when sorting', async () => {

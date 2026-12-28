@@ -153,6 +153,7 @@ export function makeFixes<T extends SortingNode>({
         groups: options.groups,
       },
       newlinesBetweenValueGetter,
+      tokenValueToIgnoreBefore,
       sortedNodes,
       sourceCode,
       fixer,

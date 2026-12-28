@@ -377,6 +377,36 @@ describe('sort-intersection-types', () => {
           options: [options],
         })
       })
+
+      it('keeps blank lines inside moved block comments', async () => {
+        await invalid({
+          output: dedent`
+            type Type =
+              & A
+              /* B docs
+
+               * second paragraph
+               */
+              & B
+          `,
+          code: dedent`
+            type Type =
+              /* B docs
+
+               * second paragraph
+               */
+              & B
+              & A
+          `,
+          errors: [
+            {
+              messageId: 'unexpectedIntersectionTypesOrder',
+              data: { right: 'A', left: 'B' },
+            },
+          ],
+          options: [{ ...options, newlinesInside: 0 }],
+        })
+      })
     })
 
     it('sorts intersections using groups', async () => {

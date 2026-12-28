@@ -29,6 +29,12 @@ interface MakeNewlinesBetweenFixesParameters<T extends SortingNode> {
   newlinesBetweenValueGetter?: NewlinesBetweenValueGetter<T>
 
   /**
+   * Value of the token that precedes each node. Comments above this token
+   * belong to the node that follows it and are left out of the spacing fix.
+   */
+  tokenValueToIgnoreBefore?: string
+
+  /**
    * ESLint source code object for accessing text and locations.
    */
   sourceCode: TSESLint.SourceCode
@@ -98,6 +104,7 @@ interface MakeNewlinesBetweenFixesParameters<T extends SortingNode> {
  */
 export function makeNewlinesBetweenFixes<T extends SortingNode>({
   newlinesBetweenValueGetter,
+  tokenValueToIgnoreBefore,
   sortedNodes,
   sourceCode,
   options,
@@ -151,9 +158,9 @@ export function makeNewlinesBetweenFixes<T extends SortingNode>({
     })
     let nextNodeRangeStart = getNodeRange({
       implicitDecorators: nextSortingNode.implicitDecorators,
-      tokenValueToIgnoreBefore: undefined,
       ignoreHighestBlockComment: false,
       node: nextSortingNode.node,
+      tokenValueToIgnoreBefore,
       sourceCode,
       options,
     }).at(0)!
