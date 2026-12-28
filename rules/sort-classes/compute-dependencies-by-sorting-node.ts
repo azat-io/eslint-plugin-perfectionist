@@ -1,20 +1,22 @@
 import type { TSESTree } from '@typescript-eslint/types'
 import type { TSESLint } from '@typescript-eslint/utils'
 
-import { AST_TOKEN_TYPES, AST_NODE_TYPES } from '@typescript-eslint/types'
 import * as ASTUtils from '@typescript-eslint/utils/ast-utils'
+import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
-import type { AdditionalIdentifierDependenciesComputer } from '../../utils/compute-dependencies-by-sorting-node'
 import type { RegexOption } from '../../types/common-options'
 import type { SortClassesSortingNode } from './types'
 
-import { computeDependenciesBySortingNode as baseComputeDependenciesBySortingNode } from '../../utils/compute-dependencies-by-sorting-node'
 import { isNodeInsideDeferredFunction } from '../../utils/is-node-inside-deferred-function'
+import { computeParentNodesWithTypes } from '../../utils/compute-parent-nodes-with-types'
+import { computeDeepScopeReferences } from '../../utils/compute-deep-scope-references'
 import { computeIdentifierNameDetails } from './compute-identifier-name-details'
 import { UnreachableCaseError } from '../../utils/unreachable-case-error'
 
 interface AccessedMember {
   variable: TSESLint.Scope.Variable | undefined | null
+  accessNode: AccessNode
+  isStatic: boolean
   name: string
 }
 
@@ -23,11 +25,31 @@ type SortingNodeWithoutDependencies = Omit<
   'dependencies'
 >
 
+type FunctionNode =
+  TSESTree.ArrowFunctionExpression | TSESTree.FunctionExpression
+
 interface MemberKey {
   key: TSESTree.Node
   computed: boolean
 }
 
+type AccessNode = TSESTree.MemberExpression | TSESTree.Property
+
+/**
+ * Computes the members that each class element needs when it is initialized.
+ *
+ * Getters and called members can read other members during initialization, so
+ * their functions are searched too. As with inline callbacks, assume a member
+ * passed to a call can run synchronously unless the callback is explicitly
+ * ignored.
+ *
+ * @param params - The parameters object.
+ * @param params.ignoreCallbackDependenciesPatterns - The callbacks to ignore.
+ * @param params.sortingNodes - The sorting nodes of the class.
+ * @param params.sourceCode - The source code object.
+ * @param params.classBody - Used to recognize references to the class name.
+ * @returns The dependencies of each sorting node.
+ */
 export function computeDependenciesBySortingNode({
   ignoreCallbackDependenciesPatterns,
   sortingNodes,
@@ -39,248 +61,187 @@ export function computeDependenciesBySortingNode({
   sourceCode: TSESLint.SourceCode
   classBody: TSESTree.ClassBody
 }): Map<SortingNodeWithoutDependencies, SortingNodeWithoutDependencies[]> {
-  let staticSortingNodes = sortingNodes.filter(node => node.isStatic)
-  let dependenciesBySortingNode = baseComputeDependenciesBySortingNode({
-    additionalIdentifierDependenciesComputer:
-      buildAdditionalIdentifierDependenciesComputer({
-        ignoreCallbackDependenciesPatterns,
-        staticSortingNodes,
-        sourceCode,
-        classBody,
-      }),
-    shouldIgnoreSortingNodeComputer: sortingNode =>
-      shouldIgnoreDependencyComputation(sortingNode.node),
-    sortingNodes,
-    sourceCode,
-  })
+  return new Map(
+    sortingNodes
+      .filter(({ node }) => !shouldIgnoreDependencyComputation(node))
+      .map(sortingNode => [sortingNode, computeDependencies(sortingNode)]),
+  )
 
-  let thisDependenciesBySortingNode =
-    computeThisExpressionDependenciesBySortingNode({
-      ignoreCallbackDependenciesPatterns,
-      sortingNodes,
-      sourceCode,
-    })
-  for (let [sortingNode, dependencies] of thisDependenciesBySortingNode) {
-    let existingDependencies = dependenciesBySortingNode.get(sortingNode) ?? []
-    dependenciesBySortingNode.set(sortingNode, [
-      ...existingDependencies,
-      ...dependencies,
-    ])
+  function computeDependencies(
+    sortingNode: SortingNodeWithoutDependencies,
+  ): SortingNodeWithoutDependencies[] {
+    let dependencies: SortingNodeWithoutDependencies[] = []
+
+    let visitedNodes = new Set<TSESTree.ClassElement | FunctionNode>()
+    visitExecutedNode(sortingNode.node)
+
+    return dependencies
+
+    function visitExecutedNode(
+      executedNode: TSESTree.ClassElement | FunctionNode,
+    ): void {
+      if (visitedNodes.has(executedNode)) {
+        return
+      }
+      visitedNodes.add(executedNode)
+
+      let accessedMembers = computeReferences(executedNode).flatMap(reference =>
+        computeAccessedMembers(reference, sortingNode),
+      )
+      for (let accessedMember of accessedMembers) {
+        let members = computeReferencedMembers(accessedMember, sortingNode)
+
+        for (let member of members) {
+          let isDirectDependency = executedNode === sortingNode.node
+          let isSameKind = member.isStatic === sortingNode.isStatic
+
+          if (
+            isDirectDependency ||
+            (isSameKind && isDeclaredEarlier(member, sortingNode))
+          ) {
+            dependencies.push(member)
+          }
+
+          let executedFunction = computeExecutedFunction(
+            member.node,
+            accessedMember.accessNode,
+          )
+          if (executedFunction && isSameKind) {
+            visitExecutedNode(executedFunction)
+          }
+        }
+      }
+    }
   }
 
-  return dependenciesBySortingNode
+  function computeReferencedMembers(
+    { variable, isStatic, name }: AccessedMember,
+    sortingNode: SortingNodeWithoutDependencies,
+  ): SortingNodeWithoutDependencies[] {
+    /**
+     * The value of the variable in `[key]` is unknown, so `this[key]` may or
+     * may not access the member `key`. In that case, only an earlier member is
+     * a dependency, which keeps the existing order.
+     */
+    return sortingNodes.filter(
+      member =>
+        member.name === name &&
+        member.isStatic === isStatic &&
+        (variable === computeSortingNodeVariable(member, sourceCode) ||
+          isDeclaredEarlier(member, sortingNode)),
+    )
+  }
+
+  /**
+   * Computes the class members accessed through `this` or the class identifier,
+   * with a member expression or with destructuring.
+   *
+   * @param reference - The `this` expression or the class identifier.
+   * @param sortingNode - The member whose dependencies are computed.
+   * @returns Each member that the reference reads, with its access node.
+   */
+  function computeAccessedMembers(
+    reference:
+      TSESTree.ThisExpression | TSESTree.JSXIdentifier | TSESTree.Identifier,
+    sortingNode: SortingNodeWithoutDependencies,
+  ): AccessedMember[] {
+    let isStatic =
+      reference.type !== AST_NODE_TYPES.ThisExpression || sortingNode.isStatic
+
+    let parent = computeAssertedParent(reference)
+
+    return computeAccessNodes(parent).flatMap(accessNode => {
+      let { computed } = accessNode
+      let key =
+        accessNode.type === AST_NODE_TYPES.MemberExpression ?
+          accessNode.property
+        : accessNode.key
+      switch (key.type) {
+        case AST_NODE_TYPES.PrivateIdentifier:
+        case AST_NODE_TYPES.Identifier:
+        case AST_NODE_TYPES.Literal:
+          return {
+            variable: computeKeyVariable({ computed, key }, sourceCode),
+            name: computeIdentifierNameDetails(key).name,
+            accessNode,
+            isStatic,
+          }
+        default:
+          return []
+      }
+    })
+  }
+
+  function computeReferences(
+    executedNode: TSESTree.ClassElement | FunctionNode,
+  ): (
+    TSESTree.ThisExpression | TSESTree.JSXIdentifier | TSESTree.Identifier
+  )[] {
+    return [
+      ...computeThisExpressions(executedNode),
+      ...computeClassReferences(executedNode),
+    ].filter(
+      node =>
+        executedNode.type === AST_NODE_TYPES.StaticBlock ||
+        !isNodeInsideDeferredFunction({
+          ignoreCallbackDependenciesPatterns,
+          maxParent: executedNode,
+          node,
+        }),
+    )
+  }
+
+  function computeThisExpressions(
+    executedNode: TSESTree.ClassElement | FunctionNode,
+  ): TSESTree.ThisExpression[] {
+    return sourceCode
+      .getTokens(executedNode)
+      .filter(({ value }) => value === 'this')
+      .map(({ range }) => sourceCode.getNodeByRangeIndex(range[0]))
+      .filter(node => node?.type === AST_NODE_TYPES.ThisExpression)
+  }
+
+  function computeClassReferences(
+    executedNode: TSESTree.ClassElement | FunctionNode,
+  ): TSESLint.Scope.Reference['identifier'][] {
+    return computeDeepScopeReferences([executedNode], sourceCode)
+      .filter(
+        ({ resolved }) => resolved?.identifiers[0] === classBody.parent.id,
+      )
+      .map(({ identifier }) => identifier)
+  }
 }
 
 /**
- * Computes the class members accessed through `this` or the class identifier,
- * with a member expression or with destructuring.
+ * Computes the function that runs when a class member is referenced.
  *
- * @param node - The `this` expression or the class identifier.
- * @param sourceCode - The source code object.
- * @returns The names of the members and the variables holding them.
+ * @param classElement - The referenced class member.
+ * @param accessNode - The node that accesses the member.
+ * @returns The function of a getter, or of a member that is called or passed to
+ *   a call. Null otherwise.
  */
-function computeAccessedMembers(
-  node: TSESTree.ThisExpression | TSESTree.JSXIdentifier | TSESTree.Identifier,
-  sourceCode: TSESLint.SourceCode,
-): AccessedMember[] {
-  let { parent } = node
-  while (isTypeAssertion(parent)) {
-    ;({ parent } = parent)
+function computeExecutedFunction(
+  classElement: TSESTree.ClassElement,
+  accessNode: AccessNode,
+): FunctionNode | null {
+  let value = 'value' in classElement && classElement.value
+  if (!value) {
+    return null
   }
 
-  return computeAccesses(parent).flatMap(({ computed, key }) => {
-    switch (key.type) {
-      case AST_NODE_TYPES.PrivateIdentifier:
-      case AST_NODE_TYPES.Identifier:
-      case AST_NODE_TYPES.Literal:
-        return {
-          variable: computeKeyVariable({ computed, key }, sourceCode),
-          name: computeIdentifierNameDetails(key).name,
-        }
-      default:
-        return []
+  switch (value.type) {
+    case AST_NODE_TYPES.ArrowFunctionExpression:
+    case AST_NODE_TYPES.FunctionExpression: {
+      let kind = 'kind' in classElement ? classElement.kind : null
+      let isCalledOrPassedToCall =
+        computeAssertedParent(accessNode).type === AST_NODE_TYPES.CallExpression
+
+      return kind === 'get' || (kind !== 'set' && isCalledOrPassedToCall) ?
+          value
+        : null
     }
-  })
-
-  function computeAccesses(accessNode: TSESTree.Node): MemberKey[] {
-    if (accessNode.type === AST_NODE_TYPES.MemberExpression) {
-      return [{ computed: accessNode.computed, key: accessNode.property }]
-    }
-
-    let pattern = computeAssignedPattern(accessNode)
-    if (pattern?.type !== AST_NODE_TYPES.ObjectPattern) {
-      return []
-    }
-    return pattern.properties.filter(
-      property => property.type === AST_NODE_TYPES.Property,
-    )
-  }
-
-  function computeAssignedPattern(
-    assignmentNode: TSESTree.Node,
-  ): TSESTree.Node | null {
-    switch (assignmentNode.type) {
-      case AST_NODE_TYPES.AssignmentExpression:
-      case AST_NODE_TYPES.AssignmentPattern:
-        return assignmentNode.left
-      case AST_NODE_TYPES.VariableDeclarator:
-        return assignmentNode.id
-      default:
-        return null
-    }
-  }
-
-  function isTypeAssertion(
-    assertionNode: TSESTree.Node,
-  ): assertionNode is
-    | TSESTree.TSSatisfiesExpression
-    | TSESTree.TSNonNullExpression
-    | TSESTree.TSTypeAssertion
-    | TSESTree.TSAsExpression {
-    return (
-      assertionNode.type === AST_NODE_TYPES.TSSatisfiesExpression ||
-      assertionNode.type === AST_NODE_TYPES.TSNonNullExpression ||
-      assertionNode.type === AST_NODE_TYPES.TSTypeAssertion ||
-      assertionNode.type === AST_NODE_TYPES.TSAsExpression
-    )
-  }
-}
-
-function computeThisExpressionDependenciesBySortingNode({
-  ignoreCallbackDependenciesPatterns,
-  sortingNodes,
-  sourceCode,
-}: {
-  ignoreCallbackDependenciesPatterns: RegexOption
-  sortingNodes: SortingNodeWithoutDependencies[]
-  sourceCode: TSESLint.SourceCode
-}): Map<SortingNodeWithoutDependencies, SortingNodeWithoutDependencies[]> {
-  let dependenciesBySortingNode = new Map<
-    SortingNodeWithoutDependencies,
-    SortingNodeWithoutDependencies[]
-  >()
-  let staticSortingNodes = sortingNodes.filter(node => node.isStatic)
-  let nonStaticSortingNodes = sortingNodes.filter(node => !node.isStatic)
-
-  let relevantSortingNodes = sortingNodes.filter(
-    sortingNode => !shouldIgnoreDependencyComputation(sortingNode.node),
-  )
-  for (let sortingNode of relevantSortingNodes) {
-    let thisExpressions = computeThisExpressionsInsideClassElement({
-      classElement: sortingNode.node,
-      sourceCode,
-    })
-
-    let dependencies = thisExpressions.flatMap(thisExpression =>
-      computeIdentifierOrThisExpressionDependencies({
-        sortingNodes:
-          sortingNode.isStatic ? staticSortingNodes : nonStaticSortingNodes,
-        ignoreCallbackDependenciesPatterns,
-        classElement: sortingNode.node,
-        node: thisExpression,
-        sourceCode,
-      }),
-    )
-    if (dependencies.length === 0) {
-      continue
-    }
-
-    dependenciesBySortingNode.set(sortingNode, dependencies)
-  }
-  return dependenciesBySortingNode
-}
-
-function computeIdentifierOrThisExpressionDependencies({
-  ignoreCallbackDependenciesPatterns,
-  sortingNodes,
-  classElement,
-  sourceCode,
-  node,
-}: {
-  node: TSESTree.ThisExpression | TSESTree.JSXIdentifier | TSESTree.Identifier
-  ignoreCallbackDependenciesPatterns: RegexOption
-  sortingNodes: SortingNodeWithoutDependencies[]
-  classElement: TSESTree.ClassElement
-  sourceCode: TSESLint.SourceCode
-}): SortingNodeWithoutDependencies[] {
-  if (
-    classElement.type !== AST_NODE_TYPES.StaticBlock &&
-    isNodeInsideDeferredFunction({
-      ignoreCallbackDependenciesPatterns,
-      maxParent: classElement,
-      node,
-    })
-  ) {
-    return []
-  }
-
-  let accessedMembers = computeAccessedMembers(node, sourceCode)
-
-  /**
-   * The value of the variable in `[key]` is unknown, so `this[key]` may or may
-   * not access the member `key`. In that case, only an earlier member is a
-   * dependency, which keeps the existing order.
-   */
-  return sortingNodes.filter(sortingNode =>
-    accessedMembers.some(
-      ({ variable, name }) =>
-        name === sortingNode.name &&
-        (variable === computeSortingNodeVariable(sortingNode, sourceCode) ||
-          sortingNode.node.range[0] < classElement.range[0]),
-    ),
-  )
-}
-
-function buildAdditionalIdentifierDependenciesComputer({
-  ignoreCallbackDependenciesPatterns,
-  staticSortingNodes,
-  sourceCode,
-  classBody,
-}: {
-  staticSortingNodes: SortingNodeWithoutDependencies[]
-  ignoreCallbackDependenciesPatterns: RegexOption
-  sourceCode: TSESLint.SourceCode
-  classBody: TSESTree.ClassBody
-}): AdditionalIdentifierDependenciesComputer<SortingNodeWithoutDependencies> {
-  return ({ referencingSortingNode, reference }) => {
-    let resolvedClassIdentifier = reference.resolved?.identifiers[0]
-    if (!resolvedClassIdentifier) {
-      return []
-    }
-
-    let classIdentifier = classBody.parent.id
-    if (reference.resolved?.identifiers[0] !== classIdentifier) {
-      return []
-    }
-
-    return computeIdentifierOrThisExpressionDependencies({
-      classElement: referencingSortingNode.node,
-      ignoreCallbackDependenciesPatterns,
-      sortingNodes: staticSortingNodes,
-      node: reference.identifier,
-      sourceCode,
-    })
-  }
-}
-
-function computeThisExpressionsInsideClassElement({
-  classElement,
-  sourceCode,
-}: {
-  classElement: TSESTree.ClassElement
-  sourceCode: TSESLint.SourceCode
-}): TSESTree.ThisExpression[] {
-  let thisTokens = sourceCode.getTokens(classElement).filter(isThisToken)
-
-  return thisTokens
-    .map(computeTokenNode)
-    .filter(node => node?.type === AST_NODE_TYPES.ThisExpression)
-
-  function computeTokenNode(token: TSESTree.Token): TSESTree.Node | null {
-    return sourceCode.getNodeByRangeIndex(token.range[0])
-  }
-  function isThisToken(token: TSESTree.Token): boolean {
-    return token.type === AST_TOKEN_TYPES.Keyword && token.value === 'this'
+    default:
+      return null
   }
 }
 
@@ -301,6 +262,57 @@ function shouldIgnoreDependencyComputation(
     /* v8 ignore next 2 -- @preserve Exhaustive guard. */
     default:
       throw new UnreachableCaseError(node)
+  }
+}
+
+/**
+ * Computes the parent of a node, skipping the type assertions around the node.
+ *
+ * @param node - The node that may be asserted, such as `this.a` in `this.a!`.
+ * @returns The first parent that isn't a type assertion.
+ */
+function computeAssertedParent(
+  node: TSESTree.JSXIdentifier | TSESTree.Expression | TSESTree.Property,
+): TSESTree.Node {
+  let typeAssertions = computeParentNodesWithTypes({
+    allowedTypes: [
+      AST_NODE_TYPES.TSSatisfiesExpression,
+      AST_NODE_TYPES.TSNonNullExpression,
+      AST_NODE_TYPES.TSTypeAssertion,
+      AST_NODE_TYPES.TSAsExpression,
+    ],
+    consecutiveOnly: true,
+    maxParent: null,
+    node,
+  })
+  return (typeAssertions.at(-1) ?? node).parent
+}
+
+function computeAccessNodes(node: TSESTree.Node): AccessNode[] {
+  if (node.type === AST_NODE_TYPES.MemberExpression) {
+    return [node]
+  }
+
+  let pattern = computeAssignedPattern(node)
+  if (pattern?.type !== AST_NODE_TYPES.ObjectPattern) {
+    return []
+  }
+  return pattern.properties.filter(
+    property => property.type === AST_NODE_TYPES.Property,
+  )
+}
+
+function computeAssignedPattern(
+  assignmentNode: TSESTree.Node,
+): TSESTree.Node | null {
+  switch (assignmentNode.type) {
+    case AST_NODE_TYPES.AssignmentExpression:
+    case AST_NODE_TYPES.AssignmentPattern:
+      return assignmentNode.left
+    case AST_NODE_TYPES.VariableDeclarator:
+      return assignmentNode.id
+    default:
+      return null
   }
 }
 
@@ -327,4 +339,11 @@ function computeSortingNodeVariable(
   sourceCode: TSESLint.SourceCode,
 ): TSESLint.Scope.Variable | undefined | null {
   return 'key' in node ? computeKeyVariable(node, sourceCode) : undefined
+}
+
+function isDeclaredEarlier(
+  member: SortingNodeWithoutDependencies,
+  sortingNode: SortingNodeWithoutDependencies,
+): boolean {
+  return member.node.range[0] < sortingNode.node.range[0]
 }

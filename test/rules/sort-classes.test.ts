@@ -4272,6 +4272,375 @@ describe('sort-classes', () => {
       })
     })
 
+    describe('experimental detection specific', () => {
+      it('detects dependencies of called methods', async () => {
+        await valid({
+          code: dedent`
+            class Class {
+              b = 1
+              a = this.c()
+
+              c() {
+                return this.b
+              }
+            }
+          `,
+          options: [options],
+        })
+
+        await valid({
+          code: dedent`
+            class Class {
+              static b = 1
+              static a = Class.c()
+
+              static c() {
+                return Class.b
+              }
+            }
+          `,
+          options: [options],
+        })
+
+        await valid({
+          code: dedent`
+            class Class {
+              static a() {
+                return this.z
+              }
+
+              static z = 1
+
+              static {
+                this.a()
+              }
+            }
+          `,
+          options: [{ ...options, groups: ['unknown'] }],
+        })
+      })
+
+      it('detects dependencies of called function properties', async () => {
+        await valid({
+          code: dedent`
+            class Class {
+              c = 1
+              b = () => this.c
+              a = this.b()
+            }
+          `,
+          options: [options],
+        })
+      })
+
+      it('detects dependencies of members passed as callbacks', async () => {
+        await valid({
+          code: dedent`
+            class Class {
+              c = 1
+              b = () => this.c
+              a = [1].map(this.b)
+            }
+          `,
+          options: [options],
+        })
+      })
+
+      it('detects dependencies of getters', async () => {
+        await valid({
+          code: dedent`
+            class Class {
+              b = 1
+              a = this.c
+
+              get c() {
+                return this.b
+              }
+            }
+          `,
+          options: [options],
+        })
+
+        await valid({
+          code: dedent`
+            class Class {
+              b = 1
+              a = String(this.c)
+
+              set c(value) {}
+
+              get c() {
+                return this.b
+              }
+            }
+          `,
+          options: [options],
+        })
+      })
+
+      it('ignores setters when a getter has the same name', async () => {
+        await invalid({
+          output: dedent`
+            class Class {
+              a = String(this.c)
+              b = 1
+
+              set c(value) {
+                this.b
+              }
+
+              get c() {
+                return 1
+              }
+            }
+          `,
+          code: dedent`
+            class Class {
+              b = 1
+              a = String(this.c)
+
+              set c(value) {
+                this.b
+              }
+
+              get c() {
+                return 1
+              }
+            }
+          `,
+          errors: [
+            {
+              messageId: 'unexpectedClassesOrder',
+              data: { right: 'a', left: 'b' },
+            },
+          ],
+          options: [options],
+        })
+      })
+
+      it('detects dependencies of members accessed through assertions and destructuring', async () => {
+        await valid({
+          code: dedent`
+            class Class {
+              b = 1
+              a = (this as any).c()
+
+              c() {
+                return this.b
+              }
+            }
+          `,
+          options: [options],
+        })
+
+        await valid({
+          code: dedent`
+            class Class {
+              b = 1
+              a = (() => {
+                const { c } = this
+                return c
+              })()
+
+              get c() {
+                return this.b
+              }
+            }
+          `,
+          options: [options],
+        })
+      })
+
+      it('detects dependencies of called members with type assertions', async () => {
+        await valid({
+          code: dedent`
+            class Class {
+              b = 1
+              a = this.c!()
+
+              c() {
+                return this.b
+              }
+            }
+          `,
+          options: [options],
+        })
+
+        await valid({
+          code: dedent`
+            class Class {
+              b = 1
+              a = (this.c as any)()
+
+              c() {
+                return this.b
+              }
+            }
+          `,
+          options: [options],
+        })
+      })
+
+      it('detects dependencies of methods called by other methods', async () => {
+        await valid({
+          code: dedent`
+            class Class {
+              b = 1
+              a = this.c()
+
+              c() {
+                return this.d()
+              }
+
+              d() {
+                return this.b
+              }
+            }
+          `,
+          options: [options],
+        })
+      })
+
+      it('detects dependencies of methods that call themselves', async () => {
+        await valid({
+          code: dedent`
+            class Class {
+              b = 1
+              a = this.c()
+
+              c() {
+                this.c()
+                return this.b
+              }
+            }
+          `,
+          options: [options],
+        })
+      })
+
+      it('ignores dependencies of methods that are not called', async () => {
+        await invalid({
+          output: dedent`
+            class Class {
+              a = this.c.bind(this)
+              b = 1
+
+              c() {
+                return this.b
+              }
+            }
+          `,
+          code: dedent`
+            class Class {
+              b = 1
+              a = this.c.bind(this)
+
+              c() {
+                return this.b
+              }
+            }
+          `,
+          errors: [
+            {
+              messageId: 'unexpectedClassesOrder',
+              data: { right: 'a', left: 'b' },
+            },
+          ],
+          options: [options],
+        })
+      })
+
+      it('ignores order between static and instance members in called methods', async () => {
+        await invalid({
+          output: dedent`
+            class Class {
+              a = this.c()
+              static b = 1
+
+              c() {
+                return Class.b
+              }
+            }
+          `,
+          code: dedent`
+            class Class {
+              static b = 1
+              a = this.c()
+
+              c() {
+                return Class.b
+              }
+            }
+          `,
+          errors: [
+            {
+              messageId: 'unexpectedClassesOrder',
+              data: { right: 'a', left: 'b' },
+            },
+          ],
+          options: [{ ...options, groups: ['property'] }],
+        })
+
+        await invalid({
+          output: dedent`
+            class Class {
+              a = Class.c()
+              b = 1
+
+              static c() {
+                return this.b
+              }
+            }
+          `,
+          code: dedent`
+            class Class {
+              b = 1
+              a = Class.c()
+
+              static c() {
+                return this.b
+              }
+            }
+          `,
+          errors: [
+            {
+              messageId: 'unexpectedClassesOrder',
+              data: { right: 'a', left: 'b' },
+            },
+          ],
+          options: [{ ...options, groups: ['property'] }],
+        })
+      })
+
+      it('ignores members accessed with a computed expression', async () => {
+        await valid({
+          code: dedent`
+            class Class {
+              a = this['b' + 'c']
+              b = 1
+            }
+          `,
+          options: [options],
+        })
+      })
+
+      it('ignores dependencies of called methods declared after the caller', async () => {
+        await valid({
+          code: dedent`
+            class Class {
+              a = this.c()
+              b = 1
+
+              c() {
+                return this.b
+              }
+            }
+          `,
+          options: [options],
+        })
+      })
+    })
+
     it('ignores unknown group', async () => {
       await invalid({
         errors: [
