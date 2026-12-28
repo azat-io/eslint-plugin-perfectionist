@@ -8,6 +8,7 @@ import type { RegexOption } from '../../types/common-options'
 import type { SortClassesSortingNode } from './types'
 
 import { isNodeInsideDeferredFunction } from '../../utils/is-node-inside-deferred-function'
+import { computeParentNodesWithTypes } from '../../utils/compute-parent-nodes-with-types'
 import { computeDeepScopeReferences } from '../../utils/compute-deep-scope-references'
 import { computeIdentifierNameDetails } from './compute-identifier-name-details'
 import { UnreachableCaseError } from '../../utils/unreachable-case-error'
@@ -264,19 +265,27 @@ function shouldIgnoreDependencyComputation(
   }
 }
 
-function isTypeAssertion(
-  assertionNode: TSESTree.Node,
-): assertionNode is
-  | TSESTree.TSSatisfiesExpression
-  | TSESTree.TSNonNullExpression
-  | TSESTree.TSTypeAssertion
-  | TSESTree.TSAsExpression {
-  return (
-    assertionNode.type === AST_NODE_TYPES.TSSatisfiesExpression ||
-    assertionNode.type === AST_NODE_TYPES.TSNonNullExpression ||
-    assertionNode.type === AST_NODE_TYPES.TSTypeAssertion ||
-    assertionNode.type === AST_NODE_TYPES.TSAsExpression
-  )
+/**
+ * Computes the parent of a node, skipping the type assertions around the node.
+ *
+ * @param node - The node that may be asserted, such as `this.a` in `this.a!`.
+ * @returns The first parent that isn't a type assertion.
+ */
+function computeAssertedParent(
+  node: TSESTree.JSXIdentifier | TSESTree.Expression | TSESTree.Property,
+): TSESTree.Node {
+  let typeAssertions = computeParentNodesWithTypes({
+    allowedTypes: [
+      AST_NODE_TYPES.TSSatisfiesExpression,
+      AST_NODE_TYPES.TSNonNullExpression,
+      AST_NODE_TYPES.TSTypeAssertion,
+      AST_NODE_TYPES.TSAsExpression,
+    ],
+    consecutiveOnly: true,
+    maxParent: null,
+    node,
+  })
+  return (typeAssertions.at(-1) ?? node).parent
 }
 
 function computeAccessNodes(node: TSESTree.Node): AccessNode[] {
@@ -323,22 +332,6 @@ function computeKeyVariable(
   return computed && key.type === AST_NODE_TYPES.Identifier ?
       ASTUtils.findVariable(sourceCode.getScope(key), key.name)
     : undefined
-}
-
-/**
- * Computes the parent of a node, skipping the type assertions around the node.
- *
- * @param node - The node that may be asserted, such as `this.a` in `this.a!`.
- * @returns The first parent that isn't a type assertion.
- */
-function computeAssertedParent(
-  node: TSESTree.JSXIdentifier | TSESTree.Expression | TSESTree.Property,
-): TSESTree.Node {
-  let parent: TSESTree.Node = node.parent
-  while (isTypeAssertion(parent)) {
-    ;({ parent } = parent)
-  }
-  return parent
 }
 
 function computeSortingNodeVariable(
