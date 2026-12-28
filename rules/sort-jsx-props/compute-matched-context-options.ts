@@ -6,7 +6,8 @@ import { AST_NODE_TYPES } from '@typescript-eslint/types'
 import type { RegexOption } from '../../types/common-options'
 import type { Options } from './types'
 
-import { isContextOptionMatching } from '../../utils/context-matching/is-context-option-matching'
+import { passesAllNamesMatchPatternFilter } from '../../utils/context-matching/passes-all-names-match-pattern-filter'
+import { passesAstSelectorFilter } from '../../utils/context-matching/passes-ast-selector-filter'
 import { computeNodeName } from './compute-node-name'
 import { matches } from '../../utils/matches'
 
@@ -35,24 +36,49 @@ export function computeMatchedContextOptions({
     .filter(attribute => attribute.type !== AST_NODE_TYPES.JSXSpreadAttribute)
     .map(attribute => computeNodeName(attribute))
 
-  return context.options.find(options => {
-    if (!options.useConfigurationIf) {
-      return true
-    }
+  return context.options.find(options =>
+    isContextOptionMatching({
+      matchedAstSelectors,
+      sourceCode,
+      nodeNames,
+      options,
+      node,
+    }),
+  )
+}
 
-    return (
-      isContextOptionMatching({
-        matchedAstSelectors,
-        nodeNames,
-        options,
-      }) &&
-      passesTagMatchesPatternFilter({
-        tagMatchesPattern: options.useConfigurationIf.tagMatchesPattern,
-        sourceCode,
-        node,
-      })
-    )
-  })
+function isContextOptionMatching({
+  matchedAstSelectors,
+  sourceCode,
+  nodeNames,
+  options,
+  node,
+}: {
+  matchedAstSelectors: ReadonlySet<string>
+  sourceCode: TSESLint.SourceCode
+  node: TSESTree.JSXElement
+  options: Options[number]
+  nodeNames: string[]
+}): boolean {
+  if (!options.useConfigurationIf) {
+    return true
+  }
+
+  return (
+    passesAllNamesMatchPatternFilter({
+      allNamesMatchPattern: options.useConfigurationIf.allNamesMatchPattern,
+      nodeNames,
+    }) &&
+    passesTagMatchesPatternFilter({
+      tagMatchesPattern: options.useConfigurationIf.tagMatchesPattern,
+      sourceCode,
+      node,
+    }) &&
+    passesAstSelectorFilter({
+      matchesAstSelector: options.useConfigurationIf.matchesAstSelector,
+      matchedAstSelectors,
+    })
+  )
 }
 
 function passesTagMatchesPatternFilter({
