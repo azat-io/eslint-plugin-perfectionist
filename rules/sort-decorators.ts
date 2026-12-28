@@ -275,7 +275,7 @@ function sortDecorators({
     [[]],
   )
 
-  reportAllErrorsForGroups<MessageId, SortDecoratorsSortingNode>({
+  reportAllErrorsForGroups<MessageId>({
     availableMessageIds: {
       missedSpacingBetweenMembers: MISSED_SPACING_ERROR_ID,
       extraSpacingBetweenMembers: EXTRA_SPACING_ERROR_ID,

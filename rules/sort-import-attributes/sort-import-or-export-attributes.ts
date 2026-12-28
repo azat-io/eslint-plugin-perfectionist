@@ -126,12 +126,13 @@ export function sortImportOrExportAttributes<MessageIds extends string>({
     })
   }
 
-  reportAllErrorsForGroups<MessageIds, SortImportAttributesSortingNode>({
-    sortingNodeGroups: formattedMembers,
-    optionsByGroupIndexComputer,
-    reportPerGroup: true,
-    availableMessageIds,
-    options,
-    context,
-  })
+  for (let nodes of formattedMembers) {
+    reportAllErrorsForGroups<MessageIds>({
+      optionsByGroupIndexComputer,
+      sortingNodeGroups: [nodes],
+      availableMessageIds,
+      options,
+      context,
+    })
+  }
 }

@@ -152,7 +152,7 @@ export function sortNamedExport({
     })
   }
 
-  reportAllErrorsForGroups<MessageId, SortNamedExportsSortingNode>({
+  reportAllErrorsForGroups<MessageId>({
     sortingNodeGroups: formattedMembers,
     optionsByGroupIndexComputer,
     availableMessageIds,

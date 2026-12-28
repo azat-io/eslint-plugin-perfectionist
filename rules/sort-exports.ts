@@ -139,7 +139,7 @@ export default createEslintRule<Options, MessageId>({
 
     return {
       'Program:exit': () => {
-        reportAllErrorsForGroups<MessageId, SortExportsSortingNode>({
+        reportAllErrorsForGroups<MessageId>({
           availableMessageIds: {
             missedSpacingBetweenMembers: MISSED_SPACING_ERROR_ID,
             extraSpacingBetweenMembers: EXTRA_SPACING_ERROR_ID,

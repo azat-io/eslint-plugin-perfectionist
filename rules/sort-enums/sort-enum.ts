@@ -24,14 +24,16 @@ import { populateSortingNodeGroupsWithDependencies } from '../../utils/populate-
 import { buildOptionsByGroupIndexComputer } from '../../utils/build-options-by-group-index-computer'
 import { computeDependenciesBySortingNode } from './compute-dependencies-by-sorting-node'
 import { buildComparatorByOptionsComputer } from './build-comparator-by-options-computer'
-import { reportAllErrorsForGroups } from '../../utils/report-all-errors-for-groups'
 import { computeExpressionNumberValue } from './compute-expression-number-value'
+import { sortNodesByDependencies } from '../../utils/sort-nodes-by-dependencies'
 import { computeMatchedContextOptions } from './compute-matched-context-options'
 import { addSortingNodeToGroups } from '../../utils/add-sorting-node-to-groups'
 import { getEslintDisabledLines } from '../../utils/get-eslint-disabled-lines'
 import { resolveSortingOptions } from '../../utils/resolve-sorting-options'
 import { doesCustomGroupMatch } from '../../utils/does-custom-group-match'
 import { isNodeEslintDisabled } from '../../utils/is-node-eslint-disabled'
+import { sortNodesByGroups } from '../../utils/sort-nodes-by-groups'
+import { reportAllErrors } from '../../utils/report-all-errors'
 import { getEnumMembers } from '../../utils/get-enum-members'
 import { computeDependencies } from './compute-dependencies'
 import { GroupMatcher } from '../../utils/group-matcher'
@@ -158,15 +160,13 @@ export function sortEnum({
     })
   }
 
-  let isNumericEnum = sortingNodeGroups
-    .flat()
-    .every(sortingNode => sortingNode.numericValue !== null)
+  let sortingNodes = sortingNodeGroups.flat()
 
-  reportAllErrorsForGroups<
-    MessageId,
-    SortEnumsSortingNode,
-    Required<Options[number]>
-  >({
+  let isNumericEnum = sortingNodes.every(
+    sortingNode => sortingNode.numericValue !== null,
+  )
+
+  reportAllErrors<MessageId>({
     availableMessageIds: {
       missedSpacingBetweenMembers: MISSED_SPACING_ERROR_ID,
       unexpectedDependencyOrder: DEPENDENCY_ORDER_ERROR_ID,
@@ -174,12 +174,28 @@ export function sortEnum({
       unexpectedGroupOrder: GROUP_ORDER_ERROR_ID,
       unexpectedOrder: ORDER_ERROR_ID,
     },
-    comparatorByOptionsComputer:
-      buildComparatorByOptionsComputer(isNumericEnum),
-    optionsByGroupIndexComputer,
-    sortByDependencies: true,
-    sortingNodeGroups,
+    sortNodesExcludingEslintDisabled,
+    nodes: sortingNodes,
     options,
     context,
   })
+
+  function sortNodesExcludingEslintDisabled(
+    ignoreEslintDisabledNodes: boolean,
+  ): SortEnumsSortingNode[] {
+    let nodesSortedByGroups = sortingNodeGroups.flatMap(sortingNodeGroup =>
+      sortNodesByGroups({
+        comparatorByOptionsComputer:
+          buildComparatorByOptionsComputer(isNumericEnum),
+        optionsByGroupIndexComputer,
+        ignoreEslintDisabledNodes,
+        nodes: sortingNodeGroup,
+        groups: options.groups,
+      }),
+    )
+
+    return sortNodesByDependencies(nodesSortedByGroups, {
+      ignoreEslintDisabledNodes,
+    })
+  }
 }

@@ -26,8 +26,8 @@ import { nameOrValueComparatorByOptionsComputer } from '../../utils/compare/name
 import { buildAssignmentTargetDependenciesComputer } from './build-assignment-target-dependencies-computer'
 import { computePropertyOrVariableDeclaratorName } from './compute-property-or-variable-declarator-name'
 import { buildOptionsByGroupIndexComputer } from '../../utils/build-options-by-group-index-computer'
-import { reportAllErrorsForGroups } from '../../utils/report-all-errors-for-groups'
 import { computeMatchedContextOptions } from './compute-matched-context-options'
+import { sortNodesByDependencies } from '../../utils/sort-nodes-by-dependencies'
 import { addSortingNodeToGroups } from '../../utils/add-sorting-node-to-groups'
 import { getEslintDisabledLines } from '../../utils/get-eslint-disabled-lines'
 import { canHavePropertyDependencies } from './can-have-property-dependencies'
@@ -35,7 +35,9 @@ import { resolveSortingOptions } from '../../utils/resolve-sorting-options'
 import { doesCustomGroupMatch } from '../../utils/does-custom-group-match'
 import { isNodeEslintDisabled } from '../../utils/is-node-eslint-disabled'
 import { isNodeOnSingleLine } from '../../utils/is-node-on-single-line'
+import { sortNodesByGroups } from '../../utils/sort-nodes-by-groups'
 import { computeDependencyNames } from './compute-dependency-names'
+import { reportAllErrors } from '../../utils/report-all-errors'
 import { canReportErrors } from '../../utils/can-report-errors'
 import { computeDependencies } from './compute-dependencies'
 import { GroupMatcher } from '../../utils/group-matcher'
@@ -259,19 +261,33 @@ export function sortObject({
     )
   }
 
-  reportAllErrorsForGroups<
-    MessageId,
-    SortObjectsSortingNode,
-    Required<Options[number]>
-  >({
-    comparatorByOptionsComputer: nameOrValueComparatorByOptionsComputer,
-    optionsByGroupIndexComputer,
-    sortByDependencies: true,
+  let sortingNodes = sortingNodeGroups.flat()
+
+  reportAllErrors<MessageId>({
+    sortNodesExcludingEslintDisabled,
     availableMessageIds,
-    sortingNodeGroups,
+    nodes: sortingNodes,
     options,
     context,
   })
+
+  function sortNodesExcludingEslintDisabled(
+    ignoreEslintDisabledNodes: boolean,
+  ): SortObjectsSortingNode[] {
+    let nodesSortedByGroups = sortingNodeGroups.flatMap(nodes =>
+      sortNodesByGroups({
+        comparatorByOptionsComputer: nameOrValueComparatorByOptionsComputer,
+        optionsByGroupIndexComputer,
+        ignoreEslintDisabledNodes,
+        groups: options.groups,
+        nodes,
+      }),
+    )
+
+    return sortNodesByDependencies(nodesSortedByGroups, {
+      ignoreEslintDisabledNodes,
+    })
+  }
 }
 
 function computePropertyId({ node }: SortObjectsSortingNode): string {

@@ -8,12 +8,12 @@ import type { SortingNode } from '../../types/sorting-node'
 import { addSortingNodeToGroups } from '../../utils/add-sorting-node-to-groups'
 
 describe('addSortingNodeToGroups', () => {
-  it('appends to the current partition and starts a new one when forced', () => {
+  it('appends to the current partition and starts a new one on partition boundaries', () => {
     let sortingNodeGroups: SortingNode[][] = [[]]
     let sourceCode = buildSourceCodeMock()
     let options = {
       partitionByComment: false,
-      partitionByNewLine: false,
+      partitionByNewLine: true,
     }
 
     addSortingNodeToGroups({
@@ -24,7 +24,12 @@ describe('addSortingNodeToGroups', () => {
     })
     addSortingNodeToGroups({
       sortingNode: createNode('b', 2),
-      forcePartition: true,
+      sortingNodeGroups,
+      sourceCode,
+      options,
+    })
+    addSortingNodeToGroups({
+      sortingNode: createNode('c', 4),
       sortingNodeGroups,
       sourceCode,
       options,
@@ -32,13 +37,14 @@ describe('addSortingNodeToGroups', () => {
 
     expect(sortingNodeGroups).toHaveLength(2)
     expect(sortingNodeGroups[0]![0]!.partitionId).toBe(1)
+    expect(sortingNodeGroups[0]![1]!.partitionId).toBe(1)
     expect(sortingNodeGroups[1]![0]!.partitionId).toBe(2)
   })
 
   function buildSourceCodeMock(): TSESLint.SourceCode {
     let sourceCode: Partial<TSESLint.SourceCode> = {
       getCommentsBefore: () => [],
-      lines: ['a', 'b'],
+      lines: ['a', 'b', '', 'c'],
     }
     return sourceCode as TSESLint.SourceCode
   }

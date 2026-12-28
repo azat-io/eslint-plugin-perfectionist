@@ -7,32 +7,29 @@ import { shouldPartition } from './should-partition'
 
 /**
  * Appends a sorting node to partitioned node groups, starting a new partition
- * when requested or when `shouldPartition` indicates a boundary.
+ * when `shouldPartition` indicates a boundary.
  *
  * @param params - Parameters.
  * @param params.sortingNodeGroups - Partitioned groups to append to.
- * @param params.forcePartition - Whether to unconditionally start a new
- *   partition before appending.
  * @param params.sortingNode - Sorting node without `partitionId`.
  * @param params.sourceCode - ESLint source code object.
  * @param params.options - Partition configuration options.
  */
-export function addSortingNodeToGroups<T extends SortingNode>({
+export function addSortingNodeToGroups<
+  T extends Omit<SortingNode, 'partitionId'>,
+>({
   sortingNodeGroups,
-  forcePartition,
   sortingNode,
   sourceCode,
   options,
 }: {
-  sortingNode: Omit<T, 'partitionId'>
+  sortingNodeGroups: (Pick<SortingNode, 'partitionId'> & T)[][]
   options: CommonPartitionOptions
   sourceCode: TSESLint.SourceCode
-  sortingNodeGroups: T[][]
-  forcePartition?: boolean
+  sortingNode: T
 }): void {
   let lastSortingNode = sortingNodeGroups.at(-1)?.at(-1)
   if (
-    forcePartition ||
     shouldPartition({
       lastSortingNode,
       sortingNode,
@@ -46,5 +43,5 @@ export function addSortingNodeToGroups<T extends SortingNode>({
   sortingNodeGroups.at(-1)!.push({
     ...sortingNode,
     partitionId: sortingNodeGroups.length,
-  } as T)
+  })
 }

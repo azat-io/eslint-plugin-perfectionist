@@ -174,15 +174,16 @@ export function sortJsxObject({
     [[]],
   )
 
-  reportAllErrorsForGroups<MessageId>({
-    options: {
-      ...options,
-      partitionByComment: false,
-    },
-    sortingNodeGroups: formattedMembers,
-    optionsByGroupIndexComputer,
-    reportPerGroup: true,
-    availableMessageIds,
-    context,
-  })
+  for (let nodes of formattedMembers) {
+    reportAllErrorsForGroups<MessageId>({
+      options: {
+        ...options,
+        partitionByComment: false,
+      },
+      optionsByGroupIndexComputer,
+      sortingNodeGroups: [nodes],
+      availableMessageIds,
+      context,
+    })
+  }
 }

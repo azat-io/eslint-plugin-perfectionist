@@ -19,16 +19,19 @@ import {
 } from './types'
 import { computeDependenciesOutsideDeferredFunctionsBySortingNode } from '../../utils/compute-dependencies-outside-deferred-functions-by-sorting-node'
 import { populateSortingNodeGroupsWithDependencies } from '../../utils/populate-sorting-node-groups-with-dependencies'
+import { defaultComparatorByOptionsComputer } from '../../utils/compare/default-comparator-by-options-computer'
 import { validateNewlinesAndPartitionConfig } from '../../utils/validate-newlines-and-partition-config'
 import { buildOptionsByGroupIndexComputer } from '../../utils/build-options-by-group-index-computer'
-import { reportAllErrorsForGroups } from '../../utils/report-all-errors-for-groups'
 import { validateCustomSortConfig } from '../../utils/validate-custom-sort-config'
 import { computeMatchedContextOptions } from './compute-matched-context-options'
+import { sortNodesByDependencies } from '../../utils/sort-nodes-by-dependencies'
 import { addSortingNodeToGroups } from '../../utils/add-sorting-node-to-groups'
 import { getEslintDisabledLines } from '../../utils/get-eslint-disabled-lines'
 import { doesCustomGroupMatch } from '../../utils/does-custom-group-match'
 import { isNodeEslintDisabled } from '../../utils/is-node-eslint-disabled'
 import { validateGroupsConfig } from '../../utils/validate-groups-config'
+import { sortNodesByGroups } from '../../utils/sort-nodes-by-groups'
+import { reportAllErrors } from '../../utils/report-all-errors'
 import { computeDependencies } from './compute-dependencies'
 import { GroupMatcher } from '../../utils/group-matcher'
 import { rangeToDiff } from '../../utils/range-to-diff'
@@ -170,7 +173,9 @@ export function sortVariableDeclaration({
     })
   }
 
-  reportAllErrorsForGroups<MessageId, SortVariableDeclarationsSortingNode>({
+  let sortingNodes = sortingNodeGroups.flat()
+
+  reportAllErrors<MessageId>({
     availableMessageIds: {
       missedSpacingBetweenMembers: MISSED_SPACING_ERROR_ID,
       unexpectedDependencyOrder: DEPENDENCY_ORDER_ERROR_ID,
@@ -178,10 +183,27 @@ export function sortVariableDeclaration({
       unexpectedGroupOrder: GROUP_ORDER_ERROR_ID,
       unexpectedOrder: ORDER_ERROR_ID,
     },
-    optionsByGroupIndexComputer,
-    sortByDependencies: true,
-    sortingNodeGroups,
+    sortNodesExcludingEslintDisabled,
+    nodes: sortingNodes,
     options,
     context,
   })
+
+  function sortNodesExcludingEslintDisabled(
+    ignoreEslintDisabledNodes: boolean,
+  ): SortVariableDeclarationsSortingNode[] {
+    let nodesSortedByGroups = sortingNodeGroups.flatMap(sortingNodeGroup =>
+      sortNodesByGroups({
+        comparatorByOptionsComputer: defaultComparatorByOptionsComputer,
+        optionsByGroupIndexComputer,
+        ignoreEslintDisabledNodes,
+        nodes: sortingNodeGroup,
+        groups: options.groups,
+      }),
+    )
+
+    return sortNodesByDependencies(nodesSortedByGroups, {
+      ignoreEslintDisabledNodes,
+    })
+  }
 }

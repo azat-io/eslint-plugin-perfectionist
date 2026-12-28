@@ -154,12 +154,13 @@ export function sortHeritageClause({
     })
   }
 
-  reportAllErrorsForGroups<MessageId>({
-    sortingNodeGroups: formattedMembers,
-    optionsByGroupIndexComputer,
-    reportPerGroup: true,
-    availableMessageIds,
-    options,
-    context,
-  })
+  for (let nodes of formattedMembers) {
+    reportAllErrorsForGroups<MessageId>({
+      optionsByGroupIndexComputer,
+      sortingNodeGroups: [nodes],
+      availableMessageIds,
+      options,
+      context,
+    })
+  }
 }

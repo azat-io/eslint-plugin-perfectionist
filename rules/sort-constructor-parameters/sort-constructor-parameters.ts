@@ -11,8 +11,9 @@ import type {
 
 import { computeDependenciesOutsideDeferredFunctionsBySortingNode } from '../../utils/compute-dependencies-outside-deferred-functions-by-sorting-node'
 import { populateSortingNodeGroupsWithDependencies } from '../../utils/populate-sorting-node-groups-with-dependencies'
+import { defaultComparatorByOptionsComputer } from '../../utils/compare/default-comparator-by-options-computer'
 import { buildOptionsByGroupIndexComputer } from '../../utils/build-options-by-group-index-computer'
-import { reportAllErrorsForGroups } from '../../utils/report-all-errors-for-groups'
+import { sortNodesByDependencies } from '../../utils/sort-nodes-by-dependencies'
 import { computeMatchedContextOptions } from './compute-matched-context-options'
 import { addSortingNodeToGroups } from '../../utils/add-sorting-node-to-groups'
 import { getEslintDisabledLines } from '../../utils/get-eslint-disabled-lines'
@@ -20,8 +21,10 @@ import { resolveSortingOptions } from '../../utils/resolve-sorting-options'
 import { doesCustomGroupMatch } from '../../utils/does-custom-group-match'
 import { isNodeEslintDisabled } from '../../utils/is-node-eslint-disabled'
 import { computeParameterModifiers } from './compute-parameter-modifiers'
+import { sortNodesByGroups } from '../../utils/sort-nodes-by-groups'
 import { getNodeDecorators } from '../../utils/get-node-decorators'
 import { getDecoratorName } from '../../utils/get-decorator-name'
+import { reportAllErrors } from '../../utils/report-all-errors'
 import { getGroupIndex } from '../../utils/get-group-index'
 import { GroupMatcher } from '../../utils/group-matcher'
 import { rangeToDiff } from '../../utils/range-to-diff'
@@ -148,10 +151,10 @@ export function sortConstructorParameters<MessageIds extends string>({
           !hasReachedOptionalParameters && isOptional
         if (isFirstOptionalParameter) {
           hasReachedOptionalParameters = true
+          accumulator.push([])
         }
 
         addSortingNodeToGroups({
-          forcePartition: isFirstOptionalParameter,
           sortingNodeGroups: accumulator,
           sortingNode,
           sourceCode,
@@ -174,13 +177,32 @@ export function sortConstructorParameters<MessageIds extends string>({
     sortingNodeGroups,
   })
 
-  reportAllErrorsForGroups<MessageIds, SortConstructorParametersSortingNode>({
-    isNodeIgnored: sortingNode =>
-      getGroupIndex(options.groups, sortingNode) === options.groups.length,
-    optionsByGroupIndexComputer,
-    sortByDependencies: true,
+  function sortNodesExcludingEslintDisabled(
+    ignoreEslintDisabledNodes: boolean,
+  ): SortConstructorParametersSortingNode[] {
+    let nodesSortedByGroups = sortingNodeGroups.flatMap(nodes =>
+      sortNodesByGroups({
+        isNodeIgnored: sortingNode =>
+          getGroupIndex(options.groups, sortingNode) === options.groups.length,
+        comparatorByOptionsComputer: defaultComparatorByOptionsComputer,
+        optionsByGroupIndexComputer,
+        ignoreEslintDisabledNodes,
+        groups: options.groups,
+        nodes,
+      }),
+    )
+
+    return sortNodesByDependencies(nodesSortedByGroups, {
+      ignoreEslintDisabledNodes,
+    })
+  }
+
+  let sortingNodes = sortingNodeGroups.flat()
+
+  reportAllErrors<MessageIds>({
+    sortNodesExcludingEslintDisabled,
     availableMessageIds,
-    sortingNodeGroups,
+    nodes: sortingNodes,
     options,
     context,
   })

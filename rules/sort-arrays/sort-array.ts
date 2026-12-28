@@ -162,7 +162,7 @@ export function sortArray<MessageIds extends string>({
     [[]],
   )
 
-  reportAllErrorsForGroups<MessageIds, SortArraySortingNode>({
+  reportAllErrorsForGroups<MessageIds>({
     sortingNodeGroups: formattedMembers,
     optionsByGroupIndexComputer,
     availableMessageIds,

@@ -158,7 +158,7 @@ export function sortNamedImport({
     })
   }
 
-  reportAllErrorsForGroups<MessageId, SortNamedImportsSortingNode>({
+  reportAllErrorsForGroups<MessageId>({
     sortingNodeGroups: formattedMembers,
     optionsByGroupIndexComputer,
     availableMessageIds,
