@@ -5,11 +5,10 @@ import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
 import type { ObjectTypeParent, Options } from './types'
 
-import { passesAllNamesMatchPatternFilter } from '../../utils/context-matching/passes-all-names-match-pattern-filter'
 import { passesHasNumericKeysOnlyFilter } from '../../utils/context-matching/passes-has-numeric-keys-only-filter'
 import { passesDeclarationMatchesPatternFilter } from './passes-declaration-matches-pattern-filter'
 import { passesDeclarationCommentMatchesFilter } from './passes-declaration-comment-matches-filter'
-import { passesAstSelectorFilter } from '../../utils/context-matching/passes-ast-selector-filter'
+import { isContextOptionMatching } from '../../utils/context-matching/is-context-option-matching'
 import { computeNodeName } from './compute-node-name'
 
 /**
@@ -43,9 +42,10 @@ export function computeMatchedContextOptions({
     let nodeNames = elements.map(node => computeNodeName({ sourceCode, node }))
 
     return (
-      passesAllNamesMatchPatternFilter({
-        allNamesMatchPattern: options.useConfigurationIf.allNamesMatchPattern,
+      isContextOptionMatching({
+        matchedAstSelectors,
         nodeNames,
+        options,
       }) &&
       passesDeclarationMatchesPatternFilter({
         declarationMatchesPattern:
@@ -68,10 +68,6 @@ export function computeMatchedContextOptions({
           options.useConfigurationIf.declarationCommentMatchesPattern,
         parentNodes,
         sourceCode,
-      }) &&
-      passesAstSelectorFilter({
-        matchesAstSelector: options.useConfigurationIf.matchesAstSelector,
-        matchedAstSelectors,
       })
     )
   })
