@@ -6,27 +6,17 @@ import { AST_NODE_TYPES } from '@typescript-eslint/types'
 import type { SortingNode } from '../../types/sorting-node'
 import type { Selector, Options } from './types'
 
-import { defaultComparatorByOptionsComputer } from '../../utils/compare/default-comparator-by-options-computer'
-import { validateNewlinesAndPartitionConfig } from '../../utils/validate-newlines-and-partition-config'
-import { buildOptionsByGroupIndexComputer } from '../../utils/build-options-by-group-index-computer'
-import { validateCustomSortConfig } from '../../utils/validate-custom-sort-config'
+import { reportAllErrorsForGroups } from '../../utils/report-all-errors-for-groups'
 import { computeMatchedContextOptions } from './compute-matched-context-options'
-import { getEslintDisabledLines } from '../../utils/get-eslint-disabled-lines'
+import { addSortingNodeToGroups } from '../../utils/add-sorting-node-to-groups'
+import { prepareSortingContext } from '../../utils/prepare-sorting-context'
 import { doesCustomGroupMatch } from '../../utils/does-custom-group-match'
 import { isNodeEslintDisabled } from '../../utils/is-node-eslint-disabled'
-import { validateGroupsConfig } from '../../utils/validate-groups-config'
-import { sortNodesByGroups } from '../../utils/sort-nodes-by-groups'
 import { computeArrayElements } from './compute-array-elements'
-import { reportAllErrors } from '../../utils/report-all-errors'
-import { canReportErrors } from '../../utils/can-report-errors'
-import { shouldPartition } from '../../utils/should-partition'
-import { GroupMatcher } from '../../utils/group-matcher'
 import { rangeToDiff } from '../../utils/range-to-diff'
-import { getSettings } from '../../utils/get-settings'
 import { computeNodeName } from './compute-node-name'
 import { isSortable } from '../../utils/is-sortable'
 import { allSelectors, allModifiers } from './types'
-import { complete } from '../../utils/complete'
 
 /**
  * Sorts the elements of an array-like expression.
@@ -73,8 +63,7 @@ export function sortArray<MessageIds extends string>({
     return
   }
 
-  let { sourceCode, id } = context
-  let settings = getSettings(context.settings)
+  let { sourceCode } = context
 
   let matchedContextOptions = computeMatchedContextOptions({
     matchedAstSelectors,
@@ -86,41 +75,24 @@ export function sortArray<MessageIds extends string>({
     return
   }
 
-  let options = complete({
+  let sortingContext = prepareSortingContext({
     options: matchedContextOptions,
-    defaults: defaultOptions,
-    settings,
+    availableMessageIds,
+    defaultOptions,
+    allModifiers,
+    allSelectors,
+    context,
   })
-  validateCustomSortConfig(options)
-  validateGroupsConfig({
-    selectors: allSelectors,
-    modifiers: allModifiers,
-    options,
-  })
-  validateNewlinesAndPartitionConfig(options)
-
-  if (
-    !canReportErrors({
-      comparatorByOptionsComputer: defaultComparatorByOptionsComputer,
-      newlinesBetweenValueGetter: undefined,
-      canHaveDependencies: false,
-      availableMessageIds,
-      options,
-    })
-  ) {
+  if (!sortingContext) {
     return
   }
 
-  let groupMatcher = new GroupMatcher({
-    allModifiers,
-    allSelectors,
+  let {
+    optionsByGroupIndexComputer,
+    eslintDisabledLines,
+    groupMatcher,
     options,
-  })
-  let eslintDisabledLines = getEslintDisabledLines({
-    ruleName: id,
-    sourceCode,
-  })
-  let optionsByGroupIndexComputer = buildOptionsByGroupIndexComputer(options)
+  } = sortingContext
 
   let formattedMembers: SortArraySortingNode[][] = elements.reduce(
     (
@@ -158,21 +130,11 @@ export function sortArray<MessageIds extends string>({
         name,
       }
 
-      let lastSortingNode = accumulator.at(-1)?.at(-1)
-      if (
-        shouldPartition({
-          lastSortingNode,
-          sortingNode,
-          sourceCode,
-          options,
-        })
-      ) {
-        accumulator.push([])
-      }
-
-      accumulator.at(-1)!.push({
-        ...sortingNode,
-        partitionId: accumulator.length,
+      addSortingNodeToGroups({
+        sortingNodeGroups: accumulator,
+        sortingNode,
+        sourceCode,
+        options,
       })
 
       return accumulator
@@ -180,26 +142,11 @@ export function sortArray<MessageIds extends string>({
     [[]],
   )
 
-  function sortNodesExcludingEslintDisabled(
-    ignoreEslintDisabledNodes: boolean,
-  ): SortArraySortingNode[] {
-    return formattedMembers.flatMap(nodes =>
-      sortNodesByGroups({
-        comparatorByOptionsComputer: defaultComparatorByOptionsComputer,
-        optionsByGroupIndexComputer,
-        ignoreEslintDisabledNodes,
-        groups: options.groups,
-        nodes,
-      }),
-    )
-  }
-
-  let nodes = formattedMembers.flat()
-  reportAllErrors<MessageIds>({
-    sortNodesExcludingEslintDisabled,
+  reportAllErrorsForGroups<MessageIds, SortArraySortingNode>({
+    sortingNodeGroups: formattedMembers,
+    optionsByGroupIndexComputer,
     availableMessageIds,
     options,
     context,
-    nodes,
   })
 }

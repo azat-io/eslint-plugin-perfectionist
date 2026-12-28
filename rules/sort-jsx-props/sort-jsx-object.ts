@@ -14,26 +14,16 @@ import {
   allModifiers,
   allSelectors,
 } from './types'
-import { defaultComparatorByOptionsComputer } from '../../utils/compare/default-comparator-by-options-computer'
-import { validateNewlinesAndPartitionConfig } from '../../utils/validate-newlines-and-partition-config'
-import { buildOptionsByGroupIndexComputer } from '../../utils/build-options-by-group-index-computer'
-import { validateCustomSortConfig } from '../../utils/validate-custom-sort-config'
+import { reportAllErrorsForGroups } from '../../utils/report-all-errors-for-groups'
 import { computeMatchedContextOptions } from './compute-matched-context-options'
-import { getEslintDisabledLines } from '../../utils/get-eslint-disabled-lines'
+import { addSortingNodeToGroups } from '../../utils/add-sorting-node-to-groups'
+import { prepareSortingContext } from '../../utils/prepare-sorting-context'
 import { doesCustomGroupMatch } from '../../utils/does-custom-group-match'
 import { isNodeEslintDisabled } from '../../utils/is-node-eslint-disabled'
-import { validateGroupsConfig } from '../../utils/validate-groups-config'
 import { isNodeOnSingleLine } from '../../utils/is-node-on-single-line'
-import { sortNodesByGroups } from '../../utils/sort-nodes-by-groups'
-import { reportAllErrors } from '../../utils/report-all-errors'
-import { canReportErrors } from '../../utils/can-report-errors'
-import { shouldPartition } from '../../utils/should-partition'
-import { GroupMatcher } from '../../utils/group-matcher'
 import { rangeToDiff } from '../../utils/range-to-diff'
-import { getSettings } from '../../utils/get-settings'
 import { computeNodeName } from './compute-node-name'
 import { isSortable } from '../../utils/is-sortable'
-import { complete } from '../../utils/complete'
 
 export let defaultOptions: Required<Options[number]> = {
   fallbackSort: { type: 'unsorted' },
@@ -79,8 +69,7 @@ export function sortJsxObject({
     return
   }
 
-  let { sourceCode, id } = context
-  let settings = getSettings(context.settings)
+  let { sourceCode } = context
 
   let matchedContextOptions = computeMatchedContextOptions({
     matchedAstSelectors,
@@ -89,41 +78,24 @@ export function sortJsxObject({
     node,
   })
 
-  let options = complete({
+  let sortingContext = prepareSortingContext({
     options: matchedContextOptions,
-    defaults: defaultOptions,
-    settings,
+    availableMessageIds,
+    defaultOptions,
+    allModifiers,
+    allSelectors,
+    context,
   })
-  validateCustomSortConfig(options)
-  validateGroupsConfig({
-    selectors: allSelectors,
-    modifiers: allModifiers,
-    options,
-  })
-  validateNewlinesAndPartitionConfig(options)
-
-  if (
-    !canReportErrors({
-      comparatorByOptionsComputer: defaultComparatorByOptionsComputer,
-      newlinesBetweenValueGetter: undefined,
-      canHaveDependencies: false,
-      availableMessageIds,
-      options,
-    })
-  ) {
+  if (!sortingContext) {
     return
   }
 
-  let groupMatcher = new GroupMatcher({
-    allModifiers,
-    allSelectors,
+  let {
+    optionsByGroupIndexComputer,
+    eslintDisabledLines,
+    groupMatcher,
     options,
-  })
-  let eslintDisabledLines = getEslintDisabledLines({
-    ruleName: id,
-    sourceCode,
-  })
-  let optionsByGroupIndexComputer = buildOptionsByGroupIndexComputer(options)
+  } = sortingContext
 
   let formattedMembers: SortingNode[][] = node.openingElement.attributes.reduce(
     (
@@ -170,24 +142,14 @@ export function sortJsxObject({
         name,
       }
 
-      let lastSortingNode = accumulator.at(-1)?.at(-1)
-      if (
-        shouldPartition({
-          options: {
-            partitionByNewLine: options.partitionByNewLine,
-            partitionByComment: false,
-          },
-          lastSortingNode,
-          sortingNode,
-          sourceCode,
-        })
-      ) {
-        accumulator.push([])
-      }
-
-      accumulator.at(-1)!.push({
-        ...sortingNode,
-        partitionId: accumulator.length,
+      addSortingNodeToGroups({
+        options: {
+          partitionByNewLine: options.partitionByNewLine,
+          partitionByComment: false,
+        },
+        sortingNodeGroups: accumulator,
+        sortingNode,
+        sourceCode,
       })
 
       return accumulator
@@ -195,29 +157,15 @@ export function sortJsxObject({
     [[]],
   )
 
-  for (let currentNodes of formattedMembers) {
-    function createSortNodesExcludingEslintDisabled(nodes: SortingNode[]) {
-      return function (ignoreEslintDisabledNodes: boolean): SortingNode[] {
-        return sortNodesByGroups({
-          comparatorByOptionsComputer: defaultComparatorByOptionsComputer,
-          optionsByGroupIndexComputer,
-          ignoreEslintDisabledNodes,
-          groups: options.groups,
-          nodes,
-        })
-      }
-    }
-
-    reportAllErrors<MessageId>({
-      sortNodesExcludingEslintDisabled:
-        createSortNodesExcludingEslintDisabled(currentNodes),
-      options: {
-        ...options,
-        partitionByComment: false,
-      },
-      availableMessageIds,
-      nodes: currentNodes,
-      context,
-    })
-  }
+  reportAllErrorsForGroups<MessageId>({
+    options: {
+      ...options,
+      partitionByComment: false,
+    },
+    sortingNodeGroups: formattedMembers,
+    optionsByGroupIndexComputer,
+    reportPerGroup: true,
+    availableMessageIds,
+    context,
+  })
 }

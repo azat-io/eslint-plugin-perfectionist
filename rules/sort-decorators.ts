@@ -10,6 +10,8 @@ import type {
   Modifier,
   Options,
 } from './sort-decorators/types'
+import type { OptionsByGroupIndexComputer } from '../utils/sort-nodes-by-groups'
+import type { GroupMatcher } from '../utils/group-matcher'
 
 import {
   partitionByCommentJsonSchema,
@@ -21,28 +23,19 @@ import {
   GROUP_ORDER_ERROR,
   ORDER_ERROR,
 } from '../utils/report-errors'
-import { defaultComparatorByOptionsComputer } from '../utils/compare/default-comparator-by-options-computer'
 import { buildCommonGroupsJsonSchemas } from '../utils/json-schemas/build-common-groups-json-schemas'
-import { validateNewlinesAndPartitionConfig } from '../utils/validate-newlines-and-partition-config'
-import { buildOptionsByGroupIndexComputer } from '../utils/build-options-by-group-index-computer'
 import { buildCommonJsonSchemas } from '../utils/json-schemas/build-common-json-schemas'
-import { validateCustomSortConfig } from '../utils/validate-custom-sort-config'
-import { getEslintDisabledLines } from '../utils/get-eslint-disabled-lines'
+import { reportAllErrorsForGroups } from '../utils/report-all-errors-for-groups'
+import { addSortingNodeToGroups } from '../utils/add-sorting-node-to-groups'
+import { prepareSortingContext } from '../utils/prepare-sorting-context'
 import { isNodeEslintDisabled } from '../utils/is-node-eslint-disabled'
 import { doesCustomGroupMatch } from '../utils/does-custom-group-match'
-import { validateGroupsConfig } from '../utils/validate-groups-config'
 import { allModifiers, allSelectors } from './sort-decorators/types'
-import { sortNodesByGroups } from '../utils/sort-nodes-by-groups'
 import { getNodeDecorators } from '../utils/get-node-decorators'
 import { getDecoratorName } from '../utils/get-decorator-name'
 import { createEslintRule } from '../utils/create-eslint-rule'
-import { reportAllErrors } from '../utils/report-all-errors'
-import { shouldPartition } from '../utils/should-partition'
-import { GroupMatcher } from '../utils/group-matcher'
 import { rangeToDiff } from '../utils/range-to-diff'
-import { getSettings } from '../utils/get-settings'
 import { isSortable } from '../utils/is-sortable'
-import { complete } from '../utils/complete'
 
 const ORDER_ERROR_ID = 'unexpectedDecoratorsOrder'
 const GROUP_ORDER_ERROR_ID = 'unexpectedDecoratorsGroupOrder'
@@ -78,26 +71,26 @@ let defaultOptions: Required<Options[number]> = {
 
 export default createEslintRule<Options, MessageId>({
   create: context => {
-    let settings = getSettings(context.settings)
-
-    let options = complete({
-      options: context.options.at(0),
-      defaults: defaultOptions,
-      settings,
-    })
-    validateCustomSortConfig(options)
-    validateGroupsConfig({
-      modifiers: allModifiers,
-      selectors: allSelectors,
+    let {
+      optionsByGroupIndexComputer,
+      eslintDisabledLines,
+      groupMatcher,
       options,
-    })
-    validateNewlinesAndPartitionConfig(options)
-
-    let groupMatcher = new GroupMatcher({
+    } = prepareSortingContext({
+      options: context.options.at(0),
+      defaultOptions,
       allModifiers,
       allSelectors,
-      options,
+      context,
     })
+
+    let sharedParameters = {
+      optionsByGroupIndexComputer,
+      eslintDisabledLines,
+      groupMatcher,
+      context,
+      options,
+    }
 
     return {
       Decorator: decorator => {
@@ -113,46 +106,38 @@ export default createEslintRule<Options, MessageId>({
           if (decorator !== decorators[0]) {
             return
           }
-          sortDecorators({ groupMatcher, decorators, options, context })
+          sortDecorators({ ...sharedParameters, decorators })
         }
       },
       PropertyDefinition: propertyDefinition => {
         if (options.sortOnProperties) {
           sortDecorators({
+            ...sharedParameters,
             decorators: getNodeDecorators(propertyDefinition),
-            groupMatcher,
-            context,
-            options,
           })
         }
       },
       AccessorProperty: accessorDefinition => {
         if (options.sortOnAccessors) {
           sortDecorators({
+            ...sharedParameters,
             decorators: getNodeDecorators(accessorDefinition),
-            groupMatcher,
-            context,
-            options,
           })
         }
       },
       MethodDefinition: methodDefinition => {
         if (options.sortOnMethods) {
           sortDecorators({
+            ...sharedParameters,
             decorators: getNodeDecorators(methodDefinition),
-            groupMatcher,
-            context,
-            options,
           })
         }
       },
       ClassDeclaration: declaration => {
         if (options.sortOnClasses) {
           sortDecorators({
+            ...sharedParameters,
             decorators: getNodeDecorators(declaration),
-            groupMatcher,
-            context,
-            options,
           })
         }
       },
@@ -223,31 +208,34 @@ export default createEslintRule<Options, MessageId>({
  * ordering errors found. Handles partitioning by comments and newlines.
  *
  * @param params - Parameters object.
+ * @param params.optionsByGroupIndexComputer - Per-group options computer.
+ * @param params.eslintDisabledLines - Lines where the rule is disabled.
  * @param params.groupMatcher - Computes the group of each decorator.
  * @param params.decorators - Array of decorator nodes to sort.
  * @param params.options - The sorting options for decorators.
  * @param params.context - The ESLint rule context.
  */
 function sortDecorators({
+  optionsByGroupIndexComputer,
+  eslintDisabledLines,
   groupMatcher,
   decorators,
   options,
   context,
 }: {
+  optionsByGroupIndexComputer: OptionsByGroupIndexComputer<
+    Required<Options[number]>
+  >
   groupMatcher: GroupMatcher<AdditionalSortOptions, Selector, Modifier>
   context: Readonly<RuleContext<MessageId, Options>>
+  eslintDisabledLines: ReadonlySet<number>
   options: Required<Options[number]>
   decorators: TSESTree.Decorator[]
 }): void {
   if (!isSortable(decorators)) {
     return
   }
-  let { sourceCode, id } = context
-  let eslintDisabledLines = getEslintDisabledLines({
-    ruleName: id,
-    sourceCode,
-  })
-  let optionsByGroupIndexComputer = buildOptionsByGroupIndexComputer(options)
+  let { sourceCode } = context
 
   let formattedMembers: SortDecoratorsSortingNode[][] = decorators.reduce(
     (accumulator: SortDecoratorsSortingNode[][], decorator) => {
@@ -276,21 +264,11 @@ function sortDecorators({
         name,
       }
 
-      let lastSortingNode = accumulator.at(-1)?.at(-1)
-      if (
-        shouldPartition({
-          lastSortingNode,
-          sortingNode,
-          sourceCode,
-          options,
-        })
-      ) {
-        accumulator.push([])
-      }
-
-      accumulator.at(-1)!.push({
-        ...sortingNode,
-        partitionId: accumulator.length,
+      addSortingNodeToGroups({
+        sortingNodeGroups: accumulator,
+        sortingNode,
+        sourceCode,
+        options,
       })
 
       return accumulator
@@ -298,22 +276,7 @@ function sortDecorators({
     [[]],
   )
 
-  function sortNodesExcludingEslintDisabled(
-    ignoreEslintDisabledNodes: boolean,
-  ): SortDecoratorsSortingNode[] {
-    return formattedMembers.flatMap(nodes =>
-      sortNodesByGroups({
-        comparatorByOptionsComputer: defaultComparatorByOptionsComputer,
-        optionsByGroupIndexComputer,
-        ignoreEslintDisabledNodes,
-        groups: options.groups,
-        nodes,
-      }),
-    )
-  }
-  let nodes = formattedMembers.flat()
-
-  reportAllErrors<MessageId>({
+  reportAllErrorsForGroups<MessageId, SortDecoratorsSortingNode>({
     availableMessageIds: {
       missedSpacingBetweenMembers: MISSED_SPACING_ERROR_ID,
       extraSpacingBetweenMembers: EXTRA_SPACING_ERROR_ID,
@@ -321,9 +284,9 @@ function sortDecorators({
       unexpectedOrder: ORDER_ERROR_ID,
     },
     ignoreFirstNodeHighestBlockComment: true,
-    sortNodesExcludingEslintDisabled,
+    sortingNodeGroups: formattedMembers,
+    optionsByGroupIndexComputer,
     options,
     context,
-    nodes,
   })
 }

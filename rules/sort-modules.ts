@@ -11,6 +11,8 @@ import type {
   Selector,
   Options,
 } from './sort-modules/types'
+import type { OptionsByGroupIndexComputer } from '../utils/sort-nodes-by-groups'
+import type { GroupMatcher } from '../utils/group-matcher'
 
 import {
   additionalCustomGroupMatchOptionsJsonSchema,
@@ -41,19 +43,15 @@ import { computeDependenciesBySortingNode } from './sort-modules/dependencies/co
 import { useExperimentalDependencyDetectionJsonSchema } from '../utils/json-schemas/build-common-json-schemas'
 import { computeAdditionalModuleStatements } from './sort-modules/compute-additional-module-statements'
 import { buildComparatorByOptionsComputer } from './sort-modules/build-comparator-by-options-computer'
-import { validateNewlinesAndPartitionConfig } from '../utils/validate-newlines-and-partition-config'
-import { buildOptionsByGroupIndexComputer } from '../utils/build-options-by-group-index-computer'
 import { computeOverloadSignatureGroups } from './sort-modules/compute-overload-signature-groups'
 import { readClosestTsConfigByPath } from '../utils/tsconfig/read-closest-ts-config-by-path'
 import { splitGroupsAtArrowFunctions } from './sort-modules/split-groups-at-arrow-functions'
-import { validateCustomSortConfig } from '../utils/validate-custom-sort-config'
 import { tsconfigJsonSchema } from '../utils/json-schemas/tsconfig-json-schema'
 import { sortNodesByDependencies } from '../utils/sort-nodes-by-dependencies'
-import { getEslintDisabledLines } from '../utils/get-eslint-disabled-lines'
 import { computeNodeDetails } from './sort-modules/compute-node-details'
+import { prepareSortingContext } from '../utils/prepare-sorting-context'
 import { isNodeEslintDisabled } from '../utils/is-node-eslint-disabled'
 import { doesCustomGroupMatch } from '../utils/does-custom-group-match'
-import { validateGroupsConfig } from '../utils/validate-groups-config'
 import { sortNodesByGroups } from '../utils/sort-nodes-by-groups'
 import { createEslintRule } from '../utils/create-eslint-rule'
 import { getDecoratorName } from '../utils/get-decorator-name'
@@ -61,10 +59,7 @@ import { reportAllErrors } from '../utils/report-all-errors'
 import { shouldPartition } from '../utils/should-partition'
 import { getGroupIndex } from '../utils/get-group-index'
 import { assertIsNever } from '../utils/assert-is-never'
-import { GroupMatcher } from '../utils/group-matcher'
 import { rangeToDiff } from '../utils/range-to-diff'
-import { getSettings } from '../utils/get-settings'
-import { complete } from '../utils/complete'
 
 const ORDER_ERROR_ID = 'unexpectedModulesOrder'
 const GROUP_ORDER_ERROR_ID = 'unexpectedModulesGroupOrder'
@@ -164,35 +159,25 @@ export default createEslintRule<Options, MessageId>({
     fixable: 'code',
   },
   create: context => {
-    let settings = getSettings(context.settings)
-    let options = complete({
-      options: context.options.at(0),
-      defaults: defaultOptions,
-      commonJsonSchemas,
-      settings,
-    })
-    validateCustomSortConfig(options)
-    validateGroupsConfig({
-      modifiers: allModifiers,
-      selectors: allSelectors,
+    let {
+      optionsByGroupIndexComputer,
+      eslintDisabledLines,
+      groupMatcher,
       options,
-    })
-    validateNewlinesAndPartitionConfig(options)
-
-    let { sourceCode, id } = context
-    let groupMatcher = new GroupMatcher({
+    } = prepareSortingContext({
+      options: context.options.at(0),
+      commonJsonSchemas,
+      defaultOptions,
       allModifiers,
       allSelectors,
-      options,
+      context,
     })
-    let eslintDisabledLines = getEslintDisabledLines({
-      ruleName: id,
-      sourceCode,
-    })
+    let { sourceCode } = context
 
     return {
       Program: program =>
         analyzeModule({
+          optionsByGroupIndexComputer,
           eslintDisabledLines,
           module: program,
           groupMatcher,
@@ -210,6 +195,7 @@ export default createEslintRule<Options, MessageId>({
  * Sorts the statements of a module body and reports ordering errors.
  *
  * @param params - Parameters.
+ * @param params.optionsByGroupIndexComputer - Per-group options computer.
  * @param params.eslintDisabledLines - Lines where the rule is disabled.
  * @param params.groupMatcher - Computes the group of each element.
  * @param params.sourceCode - The source code object.
@@ -218,6 +204,7 @@ export default createEslintRule<Options, MessageId>({
  * @param params.module - The program or module block to sort.
  */
 function analyzeModule({
+  optionsByGroupIndexComputer,
   eslintDisabledLines,
   groupMatcher,
   sourceCode,
@@ -225,6 +212,9 @@ function analyzeModule({
   context,
   module,
 }: {
+  optionsByGroupIndexComputer: OptionsByGroupIndexComputer<
+    Required<Options[number]>
+  >
   groupMatcher: GroupMatcher<AdditionalSortOptions, Selector, Modifier>
   context: TSESLint.RuleContext<MessageId, Options>
   module: { body: TSESTree.ProgramStatement[] }
@@ -232,7 +222,6 @@ function analyzeModule({
   options: Required<Options[number]>
   sourceCode: TSESLint.SourceCode
 }): void {
-  let optionsByGroupIndexComputer = buildOptionsByGroupIndexComputer(options)
   let arrowFunctionNodes = new Set<SortModulesNode>()
   let nonDeclareClassOrEnumNodes = new Set<SortModulesNode>()
   let overloadSignatureNewlinesBetweenValueGetter =
@@ -256,6 +245,7 @@ function analyzeModule({
       blockId++
       analyzeModule({
         module: { body: additionalModuleStatements },
+        optionsByGroupIndexComputer,
         eslintDisabledLines,
         groupMatcher,
         sourceCode,
@@ -325,6 +315,7 @@ function analyzeModule({
       }
       if (details.moduleBlock) {
         analyzeModule({
+          optionsByGroupIndexComputer,
           module: details.moduleBlock,
           eslintDisabledLines,
           groupMatcher,

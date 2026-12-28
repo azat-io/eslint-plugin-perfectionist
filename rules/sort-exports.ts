@@ -1,4 +1,3 @@
-import type { TSESLint } from '@typescript-eslint/utils'
 import type { TSESTree } from '@typescript-eslint/types'
 
 import { AST_NODE_TYPES } from '@typescript-eslint/types'
@@ -22,26 +21,17 @@ import {
   allModifiers,
   allSelectors,
 } from './sort-exports/types'
-import { defaultComparatorByOptionsComputer } from '../utils/compare/default-comparator-by-options-computer'
 import { buildCommonGroupsJsonSchemas } from '../utils/json-schemas/build-common-groups-json-schemas'
-import { validateNewlinesAndPartitionConfig } from '../utils/validate-newlines-and-partition-config'
-import { buildOptionsByGroupIndexComputer } from '../utils/build-options-by-group-index-computer'
 import { buildCommonJsonSchemas } from '../utils/json-schemas/build-common-json-schemas'
-import { validateCustomSortConfig } from '../utils/validate-custom-sort-config'
-import { getEslintDisabledLines } from '../utils/get-eslint-disabled-lines'
+import { reportAllErrorsForGroups } from '../utils/report-all-errors-for-groups'
+import { addSortingNodeToGroups } from '../utils/add-sorting-node-to-groups'
+import { prepareSortingContext } from '../utils/prepare-sorting-context'
 import { isNodeEslintDisabled } from '../utils/is-node-eslint-disabled'
 import { doesCustomGroupMatch } from '../utils/does-custom-group-match'
-import { validateGroupsConfig } from '../utils/validate-groups-config'
 import { UnreachableCaseError } from '../utils/unreachable-case-error'
 import { isNodeOnSingleLine } from '../utils/is-node-on-single-line'
-import { sortNodesByGroups } from '../utils/sort-nodes-by-groups'
 import { createEslintRule } from '../utils/create-eslint-rule'
-import { reportAllErrors } from '../utils/report-all-errors'
-import { shouldPartition } from '../utils/should-partition'
-import { GroupMatcher } from '../utils/group-matcher'
 import { rangeToDiff } from '../utils/range-to-diff'
-import { getSettings } from '../utils/get-settings'
-import { complete } from '../utils/complete'
 
 const ORDER_ERROR_ID = 'unexpectedExportsOrder'
 const GROUP_ORDER_ERROR_ID = 'unexpectedExportsGroupOrder'
@@ -55,10 +45,6 @@ type MessageId =
   | typeof EXTRA_SPACING_ERROR_ID
   | typeof GROUP_ORDER_ERROR_ID
   | typeof ORDER_ERROR_ID
-
-type SortExportsSortingNode = SortingNode<
-  TSESTree.ExportNamedDeclarationWithSource | TSESTree.ExportAllDeclaration
->
 
 let defaultOptions: Required<Options[number]> = {
   fallbackSort: { type: 'unsorted' },
@@ -78,31 +64,22 @@ let defaultOptions: Required<Options[number]> = {
 
 export default createEslintRule<Options, MessageId>({
   create: context => {
-    let settings = getSettings(context.settings)
-
-    let options = complete({
-      options: context.options.at(0),
-      defaults: defaultOptions,
-      settings,
-    })
-    validateCustomSortConfig(options)
-    validateGroupsConfig({
-      modifiers: allModifiers,
-      selectors: allSelectors,
+    type SortExportsSortingNode = SortingNode<
+      TSESTree.ExportNamedDeclarationWithSource | TSESTree.ExportAllDeclaration
+    >
+    let {
+      optionsByGroupIndexComputer,
+      eslintDisabledLines,
+      groupMatcher,
       options,
-    })
-    validateNewlinesAndPartitionConfig(options)
-
-    let { sourceCode, id } = context
-    let groupMatcher = new GroupMatcher({
+    } = prepareSortingContext({
+      options: context.options.at(0),
+      defaultOptions,
       allModifiers,
       allSelectors,
-      options,
+      context,
     })
-    let eslintDisabledLines = getEslintDisabledLines({
-      ruleName: id,
-      sourceCode,
-    })
+    let { sourceCode } = context
 
     let formattedMembers: SortExportsSortingNode[][] = [[]]
 
@@ -142,31 +119,29 @@ export default createEslintRule<Options, MessageId>({
         name,
         node,
       }
-      let lastSortingNode = formattedMembers.at(-1)?.at(-1)
 
-      if (
-        shouldPartition({
-          lastSortingNode,
-          sortingNode,
-          sourceCode,
-          options,
-        })
-      ) {
-        formattedMembers.push([])
-      }
-
-      formattedMembers.at(-1)!.push({
-        ...sortingNode,
-        partitionId: formattedMembers.length,
+      addSortingNodeToGroups({
+        sortingNodeGroups: formattedMembers,
+        sortingNode,
+        sourceCode,
+        options,
       })
     }
 
     return {
       'Program:exit': () => {
-        sortExportNodes({
-          formattedMembers,
-          context,
+        reportAllErrorsForGroups<MessageId, SortExportsSortingNode>({
+          availableMessageIds: {
+            missedSpacingBetweenMembers: MISSED_SPACING_ERROR_ID,
+            extraSpacingBetweenMembers: EXTRA_SPACING_ERROR_ID,
+            missedCommentAbove: MISSED_COMMENT_ABOVE_ERROR_ID,
+            unexpectedGroupOrder: GROUP_ORDER_ERROR_ID,
+            unexpectedOrder: ORDER_ERROR_ID,
+          },
+          sortingNodeGroups: formattedMembers,
+          optionsByGroupIndexComputer,
           options,
+          context,
         })
       },
       ExportNamedDeclaration: registerNode,
@@ -209,47 +184,6 @@ export default createEslintRule<Options, MessageId>({
   defaultOptions: [defaultOptions],
   name: 'sort-exports',
 })
-
-function sortExportNodes({
-  formattedMembers,
-  context,
-  options,
-}: {
-  context: TSESLint.RuleContext<MessageId, Options>
-  formattedMembers: SortExportsSortingNode[][]
-  options: Required<Options[number]>
-}): void {
-  let optionsByGroupIndexComputer = buildOptionsByGroupIndexComputer(options)
-
-  let nodes = formattedMembers.flat()
-  reportAllErrors<MessageId>({
-    availableMessageIds: {
-      missedSpacingBetweenMembers: MISSED_SPACING_ERROR_ID,
-      extraSpacingBetweenMembers: EXTRA_SPACING_ERROR_ID,
-      missedCommentAbove: MISSED_COMMENT_ABOVE_ERROR_ID,
-      unexpectedGroupOrder: GROUP_ORDER_ERROR_ID,
-      unexpectedOrder: ORDER_ERROR_ID,
-    },
-    sortNodesExcludingEslintDisabled,
-    options,
-    context,
-    nodes,
-  })
-
-  function sortNodesExcludingEslintDisabled(
-    ignoreEslintDisabledNodes: boolean,
-  ): SortExportsSortingNode[] {
-    return formattedMembers.flatMap(groupedNodes =>
-      sortNodesByGroups({
-        comparatorByOptionsComputer: defaultComparatorByOptionsComputer,
-        optionsByGroupIndexComputer,
-        ignoreEslintDisabledNodes,
-        groups: options.groups,
-        nodes: groupedNodes,
-      }),
-    )
-  }
-}
 
 function computeExportKindModifier(
   node: TSESTree.ExportNamedDeclaration | TSESTree.ExportAllDeclaration,

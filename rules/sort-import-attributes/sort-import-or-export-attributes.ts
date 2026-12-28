@@ -4,26 +4,16 @@ import type { TSESLint } from '@typescript-eslint/utils'
 import type { SortImportAttributesSortingNode, Options } from './types'
 import type { Selector, Modifier } from './types'
 
-import { defaultComparatorByOptionsComputer } from '../../utils/compare/default-comparator-by-options-computer'
-import { validateNewlinesAndPartitionConfig } from '../../utils/validate-newlines-and-partition-config'
-import { buildOptionsByGroupIndexComputer } from '../../utils/build-options-by-group-index-computer'
-import { validateCustomSortConfig } from '../../utils/validate-custom-sort-config'
+import { reportAllErrorsForGroups } from '../../utils/report-all-errors-for-groups'
 import { computeMatchedContextOptions } from './compute-matched-context-options'
-import { getEslintDisabledLines } from '../../utils/get-eslint-disabled-lines'
+import { addSortingNodeToGroups } from '../../utils/add-sorting-node-to-groups'
+import { prepareSortingContext } from '../../utils/prepare-sorting-context'
 import { doesCustomGroupMatch } from '../../utils/does-custom-group-match'
 import { isNodeEslintDisabled } from '../../utils/is-node-eslint-disabled'
-import { validateGroupsConfig } from '../../utils/validate-groups-config'
-import { sortNodesByGroups } from '../../utils/sort-nodes-by-groups'
-import { reportAllErrors } from '../../utils/report-all-errors'
-import { canReportErrors } from '../../utils/can-report-errors'
-import { shouldPartition } from '../../utils/should-partition'
-import { GroupMatcher } from '../../utils/group-matcher'
 import { rangeToDiff } from '../../utils/range-to-diff'
-import { getSettings } from '../../utils/get-settings'
 import { computeNodeName } from './compute-node-name'
 import { allSelectors, allModifiers } from './types'
 import { isSortable } from '../../utils/is-sortable'
-import { complete } from '../../utils/complete'
 
 /**
  * Sorts the attributes of an import or export declaration.
@@ -58,8 +48,7 @@ export function sortImportOrExportAttributes<MessageIds extends string>({
     return
   }
 
-  let { sourceCode, id } = context
-  let settings = getSettings(context.settings)
+  let { sourceCode } = context
 
   let matchedContextOptions = computeMatchedContextOptions({
     matchedAstSelectors,
@@ -67,41 +56,24 @@ export function sortImportOrExportAttributes<MessageIds extends string>({
     context,
   })
 
-  let options = complete({
+  let sortingContext = prepareSortingContext({
     options: matchedContextOptions,
-    defaults: defaultOptions,
-    settings,
+    availableMessageIds,
+    defaultOptions,
+    allModifiers,
+    allSelectors,
+    context,
   })
-  validateCustomSortConfig(options)
-  validateGroupsConfig({
-    selectors: allSelectors,
-    modifiers: allModifiers,
-    options,
-  })
-  validateNewlinesAndPartitionConfig(options)
-
-  if (
-    !canReportErrors({
-      comparatorByOptionsComputer: defaultComparatorByOptionsComputer,
-      newlinesBetweenValueGetter: undefined,
-      canHaveDependencies: false,
-      availableMessageIds,
-      options,
-    })
-  ) {
+  if (!sortingContext) {
     return
   }
 
-  let groupMatcher = new GroupMatcher({
-    allModifiers,
-    allSelectors,
+  let {
+    optionsByGroupIndexComputer,
+    eslintDisabledLines,
+    groupMatcher,
     options,
-  })
-  let eslintDisabledLines = getEslintDisabledLines({
-    ruleName: id,
-    sourceCode,
-  })
-  let optionsByGroupIndexComputer = buildOptionsByGroupIndexComputer(options)
+  } = sortingContext
 
   let formattedMembers: SortImportAttributesSortingNode[][] = [[]]
   for (let attribute of attributes) {
@@ -129,48 +101,20 @@ export function sortImportOrExportAttributes<MessageIds extends string>({
       name,
     }
 
-    let lastSortingNode = formattedMembers.at(-1)?.at(-1)
-    if (
-      shouldPartition({
-        lastSortingNode,
-        sortingNode,
-        sourceCode,
-        options,
-      })
-    ) {
-      formattedMembers.push([])
-    }
-
-    formattedMembers.at(-1)!.push({
-      ...sortingNode,
-      partitionId: formattedMembers.length,
-    })
-  }
-
-  for (let nodes of formattedMembers) {
-    function createSortNodesExcludingEslintDisabled(
-      sortingNodes: SortImportAttributesSortingNode[],
-    ) {
-      return function (
-        ignoreEslintDisabledNodes: boolean,
-      ): SortImportAttributesSortingNode[] {
-        return sortNodesByGroups({
-          comparatorByOptionsComputer: defaultComparatorByOptionsComputer,
-          optionsByGroupIndexComputer,
-          ignoreEslintDisabledNodes,
-          groups: options.groups,
-          nodes: sortingNodes,
-        })
-      }
-    }
-
-    reportAllErrors<MessageIds>({
-      sortNodesExcludingEslintDisabled:
-        createSortNodesExcludingEslintDisabled(nodes),
-      availableMessageIds,
+    addSortingNodeToGroups({
+      sortingNodeGroups: formattedMembers,
+      sortingNode,
+      sourceCode,
       options,
-      context,
-      nodes,
     })
   }
+
+  reportAllErrorsForGroups<MessageIds, SortImportAttributesSortingNode>({
+    sortingNodeGroups: formattedMembers,
+    optionsByGroupIndexComputer,
+    reportPerGroup: true,
+    availableMessageIds,
+    options,
+    context,
+  })
 }
