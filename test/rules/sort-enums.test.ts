@@ -1614,6 +1614,52 @@ describe('sort-enums', () => {
       })
     })
 
+    it('ignores blank lines inside block comments', async () => {
+      await valid({
+        code: dedent`
+          enum Enum {
+            A = 'A',
+            /* docs
+
+             * more
+             */
+            B = 'B',
+          }
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+
+      await invalid({
+        output: dedent`
+          enum Enum {
+            /* docs
+
+             * more
+             */
+            A = 'A',
+            B = 'B',
+          }
+        `,
+        code: dedent`
+          enum Enum {
+            B = 'B',
+            /* docs
+
+             * more
+             */
+            A = 'A',
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedEnumsOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        options: [{ ...options, partitionByNewLine: true }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         options: [

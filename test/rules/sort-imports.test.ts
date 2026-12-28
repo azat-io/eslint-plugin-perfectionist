@@ -1345,6 +1345,46 @@ describe('sort-imports', () => {
       })
     })
 
+    it('ignores blank lines inside block comments', async () => {
+      await valid({
+        code: dedent`
+          import { a } from 'a'
+          /* docs
+
+           * more
+           */
+          import { b } from 'b'
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+
+      await invalid({
+        output: dedent`
+          /* docs
+
+           * more
+           */
+          import { a } from 'a'
+          import { b } from 'b'
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedImportsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        code: dedent`
+          import { b } from 'b'
+          /* docs
+
+           * more
+           */
+          import { a } from 'a'
+        `,
+        options: [{ ...options, partitionByNewLine: true }],
+      })
+    })
+
     it.each([['removes newlines with 0 option', 0]])(
       '%s',
       async (_description, newlinesBetween) => {

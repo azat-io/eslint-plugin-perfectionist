@@ -1092,6 +1092,52 @@ describe('sort-maps', () => {
       })
     })
 
+    it('ignores blank lines inside block comments', async () => {
+      await valid({
+        code: dedent`
+          new Map([
+            [a, null],
+            /* docs
+
+             * more
+             */
+            [b, null],
+          ])
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+
+      await invalid({
+        output: dedent`
+          new Map([
+            /* docs
+
+             * more
+             */
+            [a, null],
+            [b, null],
+          ])
+        `,
+        code: dedent`
+          new Map([
+            [b, null],
+            /* docs
+
+             * more
+             */
+            [a, null],
+          ])
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedMapElementsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ ...options, partitionByNewLine: true }],
+      })
+    })
+
     it('removes extra newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         options: [

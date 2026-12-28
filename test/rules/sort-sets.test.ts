@@ -1614,6 +1614,52 @@ describe('sort-sets', () => {
       })
     })
 
+    it('ignores blank lines inside block comments', async () => {
+      await valid({
+        code: dedent`
+          new Set([
+            'a',
+            /* docs
+
+             * more
+             */
+            'b'
+          ])
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+
+      await invalid({
+        output: dedent`
+          new Set([
+            /* docs
+
+             * more
+             */
+            'a',
+            'b'
+          ])
+        `,
+        code: dedent`
+          new Set([
+            'b',
+            /* docs
+
+             * more
+             */
+            'a'
+          ])
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedSetsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ ...options, partitionByNewLine: true }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       let newlinesOptions = [
         {

@@ -1073,6 +1073,49 @@ describe('sort-intersection-types', () => {
       })
     })
 
+    it('ignores blank lines inside block comments', async () => {
+      await valid({
+        code: dedent`
+          type Type =
+            & A
+            /* B docs
+
+             * second paragraph
+             */
+            & B
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+
+      await invalid({
+        output: dedent`
+          type Type =
+            /* A docs
+
+             * second paragraph
+             */
+            & A
+            & B
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedIntersectionTypesOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        code: dedent`
+          type Type =
+            & B
+            /* A docs
+
+             * second paragraph
+             */
+            & A
+        `,
+        options: [{ ...options, partitionByNewLine: true }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         errors: [

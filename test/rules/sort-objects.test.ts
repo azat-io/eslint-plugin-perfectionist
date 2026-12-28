@@ -2620,6 +2620,52 @@ describe('sort-objects', () => {
       })
     })
 
+    it('ignores blank lines inside block comments', async () => {
+      await valid({
+        code: dedent`
+          let obj = {
+            a: 1,
+            /* docs
+
+             * more
+             */
+            b: 1,
+          }
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+
+      await invalid({
+        output: dedent`
+          let obj = {
+            /* docs
+
+             * more
+             */
+            a: 1,
+            b: 1,
+          }
+        `,
+        code: dedent`
+          let obj = {
+            b: 1,
+            /* docs
+
+             * more
+             */
+            a: 1,
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedObjectsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ ...options, partitionByNewLine: true }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         errors: [

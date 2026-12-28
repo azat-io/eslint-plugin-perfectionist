@@ -52,6 +52,19 @@ export function getLinesBetween(
     left.node.loc.end.line,
     rightStartLine - 1,
   )
+  let blockComments = source
+    .getTokensBetween(left.node, right.node, { includeComments: true })
+    .filter(token => token.type === 'Block')
 
-  return linesBetween.filter(line => line.trim().length === 0).length
+  return linesBetween.filter((line, index) => {
+    let lineNumber = left.node.loc.end.line + 1 + index
+    return (
+      line.trim().length === 0 &&
+      blockComments.every(
+        comment =>
+          lineNumber <= comment.loc.start.line ||
+          lineNumber >= comment.loc.end.line,
+      )
+    )
+  }).length
 }

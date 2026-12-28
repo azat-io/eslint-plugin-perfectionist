@@ -947,6 +947,52 @@ describe('sort-jsx-props', () => {
       })
     })
 
+    it('ignores blank lines inside block comments', async () => {
+      await valid({
+        code: dedent`
+          <Component
+            a
+            /* docs
+
+             * more
+             */
+            b
+          />
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+
+      await invalid({
+        output: dedent`
+          <Component
+            /* docs
+
+             * more
+             */
+            a
+            b
+          />
+        `,
+        code: dedent`
+          <Component
+            b
+            /* docs
+
+             * more
+             */
+            a
+          />
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedJSXPropsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ ...options, partitionByNewLine: true }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         options: [

@@ -4903,6 +4903,52 @@ describe('sort-classes', () => {
       })
     })
 
+    it('ignores blank lines inside block comments', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            a = 'a'
+            /* docs
+
+             * more
+             */
+            b = 'b'
+          }
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+
+      await invalid({
+        output: dedent`
+          class Class {
+            /* docs
+
+             * more
+             */
+            a = 'a'
+            b = 'b'
+          }
+        `,
+        code: dedent`
+          class Class {
+            b = 'b'
+            /* docs
+
+             * more
+             */
+            a = 'a'
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedClassesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ ...options, partitionByNewLine: true }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         errors: [
