@@ -159,21 +159,13 @@ export function makeFixes<T extends SortingNode>({
       nodes,
     })
 
-    if (tokenValueToIgnoreBefore && orderFixes.length > 0) {
-      let orderIndex = 0
-
-      newlinesFixes = newlinesFixes.filter(newlinesFix => {
-        let [start, end] = newlinesFix.range
-        let orderFix = orderFixes[orderIndex]
-
-        while (orderFix && orderFix.range[1] <= start) {
-          orderIndex++
-          orderFix = orderFixes[orderIndex]
-        }
-
-        return !orderFix || end <= orderFix.range[0]
+    if (tokenValueToIgnoreBefore) {
+      newlinesFixes = removeNewlinesFixesOverlappingOrderFixes({
+        newlinesFixes,
+        orderFixes,
       })
     }
+
     if (newlinesFixes.length > 0) {
       return [...orderFixes, ...newlinesFixes]
     }
@@ -195,5 +187,27 @@ export function makeFixes<T extends SortingNode>({
     sortedNodes,
     sourceCode,
     fixer,
+  })
+}
+
+function removeNewlinesFixesOverlappingOrderFixes({
+  newlinesFixes,
+  orderFixes,
+}: {
+  newlinesFixes: TSESLint.RuleFix[]
+  orderFixes: TSESLint.RuleFix[]
+}): TSESLint.RuleFix[] {
+  let orderIndex = 0
+
+  return newlinesFixes.filter(newlinesFix => {
+    let [start, end] = newlinesFix.range
+    let orderFix = orderFixes[orderIndex]
+
+    while (orderFix && orderFix.range[1] <= start) {
+      orderIndex++
+      orderFix = orderFixes[orderIndex]
+    }
+
+    return !orderFix || end <= orderFix.range[0]
   })
 }
