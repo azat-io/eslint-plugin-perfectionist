@@ -4,6 +4,7 @@ import type { TSESLint } from '@typescript-eslint/utils'
 import type { CommonPartitionOptions } from '../types/common-partition-options'
 import type { CommonGroupsOptions } from '../types/common-groups-options'
 import type { CommonOptions } from '../types/common-options'
+import type { Settings } from './get-settings'
 
 import { validateNewlinesAndPartitionConfig } from './validate-newlines-and-partition-config'
 import { validateCustomSortConfig } from './validate-custom-sort-config'
@@ -29,6 +30,8 @@ export type ResolvableSortingOptions = Pick<
  * @param parameters.defaultOptions - Default rule options.
  * @param parameters.allSelectors - Predefined selectors supported by the rule.
  * @param parameters.allModifiers - Predefined modifiers supported by the rule.
+ * @param parameters.settings - Pre-validated Perfectionist settings, if already
+ *   retrieved from `context.settings`.
  * @param parameters.context - ESLint rule context.
  * @param parameters.options - Matched user options, if any.
  * @returns Completed and validated rule options.
@@ -40,6 +43,7 @@ export function resolveSortingOptions<
   defaultOptions,
   allSelectors,
   allModifiers,
+  settings,
   context,
   options,
 }: {
@@ -49,12 +53,13 @@ export function resolveSortingOptions<
   allSelectors: readonly string[]
   allModifiers: readonly string[]
   defaultOptions: Options
+  settings?: Settings
 }): Options {
-  let settings = getSettings(context.settings)
+  let resolvedSettings = settings ?? getSettings(context.settings)
   let completedOptions = complete({
+    settings: resolvedSettings,
     defaults: defaultOptions,
     commonJsonSchemas,
-    settings,
     options,
   })
   validateCustomSortConfig(completedOptions)

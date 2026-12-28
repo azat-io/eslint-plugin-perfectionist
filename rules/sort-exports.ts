@@ -22,15 +22,18 @@ import {
   allSelectors,
 } from './sort-exports/types'
 import { buildCommonGroupsJsonSchemas } from '../utils/json-schemas/build-common-groups-json-schemas'
+import { buildOptionsByGroupIndexComputer } from '../utils/build-options-by-group-index-computer'
 import { buildCommonJsonSchemas } from '../utils/json-schemas/build-common-json-schemas'
 import { reportAllErrorsForGroups } from '../utils/report-all-errors-for-groups'
 import { addSortingNodeToGroups } from '../utils/add-sorting-node-to-groups'
-import { prepareSortingContext } from '../utils/prepare-sorting-context'
+import { getEslintDisabledLines } from '../utils/get-eslint-disabled-lines'
+import { resolveSortingOptions } from '../utils/resolve-sorting-options'
 import { isNodeEslintDisabled } from '../utils/is-node-eslint-disabled'
 import { doesCustomGroupMatch } from '../utils/does-custom-group-match'
 import { UnreachableCaseError } from '../utils/unreachable-case-error'
 import { isNodeOnSingleLine } from '../utils/is-node-on-single-line'
 import { createEslintRule } from '../utils/create-eslint-rule'
+import { GroupMatcher } from '../utils/group-matcher'
 import { rangeToDiff } from '../utils/range-to-diff'
 
 const ORDER_ERROR_ID = 'unexpectedExportsOrder'
@@ -67,19 +70,25 @@ export default createEslintRule<Options, MessageId>({
     type SortExportsSortingNode = SortingNode<
       TSESTree.ExportNamedDeclarationWithSource | TSESTree.ExportAllDeclaration
     >
-    let {
-      optionsByGroupIndexComputer,
-      eslintDisabledLines,
-      groupMatcher,
-      options,
-    } = prepareSortingContext({
+    let options = resolveSortingOptions({
       options: context.options.at(0),
       defaultOptions,
       allModifiers,
       allSelectors,
       context,
     })
-    let { sourceCode } = context
+
+    let { sourceCode, id } = context
+    let groupMatcher = new GroupMatcher({
+      allModifiers,
+      allSelectors,
+      options,
+    })
+    let eslintDisabledLines = getEslintDisabledLines({
+      ruleName: id,
+      sourceCode,
+    })
+    let optionsByGroupIndexComputer = buildOptionsByGroupIndexComputer(options)
 
     let formattedMembers: SortExportsSortingNode[][] = [[]]
 

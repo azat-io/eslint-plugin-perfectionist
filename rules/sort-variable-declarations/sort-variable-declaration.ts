@@ -19,16 +19,23 @@ import {
 } from './types'
 import { computeDependenciesOutsideDeferredFunctionsBySortingNode } from '../../utils/compute-dependencies-outside-deferred-functions-by-sorting-node'
 import { populateSortingNodeGroupsWithDependencies } from '../../utils/populate-sorting-node-groups-with-dependencies'
+import { validateNewlinesAndPartitionConfig } from '../../utils/validate-newlines-and-partition-config'
+import { buildOptionsByGroupIndexComputer } from '../../utils/build-options-by-group-index-computer'
 import { reportAllErrorsForGroups } from '../../utils/report-all-errors-for-groups'
+import { validateCustomSortConfig } from '../../utils/validate-custom-sort-config'
 import { computeMatchedContextOptions } from './compute-matched-context-options'
 import { addSortingNodeToGroups } from '../../utils/add-sorting-node-to-groups'
-import { prepareSortingContext } from '../../utils/prepare-sorting-context'
+import { getEslintDisabledLines } from '../../utils/get-eslint-disabled-lines'
 import { doesCustomGroupMatch } from '../../utils/does-custom-group-match'
 import { isNodeEslintDisabled } from '../../utils/is-node-eslint-disabled'
+import { validateGroupsConfig } from '../../utils/validate-groups-config'
 import { computeDependencies } from './compute-dependencies'
+import { GroupMatcher } from '../../utils/group-matcher'
 import { rangeToDiff } from '../../utils/range-to-diff'
+import { getSettings } from '../../utils/get-settings'
 import { computeNodeName } from './compute-node-name'
 import { isSortable } from '../../utils/is-sortable'
+import { complete } from '../../utils/complete'
 
 export let defaultOptions: Required<Options[number]> = {
   useExperimentalDependencyDetection: true,
@@ -62,7 +69,8 @@ export function sortVariableDeclaration({
     return
   }
 
-  let { sourceCode } = context
+  let { sourceCode, id } = context
+  let settings = getSettings(context.settings)
 
   let matchedContextOptions = computeMatchedContextOptions({
     matchedAstSelectors,
@@ -71,18 +79,30 @@ export function sortVariableDeclaration({
     node,
   })
 
-  let {
-    optionsByGroupIndexComputer,
-    eslintDisabledLines,
-    groupMatcher,
-    options,
-  } = prepareSortingContext({
+  let options = complete({
     options: matchedContextOptions,
-    defaultOptions,
+    defaults: defaultOptions,
+    settings,
+  })
+
+  validateCustomSortConfig(options)
+  validateNewlinesAndPartitionConfig(options)
+  validateGroupsConfig({
+    selectors: allSelectors,
+    modifiers: allModifiers,
+    options,
+  })
+
+  let groupMatcher = new GroupMatcher({
     allModifiers,
     allSelectors,
-    context,
+    options,
   })
+  let eslintDisabledLines = getEslintDisabledLines({
+    ruleName: id,
+    sourceCode,
+  })
+  let optionsByGroupIndexComputer = buildOptionsByGroupIndexComputer(options)
 
   let sortingNodeGroups = node.declarations.reduce(
     (accumulator: SortVariableDeclarationsSortingNode[][], declaration) => {

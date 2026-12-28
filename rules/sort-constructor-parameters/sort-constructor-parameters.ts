@@ -11,17 +11,21 @@ import type {
 
 import { computeDependenciesOutsideDeferredFunctionsBySortingNode } from '../../utils/compute-dependencies-outside-deferred-functions-by-sorting-node'
 import { populateSortingNodeGroupsWithDependencies } from '../../utils/populate-sorting-node-groups-with-dependencies'
+import { buildOptionsByGroupIndexComputer } from '../../utils/build-options-by-group-index-computer'
 import { reportAllErrorsForGroups } from '../../utils/report-all-errors-for-groups'
 import { computeMatchedContextOptions } from './compute-matched-context-options'
 import { addSortingNodeToGroups } from '../../utils/add-sorting-node-to-groups'
-import { prepareSortingContext } from '../../utils/prepare-sorting-context'
+import { getEslintDisabledLines } from '../../utils/get-eslint-disabled-lines'
+import { resolveSortingOptions } from '../../utils/resolve-sorting-options'
 import { doesCustomGroupMatch } from '../../utils/does-custom-group-match'
 import { isNodeEslintDisabled } from '../../utils/is-node-eslint-disabled'
 import { computeParameterModifiers } from './compute-parameter-modifiers'
 import { getNodeDecorators } from '../../utils/get-node-decorators'
 import { getDecoratorName } from '../../utils/get-decorator-name'
 import { getGroupIndex } from '../../utils/get-group-index'
+import { GroupMatcher } from '../../utils/group-matcher'
 import { rangeToDiff } from '../../utils/range-to-diff'
+import { getSettings } from '../../utils/get-settings'
 import { computeNodeName } from './compute-node-name'
 import { isSortable } from '../../utils/is-sortable'
 import { allSelectors, allModifiers } from './types'
@@ -53,7 +57,8 @@ export function sortConstructorParameters<MessageIds extends string>({
     return
   }
 
-  let { sourceCode } = context
+  let { sourceCode, id } = context
+  let settings = getSettings(context.settings)
 
   let matchedContextOptions = computeMatchedContextOptions({
     matchedAstSelectors,
@@ -65,18 +70,25 @@ export function sortConstructorParameters<MessageIds extends string>({
     return
   }
 
-  let {
-    optionsByGroupIndexComputer,
-    eslintDisabledLines,
-    groupMatcher,
-    options,
-  } = prepareSortingContext({
+  let options = resolveSortingOptions({
     options: matchedContextOptions,
     defaultOptions,
     allModifiers,
     allSelectors,
+    settings,
     context,
   })
+
+  let groupMatcher = new GroupMatcher({
+    allModifiers,
+    allSelectors,
+    options,
+  })
+  let eslintDisabledLines = getEslintDisabledLines({
+    ruleName: id,
+    sourceCode,
+  })
+  let optionsByGroupIndexComputer = buildOptionsByGroupIndexComputer(options)
 
   let hasReachedOptionalParameters = false
   let sortingNodeGroups: SortConstructorParametersSortingNode[][] =

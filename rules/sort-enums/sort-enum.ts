@@ -21,17 +21,20 @@ import {
   allModifiers,
 } from './types'
 import { populateSortingNodeGroupsWithDependencies } from '../../utils/populate-sorting-node-groups-with-dependencies'
+import { buildOptionsByGroupIndexComputer } from '../../utils/build-options-by-group-index-computer'
 import { computeDependenciesBySortingNode } from './compute-dependencies-by-sorting-node'
 import { buildComparatorByOptionsComputer } from './build-comparator-by-options-computer'
 import { reportAllErrorsForGroups } from '../../utils/report-all-errors-for-groups'
 import { computeExpressionNumberValue } from './compute-expression-number-value'
 import { computeMatchedContextOptions } from './compute-matched-context-options'
 import { addSortingNodeToGroups } from '../../utils/add-sorting-node-to-groups'
-import { prepareSortingContext } from '../../utils/prepare-sorting-context'
+import { getEslintDisabledLines } from '../../utils/get-eslint-disabled-lines'
+import { resolveSortingOptions } from '../../utils/resolve-sorting-options'
 import { doesCustomGroupMatch } from '../../utils/does-custom-group-match'
 import { isNodeEslintDisabled } from '../../utils/is-node-eslint-disabled'
 import { getEnumMembers } from '../../utils/get-enum-members'
 import { computeDependencies } from './compute-dependencies'
+import { GroupMatcher } from '../../utils/group-matcher'
 import { rangeToDiff } from '../../utils/range-to-diff'
 import { computeNodeName } from './compute-node-name'
 import { isSortable } from '../../utils/is-sortable'
@@ -75,19 +78,25 @@ export function sortEnum({
     context,
   })
 
-  let {
-    optionsByGroupIndexComputer,
-    eslintDisabledLines,
-    groupMatcher,
-    options,
-  } = prepareSortingContext({
+  let options = resolveSortingOptions({
     options: matchedContextOptions,
     defaultOptions,
     allModifiers,
     allSelectors,
     context,
   })
-  let { sourceCode } = context
+
+  let { sourceCode, id } = context
+  let groupMatcher = new GroupMatcher({
+    allModifiers,
+    allSelectors,
+    options,
+  })
+  let eslintDisabledLines = getEslintDisabledLines({
+    ruleName: id,
+    sourceCode,
+  })
+  let optionsByGroupIndexComputer = buildOptionsByGroupIndexComputer(options)
 
   let sortingNodeGroups: SortEnumsSortingNode[][] = members.reduce(
     (accumulator: SortEnumsSortingNode[][], member) => {
