@@ -3225,6 +3225,151 @@ describe('sort-modules', () => {
         })
       })
 
+      it('keeps classes needed by called function variables in place', async () => {
+        await valid({
+          code: dedent`
+            const createB = () => new B()
+            const createC = function () {
+              return createB()
+            }
+
+            class B {}
+
+            class A {
+              static b = createC()
+            }
+
+            class C {
+              static b = createC()
+            }
+          `,
+          options: [{ ...options, groups: ['unknown'] }],
+        })
+      })
+
+      it.each([
+        [
+          'a type query',
+          dedent`
+            function create(): typeof B | typeof B.b | null {
+              return null
+            }
+          `,
+        ],
+        [
+          'a method of a nested class',
+          dedent`
+            function create() {
+              return class {
+                b() {
+                  return B
+                }
+              }
+            }
+          `,
+        ],
+      ])(
+        'ignores usages in %s inside of called functions',
+        async (_description, createFunction) => {
+          await invalid({
+            output: dedent`
+              class A {
+                static a = create()
+              }
+
+              class B {
+                static b = 1
+              }
+
+              ${createFunction}
+            `,
+            code: dedent`
+              class B {
+                static b = 1
+              }
+
+              class A {
+                static a = create()
+              }
+
+              ${createFunction}
+            `,
+            errors: [
+              {
+                messageId: 'unexpectedModulesOrder',
+                data: { right: 'A', left: 'B' },
+              },
+            ],
+            options: [{ ...options, groups: ['unknown', 'function'] }],
+          })
+        },
+      )
+
+      it('handles circular dependencies of classes needed by called functions', async () => {
+        await valid({
+          code: dedent`
+            class A {
+              static b = B
+            }
+
+            class B {
+              static a = A
+            }
+
+            class C {
+              static a = create()
+            }
+
+            function create() {
+              return A
+            }
+          `,
+          options: [{ ...options, groups: ['unknown', 'function'] }],
+        })
+      })
+
+      it('prioritizes direct dependencies over dependencies of called functions', async () => {
+        await invalid({
+          errors: [
+            {
+              data: { nodeDependentOnRight: 'A', right: 'B' },
+              messageId: 'unexpectedModulesDependencyOrder',
+            },
+            {
+              data: { nodeDependentOnRight: 'B', right: 'C' },
+              messageId: 'unexpectedModulesDependencyOrder',
+            },
+          ],
+          output: dedent`
+            class C {
+              static a = create()
+            }
+
+            class B extends C {}
+
+            class A extends B {}
+
+            function create() {
+              return () => A
+            }
+          `,
+          code: dedent`
+            class A extends B {}
+
+            class B extends C {}
+
+            class C {
+              static a = create()
+            }
+
+            function create() {
+              return () => A
+            }
+          `,
+          options: [{ ...options, groups: ['unknown', 'function'] }],
+        })
+      })
+
       it('ignores functions that are not used when a class is defined', async () => {
         await invalid({
           output: dedent`
