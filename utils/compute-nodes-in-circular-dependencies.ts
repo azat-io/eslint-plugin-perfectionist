@@ -20,19 +20,20 @@ import type { SortingNodeWithDependencies } from './sort-nodes-by-dependencies'
  *   { name: 'C', dependencies: ['A'], dependencyNames: ['C'] },
  * ]
  * const circularNodes = computeNodesInCircularDependencies(nodes)
- * // Returns: Set containing all three nodes (A, B, C)
+ * // Returns: Map from each of A, B and C to the cycle { A, B, C }
  * ```
  *
  * @template T - Type of sorting node with dependencies.
  * @param elements - Array of nodes with dependency information.
- * @returns Set of nodes that participate in circular dependencies.
+ * @returns Map from each node that participates in a circular dependency to the
+ *   nodes of its cycle.
  */
 export function computeNodesInCircularDependencies<
   T extends Pick<
     SortingNodeWithDependencies,
     'dependencyNames' | 'dependencies'
   >,
->(elements: T[]): Set<T> {
+>(elements: T[]): Map<T, Set<T>> {
   let uniqueElements = new Set(elements)
   let elementsByDependencyName = new Map<string, T[]>()
   for (let element of uniqueElements) {
@@ -44,7 +45,7 @@ export function computeNodesInCircularDependencies<
     }
   }
 
-  let elementsInCycles = new Set<T>()
+  let cycleByElement = new Map<T, Set<T>>()
   let finishedElements = new Set<T>()
   let visitIndexByElement = new Map<T, number>()
   let lowLinkByElement = new Map<T, number>()
@@ -95,17 +96,17 @@ export function computeNodesInCircularDependencies<
       return
     }
 
-    let group: T[] = []
+    let group = new Set<T>()
     let groupElement: T
     do {
       groupElement = stack.pop()!
       finishedElements.add(groupElement)
-      group.push(groupElement)
+      group.add(groupElement)
     } while (groupElement !== element)
 
-    if (group.length > 1) {
+    if (group.size > 1) {
       for (let cycleElement of group) {
-        elementsInCycles.add(cycleElement)
+        cycleByElement.set(cycleElement, group)
       }
     }
   }
@@ -116,5 +117,5 @@ export function computeNodesInCircularDependencies<
     }
   }
 
-  return elementsInCycles
+  return cycleByElement
 }

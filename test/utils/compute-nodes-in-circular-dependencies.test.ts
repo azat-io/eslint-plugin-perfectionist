@@ -21,7 +21,7 @@ describe('computeNodesInCircularDependencies', () => {
     linkNodes([nodeC, nodeH, nodeA])
 
     expect(
-      computeNodesInCircularDependencies([
+      computeCycleMembers([
         nodeA,
         nodeB,
         nodeC,
@@ -39,7 +39,7 @@ describe('computeNodesInCircularDependencies', () => {
     node.dependencyNames.push('a')
     node.dependencies.push('a')
 
-    expect(computeNodesInCircularDependencies([node, node])).toEqual(new Set())
+    expect(computeCycleMembers([node, node])).toEqual(new Set())
   })
 
   it('follows every matching node other than the current node', () => {
@@ -51,9 +51,9 @@ describe('computeNodesInCircularDependencies', () => {
     nodeB.dependencies.push('shared')
     nodeC.dependencies.push('shared')
 
-    expect(
-      computeNodesInCircularDependencies([nodeA, nodeA, nodeB, nodeC]),
-    ).toEqual(new Set([nodeA, nodeB, nodeC]))
+    expect(computeCycleMembers([nodeA, nodeA, nodeB, nodeC])).toEqual(
+      new Set([nodeA, nodeB, nodeC]),
+    )
   })
 
   it('finds a cycle reached from a node that was already visited', () => {
@@ -63,7 +63,7 @@ describe('computeNodesInCircularDependencies', () => {
     linkNodes([nodeA, nodeB, nodeA])
     linkNodes([nodeA, nodeC, nodeB])
 
-    expect(computeNodesInCircularDependencies([nodeA, nodeB, nodeC])).toEqual(
+    expect(computeCycleMembers([nodeA, nodeB, nodeC])).toEqual(
       new Set([nodeA, nodeB, nodeC]),
     )
   })
@@ -85,4 +85,10 @@ function linkNodes(linkedNodes: SortingNodeWithDependencies[]): void {
       node.dependencies.push(nextNode.name)
     }
   }
+}
+
+function computeCycleMembers(
+  nodes: SortingNodeWithDependencies[],
+): Set<SortingNodeWithDependencies> {
+  return new Set(computeNodesInCircularDependencies(nodes).keys())
 }

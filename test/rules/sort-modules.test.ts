@@ -3021,6 +3021,25 @@ describe('sort-modules', () => {
             options: [options],
           })
         })
+
+        it('keeps a cycle before a class depending on one of its members', async () => {
+          await valid({
+            code: dedent`
+              @Decorator(() => C)
+              class B {
+                static f() {
+                  return C
+                }
+              }
+              class C extends B {}
+              class D {
+                static d = B.f()
+              }
+              class A extends D {}
+            `,
+            options: [options],
+          })
+        })
       })
 
       it('detects dependencies in method decorators', async () => {

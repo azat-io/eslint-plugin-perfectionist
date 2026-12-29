@@ -43,10 +43,11 @@ interface ExtraOptions {
  * before the nodes that depend on them. This is important for maintaining
  * logical order in code where some elements reference others.
  *
- * A dependency on a node involved in a circular dependency is only followed
- * when that node comes first in the source code: working code already satisfies
- * it, while ordering by a dependency pointing forward in a cycle could break
- * the code.
+ * A dependency on a node involved in a circular dependency counts as a
+ * dependency on every node of its cycle, as any of them can be reached through
+ * it. Such dependencies are only followed when the node comes first in the
+ * source code: working code already satisfies them, while ordering by a
+ * dependency pointing forward in a cycle could break the code.
  *
  * @example
  *
@@ -120,18 +121,17 @@ export function sortNodesByDependencies<
     'isEslintDisabled' | 'dependencyNames' | 'dependencies' | 'node'
   >,
 >(nodes: T[], extraOptions: ExtraOptions): T[] {
-  let nodesInCircularDependencies = computeNodesInCircularDependencies(nodes)
+  let cycleByNode = computeNodesInCircularDependencies(nodes)
 
-  let nodeIndexesByDependencyName = new Map<string, number[]>()
+  let indexByNode = new Map<T, number>()
+  let nodesByDependencyName = new Map<string, T[]>()
   for (let [index, node] of nodes.entries()) {
-    if (extraOptions.ignoreEslintDisabledNodes && node.isEslintDisabled) {
-      continue
-    }
+    indexByNode.set(node, index)
     let dependencyNames = new Set(node.dependencyNames)
     for (let dependencyName of dependencyNames) {
-      let nodeIndexes = nodeIndexesByDependencyName.get(dependencyName) ?? []
-      nodeIndexes.push(index)
-      nodeIndexesByDependencyName.set(dependencyName, nodeIndexes)
+      let matchingNodes = nodesByDependencyName.get(dependencyName) ?? []
+      matchingNodes.push(node)
+      nodesByDependencyName.set(dependencyName, matchingNodes)
     }
   }
 
@@ -151,15 +151,21 @@ export function sortNodesByDependencies<
       return
     }
 
-    let dependencyIndexes = sortingNode.dependencies
-      .flatMap(dependency => nodeIndexesByDependencyName.get(dependency) ?? [])
-      .toSorted((a, b) => a - b)
-    for (let index of dependencyIndexes) {
-      let dependencyNode = nodes[index]!
+    let dependencyNodes = sortingNode.dependencies
+      .flatMap(dependency => nodesByDependencyName.get(dependency) ?? [])
+      .filter(node => node !== sortingNode)
+      .flatMap(node => [...(cycleByNode.get(node) ?? [node])])
+      .filter(
+        node =>
+          !cycleByNode.has(node) ||
+          node.node.range[0] < sortingNode.node.range[0],
+      )
+      .toSorted((a, b) => indexByNode.get(a)! - indexByNode.get(b)!)
+
+    for (let dependencyNode of dependencyNodes) {
       if (
-        dependencyNode !== sortingNode &&
-        (!nodesInCircularDependencies.has(dependencyNode) ||
-          dependencyNode.node.range[0] < sortingNode.node.range[0])
+        !extraOptions.ignoreEslintDisabledNodes ||
+        !dependencyNode.isEslintDisabled
       ) {
         visitNode(dependencyNode)
       }
