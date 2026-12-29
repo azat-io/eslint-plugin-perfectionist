@@ -24,21 +24,20 @@ import {
 import { buildOverloadSignatureNewlinesBetweenValueGetter } from '../../utils/overload-signature/build-overload-signature-newlines-between-value-getter'
 import { populateSortingNodeGroupsWithOverloadSignature } from '../../utils/overload-signature/populate-sorting-node-groups-with-overload-signature'
 import { defaultComparatorByOptionsComputer } from '../../utils/compare/default-comparator-by-options-computer'
-import { validateNewlinesAndPartitionConfig } from '../../utils/validate-newlines-and-partition-config'
 import { buildOptionsByGroupIndexComputer } from '../../utils/build-options-by-group-index-computer'
 import { computeIndexSignatureDetails } from './node-info/compute-index-signature-details'
 import { computeDependenciesBySortingNode } from './compute-dependencies-by-sorting-node'
 import { computeStaticBlockDetails } from './node-info/compute-static-block-details'
 import { computeOverloadSignatureGroups } from './compute-overload-signature-groups'
-import { validateCustomSortConfig } from '../../utils/validate-custom-sort-config'
 import { sortNodesByDependencies } from '../../utils/sort-nodes-by-dependencies'
 import { computeMatchedContextOptions } from './compute-matched-context-options'
+import { addSortingNodeToGroups } from '../../utils/add-sorting-node-to-groups'
 import { getEslintDisabledLines } from '../../utils/get-eslint-disabled-lines'
 import { computePropertyDetails } from './node-info/compute-property-details'
 import { computeAccessorDetails } from './node-info/compute-accessor-details'
+import { resolveSortingOptions } from '../../utils/resolve-sorting-options'
 import { doesCustomGroupMatch } from '../../utils/does-custom-group-match'
 import { isNodeEslintDisabled } from '../../utils/is-node-eslint-disabled'
-import { validateGroupsConfig } from '../../utils/validate-groups-config'
 import { computeMethodDetails } from './node-info/compute-method-details'
 import { UnreachableCaseError } from '../../utils/unreachable-case-error'
 import { sortNodesByGroups } from '../../utils/sort-nodes-by-groups'
@@ -46,13 +45,10 @@ import { getNodeDecorators } from '../../utils/get-node-decorators'
 import { getDecoratorName } from '../../utils/get-decorator-name'
 import { reportAllErrors } from '../../utils/report-all-errors'
 import { isKnownClassElement } from './is-known-class-element'
-import { shouldPartition } from '../../utils/should-partition'
 import { getGroupIndex } from '../../utils/get-group-index'
 import { GroupMatcher } from '../../utils/group-matcher'
 import { rangeToDiff } from '../../utils/range-to-diff'
-import { getSettings } from '../../utils/get-settings'
 import { isSortable } from '../../utils/is-sortable'
-import { complete } from '../../utils/complete'
 
 export let defaultOptions: Required<Options[number]> = {
   groups: [
@@ -111,25 +107,19 @@ export function sortClass({
     return
   }
 
-  let settings = getSettings(context.settings)
   let matchedContextOptions = computeMatchedContextOptions({
     matchedAstSelectors,
     classElements,
     context,
   })
 
-  let options = complete({
+  let options = resolveSortingOptions({
     options: matchedContextOptions,
-    defaults: defaultOptions,
-    settings,
+    defaultOptions,
+    allModifiers,
+    allSelectors,
+    context,
   })
-  validateCustomSortConfig(options)
-  validateGroupsConfig({
-    modifiers: allModifiers,
-    selectors: allSelectors,
-    options,
-  })
-  validateNewlinesAndPartitionConfig(options)
 
   let { sourceCode, id } = context
   let groupMatcher = new GroupMatcher({
@@ -303,22 +293,11 @@ export function sortClass({
         name,
       }
 
-      let lastSortingNode = accumulator.at(-1)?.at(-1)
-
-      if (
-        shouldPartition({
-          lastSortingNode,
-          sortingNode,
-          sourceCode,
-          options,
-        })
-      ) {
-        accumulator.push([])
-      }
-
-      accumulator.at(-1)!.push({
-        ...sortingNode,
-        partitionId: accumulator.length,
+      addSortingNodeToGroups({
+        sortingNodeGroups: accumulator,
+        sortingNode,
+        sourceCode,
+        options,
       })
 
       return accumulator

@@ -1,6 +1,7 @@
 import type { TSESLint } from '@typescript-eslint/utils'
 import type { TSESTree } from '@typescript-eslint/types'
 
+import { AST_TOKEN_TYPES } from '@typescript-eslint/types'
 import { describe, expect, it } from 'vitest'
 
 import type { SortingNode } from '../../types/sorting-node'
@@ -38,6 +39,60 @@ describe('addSortingNodeToGroups', () => {
     expect(sortingNodeGroups).toHaveLength(2)
     expect(sortingNodeGroups[0]![0]!.partitionId).toBe(1)
     expect(sortingNodeGroups[0]![1]!.partitionId).toBe(1)
+    expect(sortingNodeGroups[1]![0]!.partitionId).toBe(2)
+  })
+
+  it('forwards tokenValueToIgnoreBefore when checking partition comments', () => {
+    let sortingNodeGroups: SortingNode[][] = [[]]
+    let separatorToken: TSESTree.PunctuatorToken = {
+      loc: {
+        start: { column: 0, line: 3 },
+        end: { column: 1, line: 3 },
+      },
+      type: AST_TOKEN_TYPES.Punctuator,
+      range: [0, 1],
+      value: '|',
+    }
+    let partitionComment: TSESTree.LineComment = {
+      loc: {
+        start: { column: 0, line: 2 },
+        end: { column: 12, line: 2 },
+      },
+      type: AST_TOKEN_TYPES.Line,
+      value: ' partition',
+      range: [0, 12],
+    }
+    let getTokenBefore = ((nodeOrToken: TSESTree.Token | TSESTree.Node) =>
+      nodeOrToken === partitionComment ? null : (
+        separatorToken
+      )) as TSESLint.SourceCode['getTokenBefore']
+    let sourceCode: Partial<TSESLint.SourceCode> = {
+      getCommentsBefore: (nodeOrToken: TSESTree.Token | TSESTree.Node) =>
+        nodeOrToken === separatorToken ? [partitionComment] : [],
+      lines: ['a', '// partition', '| b'],
+      getTokenBefore,
+    }
+    let options = {
+      partitionByNewLine: false,
+      partitionByComment: true,
+    }
+
+    addSortingNodeToGroups({
+      sourceCode: sourceCode as TSESLint.SourceCode,
+      sortingNode: createNode('a', 1),
+      sortingNodeGroups,
+      options,
+    })
+    addSortingNodeToGroups({
+      sourceCode: sourceCode as TSESLint.SourceCode,
+      sortingNode: createNode('b', 3),
+      tokenValueToIgnoreBefore: '|',
+      sortingNodeGroups,
+      options,
+    })
+
+    expect(sortingNodeGroups).toHaveLength(2)
+    expect(sortingNodeGroups[0]![0]!.partitionId).toBe(1)
     expect(sortingNodeGroups[1]![0]!.partitionId).toBe(2)
   })
 

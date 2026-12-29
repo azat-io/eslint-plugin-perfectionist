@@ -10,6 +10,8 @@ import { shouldPartition } from './should-partition'
  * when `shouldPartition` indicates a boundary.
  *
  * @param params - Parameters.
+ * @param params.tokenValueToIgnoreBefore - Optional token value to ignore when
+ *   scanning for partition comments before the node.
  * @param params.sortingNodeGroups - Partitioned groups to append to.
  * @param params.sortingNode - Sorting node without `partitionId`.
  * @param params.sourceCode - ESLint source code object.
@@ -18,12 +20,14 @@ import { shouldPartition } from './should-partition'
 export function addSortingNodeToGroups<
   T extends Omit<SortingNode, 'partitionId'>,
 >({
+  tokenValueToIgnoreBefore,
   sortingNodeGroups,
   sortingNode,
   sourceCode,
   options,
 }: {
   sortingNodeGroups: (Pick<SortingNode, 'partitionId'> & T)[][]
+  tokenValueToIgnoreBefore?: string
   options: CommonPartitionOptions
   sourceCode: TSESLint.SourceCode
   sortingNode: T
@@ -31,6 +35,7 @@ export function addSortingNodeToGroups<
   let lastSortingNode = sortingNodeGroups.at(-1)?.at(-1)
   if (
     shouldPartition({
+      tokenValueToIgnoreBefore,
       lastSortingNode,
       sortingNode,
       sourceCode,

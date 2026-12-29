@@ -47,6 +47,7 @@ import { readClosestTsConfigByPath } from '../utils/tsconfig/read-closest-ts-con
 import { splitGroupsAtArrowFunctions } from './sort-modules/split-groups-at-arrow-functions'
 import { tsconfigJsonSchema } from '../utils/json-schemas/tsconfig-json-schema'
 import { sortNodesByDependencies } from '../utils/sort-nodes-by-dependencies'
+import { addSortingNodeToGroups } from '../utils/add-sorting-node-to-groups'
 import { getEslintDisabledLines } from '../utils/get-eslint-disabled-lines'
 import { computeNodeDetails } from './sort-modules/compute-node-details'
 import { resolveSortingOptions } from '../utils/resolve-sorting-options'
@@ -56,7 +57,6 @@ import { sortNodesByGroups } from '../utils/sort-nodes-by-groups'
 import { createEslintRule } from '../utils/create-eslint-rule'
 import { getDecoratorName } from '../utils/get-decorator-name'
 import { reportAllErrors } from '../utils/report-all-errors'
-import { shouldPartition } from '../utils/should-partition'
 import { getGroupIndex } from '../utils/get-group-index'
 import { assertIsNever } from '../utils/assert-is-never'
 import { GroupMatcher } from '../utils/group-matcher'
@@ -394,23 +394,11 @@ function analyzeModule({
       node,
     }
 
-    let lastSortingNode = sortingNodeGroupsWithoutOverloadSignature
-      .at(-1)
-      ?.at(-1)
-    if (
-      shouldPartition({
-        lastSortingNode,
-        sortingNode,
-        sourceCode,
-        options,
-      })
-    ) {
-      sortingNodeGroupsWithoutOverloadSignature.push([])
-    }
-
-    sortingNodeGroupsWithoutOverloadSignature.at(-1)?.push({
-      ...sortingNode,
-      partitionId: sortingNodeGroupsWithoutOverloadSignature.length,
+    addSortingNodeToGroups({
+      sortingNodeGroups: sortingNodeGroupsWithoutOverloadSignature,
+      sortingNode,
+      sourceCode,
+      options,
     })
   }
 
