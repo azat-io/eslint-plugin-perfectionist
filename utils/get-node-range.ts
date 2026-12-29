@@ -68,7 +68,8 @@ interface GetNodeRangeParameters {
  *
  * The function intelligently determines which comments should be included by:
  *
- * - Including comments directly above the node (no empty lines between)
+ * - Including comments directly above the node or before it on the same line (no
+ *   empty lines between)
  * - Stopping at partition comments (used to separate sections)
  * - Stopping at ESLint disable/enable comments
  * - Optionally excluding the highest block comment (e.g., file headers).
@@ -197,7 +198,7 @@ function computeHighestCommentStart({
     let nextTokenOrComment = sourceCode.getTokenAfter(comment, {
       includeComments: true,
     })!
-    if (comment.loc.end.line !== nextTokenOrComment.loc.start.line - 1) {
+    if (nextTokenOrComment.loc.start.line - comment.loc.end.line > 1) {
       break
     }
 

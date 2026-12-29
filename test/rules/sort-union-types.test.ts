@@ -313,6 +313,28 @@ describe('sort-union-types', () => {
         })
       })
 
+      it('moves comments before an operator on the same line', async () => {
+        await invalid({
+          errors: [
+            {
+              messageId: 'unexpectedUnionTypesOrder',
+              data: { right: "'a'", left: "'b'" },
+            },
+          ],
+          output: dedent`
+            type T =
+              /* a */ | 'a'
+              /* b */ | 'b'
+          `,
+          code: dedent`
+            type T =
+              /* b */ | 'b'
+              /* a */ | 'a'
+          `,
+          options: [options],
+        })
+      })
+
       it('moves comments while fixing newlines between groups', async () => {
         await invalid({
           errors: [
