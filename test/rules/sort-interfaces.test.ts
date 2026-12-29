@@ -2087,6 +2087,52 @@ describe('sort-interfaces', () => {
       })
     })
 
+    it('ignores blank lines inside block comments', async () => {
+      await valid({
+        code: dedent`
+          interface Interface {
+            a: string
+            /* docs
+
+             * more
+             */
+            b: string
+          }
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+
+      await invalid({
+        output: dedent`
+          interface Interface {
+            /* docs
+
+             * more
+             */
+            a: string
+            b: string
+          }
+        `,
+        code: dedent`
+          interface Interface {
+            b: string
+            /* docs
+
+             * more
+             */
+            a: string
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedInterfacePropertiesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ ...options, partitionByNewLine: true }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         errors: [

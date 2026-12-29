@@ -1060,6 +1060,52 @@ describe('sort-named-exports', () => {
       })
     })
 
+    it('ignores blank lines inside block comments', async () => {
+      await valid({
+        code: dedent`
+          export {
+            a,
+            /* docs
+
+             * more
+             */
+            b,
+          }
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedNamedExportsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          export {
+            /* docs
+
+             * more
+             */
+            a,
+            b,
+          }
+        `,
+        code: dedent`
+          export {
+            b,
+            /* docs
+
+             * more
+             */
+            a,
+          }
+        `,
+        options: [{ ...options, partitionByNewLine: true }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         options: [
