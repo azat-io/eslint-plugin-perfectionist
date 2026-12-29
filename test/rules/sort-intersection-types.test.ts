@@ -264,6 +264,121 @@ describe('sort-intersection-types', () => {
       })
     })
 
+    describe('comments above operators', () => {
+      it('moves comments to a first member without operator', async () => {
+        await invalid({
+          errors: [
+            {
+              messageId: 'unexpectedIntersectionTypesOrder',
+              data: { right: 'A', left: 'B' },
+            },
+          ],
+          output: dedent`
+            type Type =
+              // A
+              A
+              & B
+          `,
+          code: dedent`
+            type Type =
+              B
+              // A
+              & A
+          `,
+          options: [options],
+        })
+      })
+
+      it('moves comments above an operator on its own line', async () => {
+        await invalid({
+          errors: [
+            {
+              messageId: 'unexpectedIntersectionTypesOrder',
+              data: { right: 'A', left: 'B' },
+            },
+          ],
+          output: dedent`
+            type Type =
+              // A
+              &
+                A
+              &
+                B
+          `,
+          code: dedent`
+            type Type =
+              &
+                B
+              // A
+              &
+                A
+          `,
+          options: [options],
+        })
+      })
+
+      it('moves comments while fixing newlines between groups', async () => {
+        await invalid({
+          errors: [
+            {
+              data: {
+                leftGroup: 'nullish',
+                rightGroup: 'named',
+                left: 'null',
+                right: 'A',
+              },
+              messageId: 'unexpectedIntersectionTypesGroupOrder',
+            },
+          ],
+          options: [
+            {
+              ...options,
+              groups: ['named', 'nullish'],
+              newlinesBetween: 1,
+            },
+          ],
+          output: dedent`
+            type Type =
+              // A
+              & A
+
+              & null
+          `,
+          code: dedent`
+            type Type =
+              & null
+              // A
+              & A
+          `,
+        })
+      })
+      it('keeps comments with parenthesized intersection members', async () => {
+        await invalid({
+          errors: [
+            {
+              messageId: 'unexpectedIntersectionTypesOrder',
+              data: { right: 'A | B', left: 'Z' },
+            },
+          ],
+          output: dedent`
+            type T =
+              /** A or B */
+              & (A | B)
+              /** Z */
+              & Z
+          `,
+          code: dedent`
+            type T =
+              /** Z */
+              & Z
+              /** A or B */
+              & (A | B)
+          `,
+          options: [options],
+        })
+      })
+    })
+
     it('sorts intersections using groups', async () => {
       await valid({
         code: dedent`
@@ -517,16 +632,16 @@ describe('sort-intersection-types', () => {
         output: dedent`
           type T =
             // Part: A
+            // Not partition comment
             & BBB
             & CC
-            // Not partition comment
             & D
             // Part: B
             & AAA
             & E
             // Part: C
-            & FFF
             // Not partition comment
+            & FFF
             & GG
         `,
         code: dedent`
@@ -2635,16 +2750,16 @@ describe('sort-intersection-types', () => {
         output: dedent`
           type T =
             // Part: A
+            // Not partition comment
             & BBB
             & CC
-            // Not partition comment
             & D
             // Part: B
             & AAA
             & E
             // Part: C
-            & FFF
             // Not partition comment
+            & FFF
             & GG
         `,
         code: dedent`
@@ -4211,16 +4326,16 @@ describe('sort-intersection-types', () => {
         output: dedent`
           type T =
             // Part: A
+            // Not partition comment
             & BBB
             & CC
-            // Not partition comment
             & D
             // Part: B
             & AAA
             & E
             // Part: C
-            & FFF
             // Not partition comment
+            & FFF
             & GG
         `,
         code: dedent`

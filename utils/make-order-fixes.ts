@@ -1,8 +1,10 @@
+import type { TSESTree } from '@typescript-eslint/types'
 import type { TSESLint } from '@typescript-eslint/utils'
 
 import type { CommonPartitionOptions } from '../types/common-partition-options'
 import type { SortingNode } from '../types/sorting-node'
 
+import { getTokenBeforePotentiallyParenthesized } from './get-token-before-potentially-parenthesized'
 import { isExpressionContinuationToken } from './is-expression-continuation-token'
 import { doesNodeEndWithExpression } from './does-node-end-with-expression'
 import { getNodeRange } from './get-node-range'
@@ -21,6 +23,12 @@ interface MakeOrderFixesParameters {
    * preserving file-level documentation comments.
    */
   ignoreFirstNodeHighestBlockComment?: boolean
+
+  /**
+   * Value of the token that precedes each node. Comments above this token move
+   * with the node that follows it.
+   */
+  tokenValueToIgnoreBefore?: string
 
   /**
    * ESLint source code object for accessing text and ranges.
@@ -88,6 +96,7 @@ interface MakeOrderFixesParameters {
  */
 export function makeOrderFixes({
   ignoreFirstNodeHighestBlockComment,
+  tokenValueToIgnoreBefore,
   sortedNodes,
   sourceCode,
   options,
@@ -113,6 +122,7 @@ export function makeOrderFixes({
         ignoreHighestBlockComment:
           !!ignoreFirstNodeHighestBlockComment && isSortedNodeFirstNode,
         implicitDecorators: sortedSortingNode.implicitDecorators,
+        tokenValueToIgnoreBefore: undefined,
         node: sortedNode,
         sourceCode,
         options,
@@ -152,11 +162,27 @@ export function makeOrderFixes({
     ) {
       sortedNodeCode += ';'
     }
+
+    if (tokenValueToIgnoreBefore) {
+      let commentsRange = computeRangeOfCommentsAboveToken(node)
+      let sortedCommentsRange = computeRangeOfCommentsAboveToken(sortedNode)
+      let sortedCommentsText =
+        sortedCommentsRange ? sourceCode.text.slice(...sortedCommentsRange) : ''
+      if (!commentsRange) {
+        sortedNodeCode = sortedCommentsText + sortedNodeCode
+      } else if (
+        sourceCode.text.slice(...commentsRange) !== sortedCommentsText
+      ) {
+        fixes.push(fixer.replaceTextRange(commentsRange, sortedCommentsText))
+      }
+    }
+
     fixes.push(
       fixer.replaceTextRange(
         getNodeRange({
           ignoreHighestBlockComment:
             !!ignoreFirstNodeHighestBlockComment && isNodeFirstNode,
+          tokenValueToIgnoreBefore: undefined,
           implicitDecorators,
           sourceCode,
           options,
@@ -168,4 +194,31 @@ export function makeOrderFixes({
   }
 
   return fixes
+
+  function computeRangeOfCommentsAboveToken(
+    node: TSESTree.Node,
+  ): TSESTree.Range | null {
+    let tokenBefore = getTokenBeforePotentiallyParenthesized({
+      sourceCode,
+      node,
+    })
+    /* v8 ignore next 3 -- @preserve Only the first token of a file has none. */
+    if (!tokenBefore) {
+      return null
+    }
+    if (tokenBefore.value !== tokenValueToIgnoreBefore) {
+      return null
+    }
+
+    let [tokenStart] = tokenBefore.range
+    let [commentsStart] = getNodeRange({
+      ignoreHighestBlockComment: false,
+      implicitDecorators: undefined,
+      tokenValueToIgnoreBefore,
+      sourceCode,
+      options,
+      node,
+    })
+    return [Math.min(commentsStart, tokenStart), tokenStart]
+  }
 }
