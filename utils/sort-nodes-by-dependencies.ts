@@ -43,8 +43,10 @@ interface ExtraOptions {
  * before the nodes that depend on them. This is important for maintaining
  * logical order in code where some elements reference others.
  *
- * Nodes involved in circular dependencies are excluded from dependency-based
- * ordering and retain their original relative positions.
+ * A dependency on a node involved in a circular dependency is only followed
+ * when that node comes first in the source code: working code already satisfies
+ * it, while ordering by a dependency pointing forward in a cycle could break
+ * the code.
  *
  * @example
  *
@@ -115,17 +117,14 @@ interface ExtraOptions {
 export function sortNodesByDependencies<
   T extends Pick<
     SortingNodeWithDependencies,
-    'isEslintDisabled' | 'dependencyNames' | 'dependencies'
+    'isEslintDisabled' | 'dependencyNames' | 'dependencies' | 'node'
   >,
 >(nodes: T[], extraOptions: ExtraOptions): T[] {
   let nodesInCircularDependencies = computeNodesInCircularDependencies(nodes)
 
   let nodeIndexesByDependencyName = new Map<string, number[]>()
   for (let [index, node] of nodes.entries()) {
-    if (
-      nodesInCircularDependencies.has(node) ||
-      (extraOptions.ignoreEslintDisabledNodes && node.isEslintDisabled)
-    ) {
+    if (extraOptions.ignoreEslintDisabledNodes && node.isEslintDisabled) {
       continue
     }
     let dependencyNames = new Set(node.dependencyNames)
@@ -157,7 +156,11 @@ export function sortNodesByDependencies<
       .toSorted((a, b) => a - b)
     for (let index of dependencyIndexes) {
       let dependencyNode = nodes[index]!
-      if (dependencyNode !== sortingNode) {
+      if (
+        dependencyNode !== sortingNode &&
+        (!nodesInCircularDependencies.has(dependencyNode) ||
+          dependencyNode.node.range[0] < sortingNode.node.range[0])
+      ) {
         visitNode(dependencyNode)
       }
     }
