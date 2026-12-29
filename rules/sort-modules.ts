@@ -42,6 +42,7 @@ import { useExperimentalDependencyDetectionJsonSchema } from '../utils/json-sche
 import { computeAdditionalModuleStatements } from './sort-modules/compute-additional-module-statements'
 import { buildComparatorByOptionsComputer } from './sort-modules/build-comparator-by-options-computer'
 import { validateNewlinesAndPartitionConfig } from '../utils/validate-newlines-and-partition-config'
+import { computeInheritanceCycles } from './sort-modules/dependencies/compute-inheritance-cycles'
 import { buildOptionsByGroupIndexComputer } from '../utils/build-options-by-group-index-computer'
 import { computeOverloadSignatureGroups } from './sort-modules/compute-overload-signature-groups'
 import { readClosestTsConfigByPath } from '../utils/tsconfig/read-closest-ts-config-by-path'
@@ -480,6 +481,66 @@ function analyzeModule({
   }
 
   for (let groups of groupsByBlock.values()) {
+    let nodes = groups.flat()
+    let cycles =
+      options.useExperimentalDependencyDetection ?
+        computeInheritanceCycles(nodes)
+      : undefined
+    if (!cycles?.size || nodes.every(node => !node.isEslintDisabled)) {
+      reportBlock(groups, cycles, nodes)
+      continue
+    }
+
+    /**
+     * A cycle spanning a disabled declaration cannot move as a unit. Its
+     * members can in turn separate another cycle. Find these boundaries before
+     * splitting the groups so each enabled run is sorted only once.
+     */
+    let boundaries = new Set(nodes.filter(node => node.isEslintDisabled))
+    let previousSize: number
+    do {
+      previousSize = boundaries.size
+      let lastBoundary = -1
+      for (let node of nodes) {
+        let [start] = node.node.range
+        if (boundaries.has(node)) {
+          lastBoundary = start
+        }
+        let cycle = cycles.get(node)
+        if (node === cycle?.at(-1) && cycle[0]!.node.range[0] <= lastBoundary) {
+          for (let member of cycle) {
+            boundaries.add(member)
+          }
+          lastBoundary = start
+        }
+      }
+    } while (boundaries.size > previousSize)
+
+    let enabled: SortModulesSortingNode[][] = []
+    for (let group of groups) {
+      let segment: SortModulesSortingNode[] = []
+      enabled.push(segment)
+      for (let node of group) {
+        if (boundaries.has(node)) {
+          reportBlock(enabled, cycles)
+          segment = []
+          enabled = [segment]
+        } else {
+          segment.push(node)
+        }
+      }
+    }
+    reportBlock(enabled, cycles)
+  }
+
+  function reportBlock(
+    groups: SortModulesSortingNode[][],
+    cycles: Map<SortModulesSortingNode, SortModulesSortingNode[]> | undefined,
+    nodes = groups.flat(),
+  ): void {
+    if (nodes.length < 2) {
+      return
+    }
     reportAllErrors<MessageId, SortModulesSortingNode>({
       availableMessageIds: {
         missedSpacingBetweenMembers: MISSED_SPACING_ERROR_ID,
@@ -489,17 +550,18 @@ function analyzeModule({
         unexpectedOrder: ORDER_ERROR_ID,
       },
       sortNodesExcludingEslintDisabled: ignoreDisabled =>
-        sortBlock(groups, ignoreDisabled),
+        sortBlock(groups, ignoreDisabled, cycles),
       newlinesBetweenValueGetter: overloadSignatureNewlinesBetweenValueGetter,
-      nodes: groups.flat(),
       options,
       context,
+      nodes,
     })
   }
 
   function sortBlock(
     groups: SortModulesSortingNode[][],
     ignoreEslintDisabledNodes: boolean,
+    cycles?: Map<SortModulesSortingNode, SortModulesSortingNode[]>,
   ): SortModulesSortingNode[] {
     let nodesSortedByGroups = groups.flatMap(sortingNodeGroup =>
       sortNodesByGroups({
@@ -519,6 +581,20 @@ function analyzeModule({
       }),
     )
 
+    if (cycles?.size) {
+      let orderedUnits = new Set(
+        nodesSortedByGroups.map(node => cycles.get(node) ?? [node]),
+      )
+      return sortNodesByDependencies(
+        [...orderedUnits].map(members => ({
+          dependencyNames: members.flatMap(member => member.dependencyNames),
+          dependencies: members.flatMap(member => member.dependencies),
+          isEslintDisabled: false,
+          members,
+        })),
+        { ignoreEslintDisabledNodes },
+      ).flatMap(unit => unit.members)
+    }
     return sortNodesByDependencies(nodesSortedByGroups, {
       ignoreEslintDisabledNodes,
     })
