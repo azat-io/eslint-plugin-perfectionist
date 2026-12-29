@@ -3328,6 +3328,27 @@ describe('sort-modules', () => {
         })
       })
 
+      it('keeps a class merged with an interface before its subclass', async () => {
+        await valid({
+          code: dedent`
+            interface C {}
+
+            class C {}
+
+            class D extends C {}
+
+            class A {
+              static a = create()
+            }
+
+            function create() {
+              return () => D
+            }
+          `,
+          options: [{ ...options, groups: ['unknown', 'function'] }],
+        })
+      })
+
       it('prioritizes direct dependencies over dependencies of called functions', async () => {
         await invalid({
           errors: [

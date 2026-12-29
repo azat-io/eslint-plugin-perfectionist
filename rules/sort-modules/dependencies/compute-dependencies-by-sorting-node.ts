@@ -142,13 +142,16 @@ function addDependenciesOfUsedFunctions({
     sortingNode: SortModulesSortingNodeWithoutDependencies,
   ): TSESTree.Identifier[] {
     let visitedFunctions = new Set<FunctionNode>()
-    let identifiers: TSESTree.Identifier[] = []
-    visitFunctions(
-      computeEvaluatedVariables(sortingNode, [
-        ...sortingNode.implicitDecorators!,
-        sortingNode.node,
-      ]),
-    )
+    let usedVariables = computeEvaluatedVariables(sortingNode, [
+      ...sortingNode.implicitDecorators!,
+      sortingNode.node,
+    ])
+    /**
+     * An interface and a class can share a name. Include all declarations, so
+     * that the class stays in place when other sorting nodes move.
+     */
+    let identifiers = usedVariables.flatMap(variable => variable.identifiers)
+    visitFunctions(usedVariables)
     return identifiers
 
     function visitFunctions(variables: TSESLint.Scope.Variable[]): void {
