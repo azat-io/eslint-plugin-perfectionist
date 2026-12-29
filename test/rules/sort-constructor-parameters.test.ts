@@ -1926,6 +1926,82 @@ describe('sort-constructor-parameters', () => {
         })
       })
 
+      describe('dependency cycles', () => {
+        it('keeps a parameter after an earlier parameter of its cycle', async () => {
+          await valid({
+            code: dedent`
+              class Foo {
+                constructor(
+                  b = a,
+                  a = b,
+                ) {}
+              }
+            `,
+            options: [options],
+          })
+        })
+
+        it('keeps a cycle before a parameter depending on one of its parameters', async () => {
+          await valid({
+            code: dedent`
+              class Foo {
+                constructor(
+                  b = c,
+                  c = b,
+                  a = b,
+                ) {}
+              }
+            `,
+            options: [options],
+          })
+        })
+
+        it('does not report dependencies on later parameters of a cycle', async () => {
+          await valid({
+            code: dedent`
+              class Foo {
+                constructor(
+                  a = b,
+                  b = c,
+                  c = b,
+                ) {}
+              }
+            `,
+            options: [options],
+          })
+        })
+
+        it('reports dependencies of a cycle on later parameters outside of it', async () => {
+          await invalid({
+            errors: [
+              {
+                messageId: 'unexpectedConstructorParametersDependencyOrder',
+                data: { nodeDependentOnRight: 'a', right: 'c' },
+              },
+            ],
+            output: dedent`
+              class Foo {
+                constructor(
+                  c,
+                  a = b + c,
+                  b = a,
+                ) {}
+              }
+            `,
+            code: dedent`
+              class Foo {
+                constructor(
+                  a = b + c,
+                  b = a,
+                  c,
+                ) {}
+              }
+            `,
+            options: [options],
+          })
+        })
+      })
+
       it('prioritizes dependencies over partition comments', async () => {
         await invalid({
           errors: [

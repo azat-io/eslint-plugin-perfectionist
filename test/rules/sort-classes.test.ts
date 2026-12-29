@@ -3580,6 +3580,96 @@ describe('sort-classes', () => {
           })
         })
 
+        describe('dependency cycles', () => {
+          it('keeps a member after an earlier member of its cycle', async () => {
+            await valid({
+              options: [
+                {
+                  ...options,
+                  useExperimentalDependencyDetection,
+                  groups: ['property'],
+                },
+              ],
+              code: dedent`
+                class Class {
+                  b = this.a
+                  a = this.b
+                }
+              `,
+            })
+          })
+
+          it('keeps a cycle before a member depending on one of its members', async () => {
+            await valid({
+              options: [
+                {
+                  ...options,
+                  useExperimentalDependencyDetection,
+                  groups: ['property'],
+                },
+              ],
+              code: dedent`
+                class Class {
+                  b = this.c
+                  c = this.b
+                  a = this.b
+                }
+              `,
+            })
+          })
+
+          it('does not report dependencies on later members of a cycle', async () => {
+            await valid({
+              options: [
+                {
+                  ...options,
+                  useExperimentalDependencyDetection,
+                  groups: ['property'],
+                },
+              ],
+              code: dedent`
+                class Class {
+                  a = this.b
+                  b = this.c
+                  c = this.b
+                }
+              `,
+            })
+          })
+
+          it('reports dependencies of a cycle on later members outside of it', async () => {
+            await invalid({
+              errors: [
+                {
+                  data: { nodeDependentOnRight: 'a', right: 'c' },
+                  messageId: 'unexpectedClassesDependencyOrder',
+                },
+              ],
+              options: [
+                {
+                  ...options,
+                  useExperimentalDependencyDetection,
+                  groups: ['property'],
+                },
+              ],
+              output: dedent`
+                class Class {
+                  c = 1
+                  a = this.b + this.c
+                  b = this.a
+                }
+              `,
+              code: dedent`
+                class Class {
+                  a = this.b + this.c
+                  b = this.a
+                  c = 1
+                }
+              `,
+            })
+          })
+        })
+
         it('ignores function body dependencies', async () => {
           await valid({
             code: dedent`

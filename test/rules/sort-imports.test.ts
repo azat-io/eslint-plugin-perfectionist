@@ -3141,6 +3141,58 @@ describe('sort-imports', () => {
           })
         })
 
+        describe('dependency cycles', () => {
+          it('keeps an import after an earlier import of its cycle', async () => {
+            await valid({
+              options: [
+                {
+                  ...options,
+                  useExperimentalDependencyDetection,
+                  groups: ['unknown'],
+                },
+              ],
+              code: dedent`
+                import a = b.a
+                import b = a.b
+              `,
+            })
+          })
+
+          it('keeps a cycle before an import depending on one of its members', async () => {
+            await valid({
+              options: [
+                {
+                  ...options,
+                  useExperimentalDependencyDetection,
+                  groups: ['unknown'],
+                },
+              ],
+              code: dedent`
+                import b = c.b
+                import c = b.c
+                import a = b.a
+              `,
+            })
+          })
+
+          it('does not report dependencies on later imports of a cycle', async () => {
+            await valid({
+              options: [
+                {
+                  ...options,
+                  useExperimentalDependencyDetection,
+                  groups: ['unknown'],
+                },
+              ],
+              code: dedent`
+                import a = b.a
+                import b = c.b
+                import c = b.c
+              `,
+            })
+          })
+        })
+
         it('prioritizes dependencies over group configuration', async () => {
           await valid({
             options: [

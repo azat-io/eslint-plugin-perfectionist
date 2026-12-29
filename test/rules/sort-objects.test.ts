@@ -1414,6 +1414,92 @@ describe('sort-objects', () => {
           })
         })
 
+        describe('dependency cycles', () => {
+          it('keeps a property after an earlier property of its cycle', async () => {
+            await valid({
+              options: [
+                {
+                  ...options,
+                  useExperimentalDependencyDetection,
+                },
+              ],
+              code: dedent`
+                let {
+                  b = a,
+                  a = b,
+                } = obj
+              `,
+            })
+          })
+
+          it('keeps a cycle before a property depending on one of its members', async () => {
+            await valid({
+              code: dedent`
+                let {
+                  b = c,
+                  c = b,
+                  a = b,
+                } = obj
+              `,
+              options: [
+                {
+                  ...options,
+                  useExperimentalDependencyDetection,
+                },
+              ],
+            })
+          })
+
+          it('does not report dependencies on later properties of a cycle', async () => {
+            await valid({
+              code: dedent`
+                let {
+                  a = b,
+                  b = c,
+                  c = b,
+                } = obj
+              `,
+              options: [
+                {
+                  ...options,
+                  useExperimentalDependencyDetection,
+                },
+              ],
+            })
+          })
+
+          it('reports dependencies of a cycle on later properties outside of it', async () => {
+            await invalid({
+              errors: [
+                {
+                  data: { nodeDependentOnRight: 'a', right: 'c' },
+                  messageId: 'unexpectedObjectsDependencyOrder',
+                },
+              ],
+              output: dedent`
+                let {
+                  b = a,
+                  c,
+                  a = b + c,
+                } = obj
+              `,
+              code: dedent`
+                let {
+                  b = a,
+                  a = b + c,
+                  c,
+                } = obj
+              `,
+              options: [
+                {
+                  ...options,
+                  useExperimentalDependencyDetection,
+                },
+              ],
+            })
+          })
+        })
+
         it('sorts nested rest elements without dependencies', async () => {
           await invalid({
             errors: [

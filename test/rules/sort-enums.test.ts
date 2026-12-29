@@ -6103,6 +6103,88 @@ describe('sort-enums', () => {
       })
     })
 
+    describe('dependency cycles', () => {
+      it('keeps a member after an earlier member of its cycle', async () => {
+        await valid({
+          code: dedent`
+            enum Enum {
+              B = A,
+              A = B,
+            }
+          `,
+          options: [
+            {
+              type: 'alphabetical',
+            },
+          ],
+        })
+      })
+
+      it('keeps a cycle before a member depending on one of its members', async () => {
+        await valid({
+          code: dedent`
+            enum Enum {
+              B = C,
+              C = B,
+              A = B,
+            }
+          `,
+          options: [
+            {
+              type: 'alphabetical',
+            },
+          ],
+        })
+      })
+
+      it('does not report dependencies on later members of a cycle', async () => {
+        await valid({
+          code: dedent`
+            enum Enum {
+              A = B,
+              B = C,
+              C = B,
+            }
+          `,
+          options: [
+            {
+              type: 'alphabetical',
+            },
+          ],
+        })
+      })
+
+      it('reports dependencies of a cycle on later members outside of it', async () => {
+        await invalid({
+          errors: [
+            {
+              data: { nodeDependentOnRight: 'A', right: 'C' },
+              messageId: 'unexpectedEnumsDependencyOrder',
+            },
+          ],
+          output: dedent`
+            enum Enum {
+              B = A,
+              C = 'C',
+              A = B + C,
+            }
+          `,
+          code: dedent`
+            enum Enum {
+              B = A,
+              A = B + C,
+              C = 'C',
+            }
+          `,
+          options: [
+            {
+              type: 'alphabetical',
+            },
+          ],
+        })
+      })
+    })
+
     it('prioritizes dependencies over partition comments', async () => {
       await invalid({
         errors: [
