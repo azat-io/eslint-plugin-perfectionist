@@ -17,6 +17,7 @@ import {
 import { computeDependenciesBySortingNode as baseComputeDependenciesBySortingNode } from '../../../utils/compute-dependencies-by-sorting-node'
 import { doesSortingNodeHaveOneOfDependencyNames } from '../../../utils/does-sorting-node-have-one-of-dependency-names'
 import { computeParentNodesWithTypes } from '../../../utils/compute-parent-nodes-with-types'
+import { computeDeepScopeReferences } from '../../../utils/compute-deep-scope-references'
 import { UnreachableCaseError } from '../../../utils/unreachable-case-error'
 import { isPropertyOrAccessorNode } from '../is-property-or-accessor-node'
 import { rangeContainsRange } from '../../../utils/range-contains-range'
@@ -47,19 +48,40 @@ export function computeDependenciesBySortingNode({
   SortModulesSortingNodeWithoutDependencies,
   SortModulesSortingNodeWithoutDependencies[]
 > {
-  return baseComputeDependenciesBySortingNode({
-    shouldIgnoreIdentifierComputer: buildShouldIgnoreIdentifierComputer({
-      emitDecoratorMetadata,
-      dependencyDetection,
-      sortingNodes,
-    }),
+  let shouldIgnoreIdentifierComputer = buildShouldIgnoreIdentifierComputer({
+    emitDecoratorMetadata,
+    dependencyDetection,
+    sortingNodes,
+  })
+
+  let dependenciesBySortingNode = baseComputeDependenciesBySortingNode({
     additionalIdentifierDependenciesComputer:
       buildAdditionalIdentifierDependenciesComputer({ sortingNodes }),
     shouldIgnoreSortingNodeComputer:
       buildShouldIgnoreSortingNodeComputer(dependencyDetection),
+    shouldIgnoreIdentifierComputer,
     sortingNodes,
     sourceCode,
   })
+  if (dependencyDetection === 'soft') {
+    return dependenciesBySortingNode
+  }
+
+  let hardSortingNodes = sortingNodes.filter(
+    sortingNode => sortingNode.dependencyDetection === 'hard',
+  )
+  for (let sortingNode of hardSortingNodes) {
+    dependenciesBySortingNode.set(sortingNode, [
+      ...(dependenciesBySortingNode.get(sortingNode) ?? []),
+      ...computeDependenciesOfUsedFunctions({
+        shouldIgnoreIdentifierComputer,
+        sortingNodes: hardSortingNodes,
+        sortingNode,
+        sourceCode,
+      }),
+    ])
+  }
+  return dependenciesBySortingNode
 }
 
 function buildShouldIgnoreIdentifierComputer({
@@ -168,6 +190,90 @@ function buildShouldIgnoreIdentifierComputer({
         ...getNodeDecorators(classElement),
         classElement.key,
       ].some(node => rangeContainsRange(node.range, identifier.range))
+    }
+  }
+}
+
+/**
+ * Computes the sorting nodes needed by the functions that a sorting node uses
+ * when it is defined.
+ *
+ * Function declarations are hoisted and never need to be sorted themselves, but
+ * the classes and enums they use must be defined before they are called. As a
+ * function that is used is not necessarily called, only a sorting node that is
+ * already placed earlier is a dependency, which keeps the existing order.
+ *
+ * @param params - The parameters object.
+ * @param params.shouldIgnoreIdentifierComputer - Tells which identifiers are
+ *   not evaluated when the sorting node is defined.
+ * @param params.sortingNodes - The sorting nodes that can be dependencies.
+ * @param params.sortingNode - The sorting node whose functions are searched.
+ * @param params.sourceCode - The source code object.
+ * @returns The dependencies found in the functions.
+ */
+function computeDependenciesOfUsedFunctions({
+  shouldIgnoreIdentifierComputer,
+  sortingNodes,
+  sortingNode,
+  sourceCode,
+}: {
+  shouldIgnoreIdentifierComputer: ShouldIgnoreIdentifierComputer<SortModulesSortingNodeWithoutDependencies>
+  sortingNodes: SortModulesSortingNodeWithoutDependencies[]
+  sortingNode: SortModulesSortingNodeWithoutDependencies
+  sourceCode: TSESLint.SourceCode
+}): SortModulesSortingNodeWithoutDependencies[] {
+  let earlierSortingNodes = sortingNodes.filter(
+    ({ node }) => node.range[0] < sortingNode.node.range[0],
+  )
+  if (earlierSortingNodes.length === 0) {
+    return []
+  }
+
+  let visitedFunctions = new Set<TSESTree.FunctionDeclaration>()
+  let usedIdentifiers: TSESTree.Identifier[] = []
+
+  let references = computeDeepScopeReferences(
+    [...sortingNode.implicitDecorators!, sortingNode.node],
+    sourceCode,
+  )
+  for (let { identifier, resolved } of references) {
+    if (
+      !shouldIgnoreIdentifierComputer({
+        referencingSortingNode: sortingNode,
+        identifier,
+      })
+    ) {
+      visitFunctionsOfVariable(resolved)
+    }
+  }
+
+  return earlierSortingNodes.filter(({ node }) =>
+    usedIdentifiers.some(identifier =>
+      rangeContainsRange(node.range, identifier.range),
+    ),
+  )
+
+  function visitFunctionsOfVariable(
+    variable: TSESLint.Scope.Variable | undefined | null,
+  ): void {
+    let definitions = variable?.defs ?? []
+    for (let { node } of definitions) {
+      if (
+        node.type !== AST_NODE_TYPES.FunctionDeclaration ||
+        visitedFunctions.has(node)
+      ) {
+        continue
+      }
+      visitedFunctions.add(node)
+
+      let functionReferences = computeDeepScopeReferences([node], sourceCode)
+      for (let { identifier, resolved } of functionReferences) {
+        if (identifier.parent.type === AST_NODE_TYPES.TSTypeReference) {
+          continue
+        }
+        usedIdentifiers.push(...(resolved?.identifiers ?? []))
+        visitFunctionsOfVariable(resolved)
+      }
     }
   }
 }

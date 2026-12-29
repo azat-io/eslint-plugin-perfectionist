@@ -3187,6 +3187,94 @@ describe('sort-modules', () => {
         })
       })
 
+      it('keeps classes and enums needed by called functions in place', async () => {
+        await valid({
+          code: dedent`
+            enum B { b = 'b' }
+
+            class C {}
+
+            class A {
+              static a = createA()
+            }
+
+            function createA(depth = 0): A | C {
+              if (depth > 1) return createA(depth - 1)
+              return createB()
+            }
+
+            function createB() {
+              return [new C(), B.b, unknown]
+            }
+          `,
+          options: [{ ...options, groups: ['unknown', 'function'] }],
+        })
+
+        await valid({
+          code: dedent`
+            class B {}
+
+            @decorator(createB())
+            class A {}
+
+            function createB() {
+              return new B()
+            }
+          `,
+          options: [{ ...options, groups: ['unknown', 'function'] }],
+        })
+      })
+
+      it('ignores functions that are not used when a class is defined', async () => {
+        await invalid({
+          output: dedent`
+            class A {
+              static b = createType()
+
+              a() {
+                return createB()
+              }
+            }
+
+            class B {}
+
+            function createB() {
+              return new B()
+            }
+
+            function createType(): B | null {
+              return null
+            }
+          `,
+          code: dedent`
+            class B {}
+
+            class A {
+              static b = createType()
+
+              a() {
+                return createB()
+              }
+            }
+
+            function createB() {
+              return new B()
+            }
+
+            function createType(): B | null {
+              return null
+            }
+          `,
+          errors: [
+            {
+              messageId: 'unexpectedModulesOrder',
+              data: { right: 'A', left: 'B' },
+            },
+          ],
+          options: [{ ...options, groups: ['unknown', 'function'] }],
+        })
+      })
+
       it('detects dependencies in decorators and computed keys of arrow function properties', async () => {
         await invalid({
           errors: [
