@@ -36,10 +36,6 @@ interface CommonParameters {
   sortingNodes: SortModulesSortingNodeWithoutDependencies[]
   sourceCode: TSESLint.SourceCode
 }
-type FunctionNode =
-  | TSESTree.ArrowFunctionExpression
-  | TSESTree.FunctionDeclaration
-  | TSESTree.FunctionExpression
 type Parameters =
   SoftDependencyDetectionParameters | HardDependencyDetectionParameters
 
@@ -58,158 +54,139 @@ export function computeDependenciesBySortingNode({
     sortingNodes,
   })
 
-  let dependenciesBySortingNode = baseComputeDependenciesBySortingNode({
+  return baseComputeDependenciesBySortingNode({
     additionalIdentifierDependenciesComputer:
-      buildAdditionalIdentifierDependenciesComputer({ sortingNodes }),
+      buildAdditionalIdentifierDependenciesComputer({
+        shouldIgnoreIdentifierComputer,
+        dependencyDetection,
+        sortingNodes,
+        sourceCode,
+      }),
     shouldIgnoreSortingNodeComputer:
       buildShouldIgnoreSortingNodeComputer(dependencyDetection),
     shouldIgnoreIdentifierComputer,
     sortingNodes,
     sourceCode,
   })
-  if (dependencyDetection === 'soft') {
-    return dependenciesBySortingNode
-  }
-
-  addDependenciesOfUsedFunctions({
-    shouldIgnoreIdentifierComputer,
-    dependenciesBySortingNode,
-    sortingNodes,
-    sourceCode,
-  })
-  return dependenciesBySortingNode
 }
 
-/**
- * Adds the sorting nodes needed by the functions that a class or an enum uses
- * when it is defined.
- *
- * Function declarations are hoisted and never need to be sorted themselves, but
- * the classes and enums they use must be defined before they are called. As a
- * function that is used is not necessarily called, these dependencies only keep
- * the existing order: the needed sorting node must already be placed earlier,
- * and must not itself depend on the sorting node that uses the function.
- *
- * @param params - The parameters object.
- * @param params.shouldIgnoreIdentifierComputer - Tells which identifiers are
- *   not evaluated when a sorting node is defined or a function is called.
- * @param params.dependenciesBySortingNode - The dependencies to complete.
- * @param params.sortingNodes - The sorting nodes of the module.
- * @param params.sourceCode - The source code object.
- */
-function addDependenciesOfUsedFunctions({
+function buildAdditionalIdentifierDependenciesComputer({
   shouldIgnoreIdentifierComputer,
-  dependenciesBySortingNode,
+  dependencyDetection,
   sortingNodes,
   sourceCode,
 }: {
-  dependenciesBySortingNode: Map<
-    SortModulesSortingNodeWithoutDependencies,
-    SortModulesSortingNodeWithoutDependencies[]
-  >
   shouldIgnoreIdentifierComputer: ShouldIgnoreIdentifierComputer<SortModulesSortingNodeWithoutDependencies>
   sortingNodes: SortModulesSortingNodeWithoutDependencies[]
+  dependencyDetection: DependencyDetection
   sourceCode: TSESLint.SourceCode
-}): void {
-  let evaluatedVariablesByFunction = new Map<
-    FunctionNode,
-    TSESLint.Scope.Variable[]
+}): AdditionalIdentifierDependenciesComputer<SortModulesSortingNodeWithoutDependencies> {
+  let valueReferencesByVariable = new Map<
+    TSESLint.Scope.Variable,
+    TSESLint.Scope.Reference[]
   >()
-  let earlierSortingNodes: SortModulesSortingNodeWithoutDependencies[] = []
 
-  for (let sortingNode of sortingNodes) {
-    if (sortingNode.dependencyDetection !== 'hard') {
-      continue
-    }
+  return ({ referencingSortingNode, reference }) => {
+    let relatedIdentifiers = [
+      ...computeMemberExpressionIdentifiers(),
+      ...computeQualifiedNameIdentifiers(),
+    ]
+    return [
+      ...sortingNodes.filter(sortingNode =>
+        doesSortingNodeHaveOneOfDependencyNames(
+          sortingNode,
+          relatedIdentifiers,
+        ),
+      ),
+      ...computeUsedFunctionDependencies(),
+    ]
 
-    if (earlierSortingNodes.length > 0) {
-      let usedIdentifiers = computeIdentifiersOfUsedFunctions(sortingNode)
-      let dependencies = earlierSortingNodes.filter(
-        ({ node }, index) =>
-          usedIdentifiers.some(identifier =>
-            rangeContainsRange(node.range, identifier.range),
-          ) && !isDependentOn(earlierSortingNodes[index]!, sortingNode),
-      )
-      dependenciesBySortingNode.set(sortingNode, [
-        ...(dependenciesBySortingNode.get(sortingNode) ?? []),
-        ...dependencies,
-      ])
-    }
-    earlierSortingNodes.push(sortingNode)
-  }
-
-  function computeIdentifiersOfUsedFunctions(
-    sortingNode: SortModulesSortingNodeWithoutDependencies,
-  ): TSESTree.Identifier[] {
-    let visitedFunctions = new Set<FunctionNode>()
-    let usedVariables = computeEvaluatedVariables(sortingNode, [
-      ...sortingNode.implicitDecorators!,
-      sortingNode.node,
-    ])
     /**
-     * An interface and a class can share a name. Include all declarations, so
-     * that the class stays in place when other sorting nodes move.
+     * A used function is not necessarily called, so only earlier sorting nodes
+     * are dependencies, which keeps the existing order.
+     *
+     * @returns The sorting nodes needed by the used functions.
      */
-    let identifiers = usedVariables.flatMap(variable => variable.identifiers)
-    visitFunctions(usedVariables)
-    return identifiers
+    function computeUsedFunctionDependencies(): SortModulesSortingNodeWithoutDependencies[] {
+      if (dependencyDetection === 'soft') {
+        return []
+      }
 
-    function visitFunctions(variables: TSESLint.Scope.Variable[]): void {
-      for (let functionNode of variables.flatMap(computeFunctionNodes)) {
-        if (visitedFunctions.has(functionNode)) {
-          continue
+      let isIdentifierIgnored = shouldIgnoreIdentifierComputer({
+        identifier: reference.identifier,
+        referencingSortingNode,
+      })
+      if (isIdentifierIgnored) {
+        return []
+      }
+
+      let usedVariables = new Set<TSESLint.Scope.Variable>()
+      visitReferences([reference])
+
+      let usedIdentifiers = [...usedVariables].flatMap(
+        ({ identifiers }) => identifiers,
+      )
+      let [referencingStart] = referencingSortingNode.node.range
+      let earlierSortingNodes = sortingNodes
+        .filter(sortingNode => sortingNode.dependencyDetection === 'hard')
+        .filter(({ node }) => node.range[0] < referencingStart)
+
+      return earlierSortingNodes.filter(({ node }) =>
+        usedIdentifiers.some(({ range }) =>
+          rangeContainsRange(node.range, range),
+        ),
+      )
+
+      function visitReferences(references: TSESLint.Scope.Reference[]): void {
+        let variables = references
+          .map(({ resolved }) => resolved)
+          .filter(variable => variable !== null)
+        for (let variable of variables) {
+          if (usedVariables.has(variable)) {
+            continue
+          }
+          usedVariables.add(variable)
+
+          let declarations = variable.defs
+            .map(({ node }) => node)
+            .filter(
+              ({ type }) =>
+                type === AST_NODE_TYPES.FunctionDeclaration ||
+                type === AST_NODE_TYPES.VariableDeclarator,
+            )
+          let valueReferences =
+            valueReferencesByVariable.get(variable) ??
+            computeDeepScopeReferences(declarations, sourceCode).filter(
+              ({ identifier }) =>
+                identifier.parent.type !== AST_NODE_TYPES.TSTypeReference,
+            )
+          valueReferencesByVariable.set(variable, valueReferences)
+
+          visitReferences(valueReferences)
         }
-        visitedFunctions.add(functionNode)
-
-        let evaluatedVariables =
-          evaluatedVariablesByFunction.get(functionNode) ??
-          computeEvaluatedVariables(sortingNode, [functionNode])
-        evaluatedVariablesByFunction.set(functionNode, evaluatedVariables)
-
-        identifiers.push(
-          ...evaluatedVariables.flatMap(variable => variable.identifiers),
-        )
-        visitFunctions(evaluatedVariables)
       }
     }
-  }
 
-  function computeEvaluatedVariables(
-    sortingNode: SortModulesSortingNodeWithoutDependencies,
-    nodes: TSESTree.Node[],
-  ): TSESLint.Scope.Variable[] {
-    return computeDeepScopeReferences(nodes, sourceCode)
-      .filter(
-        ({ identifier }) =>
-          !isInTypeQuery(identifier) &&
-          !shouldIgnoreIdentifierComputer({
-            referencingSortingNode: {
-              ...sortingNode,
-              node: nodes.at(-1)! as typeof sortingNode.node,
-            },
-            identifier,
-          }),
-      )
-      .map(({ resolved }) => resolved)
-      .filter(variable => !!variable)
-  }
+    function computeMemberExpressionIdentifiers(): string[] {
+      return computeParentNodesWithTypes({
+        allowedTypes: [AST_NODE_TYPES.MemberExpression],
+        maxParent: referencingSortingNode.node,
+        node: reference.identifier,
+        consecutiveOnly: true,
+      })
+        .map(node => node.property)
+        .filter(property => property.type === AST_NODE_TYPES.Identifier)
+        .map(property => property.name)
+    }
 
-  function isDependentOn(
-    sortingNode: SortModulesSortingNodeWithoutDependencies,
-    dependency: SortModulesSortingNodeWithoutDependencies,
-    visitedNodes = new Set<SortModulesSortingNodeWithoutDependencies>(),
-  ): boolean {
-    if (sortingNode === dependency) {
-      return true
+    function computeQualifiedNameIdentifiers(): string[] {
+      return computeParentNodesWithTypes({
+        allowedTypes: [AST_NODE_TYPES.TSQualifiedName],
+        maxParent: referencingSortingNode.node,
+        node: reference.identifier,
+        consecutiveOnly: true,
+      }).map(node => node.right.name)
     }
-    if (visitedNodes.has(sortingNode)) {
-      return false
-    }
-    visitedNodes.add(sortingNode)
-    let dependencies = dependenciesBySortingNode.get(sortingNode) ?? []
-    return dependencies.some(node =>
-      isDependentOn(node, dependency, visitedNodes),
-    )
   }
 }
 
@@ -323,43 +300,6 @@ function buildShouldIgnoreIdentifierComputer({
   }
 }
 
-function buildAdditionalIdentifierDependenciesComputer({
-  sortingNodes,
-}: {
-  sortingNodes: SortModulesSortingNodeWithoutDependencies[]
-}): AdditionalIdentifierDependenciesComputer<SortModulesSortingNodeWithoutDependencies> {
-  return ({ referencingSortingNode, reference }) => {
-    let relatedIdentifiers = [
-      ...computeMemberExpressionIdentifiers(),
-      ...computeQualifiedNameIdentifiers(),
-    ]
-    return sortingNodes.filter(sortingNode =>
-      doesSortingNodeHaveOneOfDependencyNames(sortingNode, relatedIdentifiers),
-    )
-
-    function computeMemberExpressionIdentifiers(): string[] {
-      return computeParentNodesWithTypes({
-        allowedTypes: [AST_NODE_TYPES.MemberExpression],
-        maxParent: referencingSortingNode.node,
-        node: reference.identifier,
-        consecutiveOnly: true,
-      })
-        .map(node => node.property)
-        .filter(property => property.type === AST_NODE_TYPES.Identifier)
-        .map(property => property.name)
-    }
-
-    function computeQualifiedNameIdentifiers(): string[] {
-      return computeParentNodesWithTypes({
-        allowedTypes: [AST_NODE_TYPES.TSQualifiedName],
-        maxParent: referencingSortingNode.node,
-        node: reference.identifier,
-        consecutiveOnly: true,
-      }).map(node => node.right.name)
-    }
-  }
-}
-
 function buildShouldIgnoreSortingNodeComputer(
   dependencyDetection: DependencyDetection,
 ): ShouldIgnoreSortingNodeComputer<SortModulesSortingNodeWithoutDependencies> {
@@ -374,21 +314,6 @@ function buildShouldIgnoreSortingNodeComputer(
         throw new UnreachableCaseError(dependencyDetection)
     }
   }
-}
-
-function computeFunctionNodes(
-  variable: TSESLint.Scope.Variable,
-): FunctionNode[] {
-  return variable.defs
-    .map(({ node }) =>
-      node.type === AST_NODE_TYPES.VariableDeclarator ? node.init : node,
-    )
-    .filter(
-      node =>
-        node?.type === AST_NODE_TYPES.FunctionDeclaration ||
-        node?.type === AST_NODE_TYPES.FunctionExpression ||
-        node?.type === AST_NODE_TYPES.ArrowFunctionExpression,
-    )
 }
 
 /**
@@ -409,21 +334,5 @@ function shouldSearchStaticMethodsAndFunctionProperties(
       (classElement.static &&
         isPropertyOrAccessorNode(classElement) &&
         !isArrowFunctionNode(classElement)),
-  )
-}
-
-/**
- * Checks whether the identifier is only used in a type such as `typeof Foo` or
- * `typeof Foo.bar`.
- *
- * @param identifier - The identifier to check.
- * @returns True if the identifier is part of a type query.
- */
-function isInTypeQuery(
-  identifier: TSESTree.JSXIdentifier | TSESTree.Identifier,
-): boolean {
-  return (
-    identifier.parent.type === AST_NODE_TYPES.TSTypeQuery ||
-    identifier.parent.type === AST_NODE_TYPES.TSQualifiedName
   )
 }

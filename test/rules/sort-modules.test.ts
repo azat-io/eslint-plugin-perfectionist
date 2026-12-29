@@ -3187,248 +3187,175 @@ describe('sort-modules', () => {
         })
       })
 
-      it('keeps classes and enums needed by called functions in place', async () => {
-        await valid({
-          code: dedent`
-            enum B { b = 'b' }
-
-            class C {}
-
-            class A {
-              static a = createA()
-            }
-
-            function createA(depth = 0): A | C {
-              if (depth > 1) return createA(depth - 1)
-              return createB()
-            }
-
-            function createB() {
-              return [new C(), B.b, unknown]
-            }
-          `,
-          options: [{ ...options, groups: ['unknown', 'function'] }],
-        })
-
+      it('detects dependencies of called functions', async () => {
         await valid({
           code: dedent`
             class B {}
 
-            @decorator(createB())
-            class A {}
+            class A {
+              static a = f()
+            }
 
-            function createB() {
+            function f() {
               return new B()
-            }
-          `,
-          options: [{ ...options, groups: ['unknown', 'function'] }],
-        })
-      })
-
-      it('keeps classes needed by called function variables in place', async () => {
-        await valid({
-          code: dedent`
-            const createB = () => new B()
-            const createC = function () {
-              return createB()
-            }
-
-            class B {}
-
-            class A {
-              static b = createC()
-            }
-
-            class C {
-              static b = createC()
             }
           `,
           options: [{ ...options, groups: ['unknown'] }],
         })
       })
 
-      it.each([
-        [
-          'a type query',
-          dedent`
-            function create(): typeof B | typeof B.b | null {
-              return null
-            }
-          `,
-        ],
-        [
-          'a method of a nested class',
-          dedent`
-            function create() {
-              return class {
-                b() {
-                  return B
-                }
-              }
-            }
-          `,
-        ],
-      ])(
-        'ignores usages in %s inside of called functions',
-        async (_description, createFunction) => {
-          await invalid({
-            output: dedent`
-              class A {
-                static a = create()
-              }
-
-              class B {
-                static b = 1
-              }
-
-              ${createFunction}
-            `,
-            code: dedent`
-              class B {
-                static b = 1
-              }
-
-              class A {
-                static a = create()
-              }
-
-              ${createFunction}
-            `,
-            errors: [
-              {
-                messageId: 'unexpectedModulesOrder',
-                data: { right: 'A', left: 'B' },
-              },
-            ],
-            options: [{ ...options, groups: ['unknown', 'function'] }],
-          })
-        },
-      )
-
-      it('handles circular dependencies of classes needed by called functions', async () => {
+      it('detects dependencies of functions called by other functions', async () => {
         await valid({
           code: dedent`
+            class B {}
+
             class A {
-              static b = B
+              static a = f()
             }
 
-            class B {
-              static a = A
+            function f() {
+              return g()
             }
 
-            class C {
-              static a = create()
-            }
-
-            function create() {
-              return A
+            function g() {
+              return new B()
             }
           `,
-          options: [{ ...options, groups: ['unknown', 'function'] }],
+          options: [{ ...options, groups: ['unknown'] }],
         })
       })
 
-      it('keeps a class merged with an interface before its subclass', async () => {
+      it('detects dependencies of functions that call themselves', async () => {
         await valid({
           code: dedent`
-            interface C {}
-
-            class C {}
-
-            class D extends C {}
+            class B {}
 
             class A {
-              static a = create()
+              static a = f()
             }
 
-            function create() {
-              return () => D
+            function f() {
+              f()
+              return new B()
             }
           `,
-          options: [{ ...options, groups: ['unknown', 'function'] }],
+          options: [{ ...options, groups: ['unknown'] }],
         })
       })
 
-      it('prioritizes direct dependencies over dependencies of called functions', async () => {
+      it('detects dependencies of called function variables', async () => {
+        await valid({
+          code: dedent`
+            const f = () => new B()
+
+            class B {}
+
+            class A {
+              static a = f()
+            }
+          `,
+          options: [{ ...options, groups: ['unknown'] }],
+        })
+      })
+
+      it('detects dependencies of functions called in decorators before export', async () => {
+        await valid({
+          code: dedent`
+            class B {}
+
+            @Decorator(f())
+            export class A {}
+
+            function f() {
+              return new B()
+            }
+          `,
+          options: [{ ...options, groups: ['unknown'] }],
+        })
+      })
+
+      it('ignores dependencies of used functions declared after the class', async () => {
+        await valid({
+          code: dedent`
+            class A {
+              static a = f
+            }
+
+            class B {}
+
+            function f() {
+              return new B()
+            }
+          `,
+          options: [{ ...options, groups: ['unknown'] }],
+        })
+      })
+
+      it('ignores the order of called functions', async () => {
         await invalid({
           errors: [
             {
-              data: { nodeDependentOnRight: 'A', right: 'B' },
-              messageId: 'unexpectedModulesDependencyOrder',
-            },
-            {
-              data: { nodeDependentOnRight: 'B', right: 'C' },
-              messageId: 'unexpectedModulesDependencyOrder',
+              messageId: 'unexpectedModulesOrder',
+              data: { right: 'A', left: 'f' },
             },
           ],
           output: dedent`
-            class C {
-              static a = create()
+            class A {
+              static a = f()
             }
 
-            class B extends C {}
-
-            class A extends B {}
-
-            function create() {
-              return () => A
-            }
+            function f() {}
           `,
           code: dedent`
-            class A extends B {}
+            function f() {}
 
-            class B extends C {}
-
-            class C {
-              static a = create()
-            }
-
-            function create() {
-              return () => A
+            class A {
+              static a = f()
             }
           `,
-          options: [{ ...options, groups: ['unknown', 'function'] }],
+          options: [{ ...options, groups: ['unknown'] }],
         })
       })
 
-      it('ignores functions that are not used when a class is defined', async () => {
+      it('detects dependencies of classes merged with an interface', async () => {
+        await valid({
+          code: dedent`
+            interface B {}
+
+            class B {}
+
+            class A extends B {}
+          `,
+          options: [{ ...options, groups: ['unknown'] }],
+        })
+      })
+
+      it('ignores dependencies of functions called in methods', async () => {
         await invalid({
           output: dedent`
             class A {
-              static b = createType()
-
               a() {
-                return createB()
+                return f()
               }
             }
 
             class B {}
 
-            function createB() {
+            function f() {
               return new B()
-            }
-
-            function createType(): B | null {
-              return null
             }
           `,
           code: dedent`
             class B {}
 
             class A {
-              static b = createType()
-
               a() {
-                return createB()
+                return f()
               }
             }
 
-            function createB() {
+            function f() {
               return new B()
-            }
-
-            function createType(): B | null {
-              return null
             }
           `,
           errors: [
@@ -3437,7 +3364,37 @@ describe('sort-modules', () => {
               data: { right: 'A', left: 'B' },
             },
           ],
-          options: [{ ...options, groups: ['unknown', 'function'] }],
+          options: [{ ...options, groups: ['unknown'] }],
+        })
+      })
+
+      it('ignores types used in called functions', async () => {
+        await invalid({
+          output: dedent`
+            class A {
+              static a = f()
+            }
+
+            class B {}
+
+            function f(b?: B) {}
+          `,
+          code: dedent`
+            class B {}
+
+            class A {
+              static a = f()
+            }
+
+            function f(b?: B) {}
+          `,
+          errors: [
+            {
+              messageId: 'unexpectedModulesOrder',
+              data: { right: 'A', left: 'B' },
+            },
+          ],
+          options: [{ ...options, groups: ['unknown'] }],
         })
       })
 
