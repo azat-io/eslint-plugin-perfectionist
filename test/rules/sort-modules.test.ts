@@ -3022,6 +3022,48 @@ describe('sort-modules', () => {
           })
         })
 
+        it('does not report dependencies on later nodes of a cycle', async () => {
+          await valid({
+            code: dedent`
+              @Decorator(() => B)
+              class A {}
+              @Decorator(() => C)
+              class B {}
+              @Decorator(() => B)
+              class C {}
+            `,
+            options: [options],
+          })
+        })
+
+        it('reports dependencies of a cycle on later nodes outside of it', async () => {
+          await invalid({
+            output: dedent`
+              class C {}
+              @Decorator(() => B)
+              class A {
+                static c = C.name
+              }
+              class B extends A {}
+            `,
+            code: dedent`
+              @Decorator(() => B)
+              class A {
+                static c = C.name
+              }
+              class B extends A {}
+              class C {}
+            `,
+            errors: [
+              {
+                data: { nodeDependentOnRight: 'A', right: 'C' },
+                messageId: 'unexpectedModulesDependencyOrder',
+              },
+            ],
+            options: [options],
+          })
+        })
+
         it('keeps a cycle before a class depending on one of its members', async () => {
           await valid({
             code: dedent`
