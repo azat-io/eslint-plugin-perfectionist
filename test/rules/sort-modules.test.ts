@@ -3009,6 +3009,18 @@ describe('sort-modules', () => {
             options: [options],
           })
         })
+
+        it('keeps base classes before their subclasses in overlapping cycles', async () => {
+          await valid({
+            code: dedent`
+              @Decorator(() => B, () => C)
+              class A {}
+              class B extends A {}
+              class C extends B {}
+            `,
+            options: [options],
+          })
+        })
       })
 
       it('detects dependencies in method decorators', async () => {

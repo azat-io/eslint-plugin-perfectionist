@@ -56,6 +56,18 @@ describe('computeNodesInCircularDependencies', () => {
     ).toEqual(new Set([nodeA, nodeB, nodeC]))
   })
 
+  it('finds a cycle reached from a node that was already visited', () => {
+    let nodeA = createTestNode('a')
+    let nodeB = createTestNode('b')
+    let nodeC = createTestNode('c')
+    linkNodes([nodeA, nodeB, nodeA])
+    linkNodes([nodeA, nodeC, nodeB])
+
+    expect(computeNodesInCircularDependencies([nodeA, nodeB, nodeC])).toEqual(
+      new Set([nodeA, nodeB, nodeC]),
+    )
+  })
+
   function createTestNode(name: string): SortingNodeWithDependencies {
     return {
       dependencies: [] as string[],
