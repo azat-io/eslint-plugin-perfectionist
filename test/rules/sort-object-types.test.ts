@@ -2467,6 +2467,26 @@ describe('sort-object-types', () => {
       })
     })
 
+    it('allows to use allNamesMatchPattern with call and construct signatures', async () => {
+      await valid({
+        options: [
+          {
+            useConfigurationIf: { allNamesMatchPattern: '[ab)]$' },
+            type: 'unsorted',
+          },
+          options,
+        ],
+        code: dedent`
+          type Type = {
+            b;
+            a;
+            ();
+            new ();
+          }
+        `,
+      })
+    })
+
     it.each([
       ['string pattern', '^[rgb]$'],
       ['array with string pattern', ['noMatch', '^[rgb]$']],

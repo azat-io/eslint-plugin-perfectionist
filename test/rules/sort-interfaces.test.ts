@@ -2583,6 +2583,26 @@ describe('sort-interfaces', () => {
       })
     })
 
+    it('allows to use allNamesMatchPattern with call and construct signatures', async () => {
+      await valid({
+        options: [
+          {
+            useConfigurationIf: { allNamesMatchPattern: '[ab)]$' },
+            type: 'unsorted',
+          },
+          options,
+        ],
+        code: dedent`
+          interface Interface {
+            b;
+            a;
+            ();
+            new ();
+          }
+        `,
+      })
+    })
+
     it.each([
       ['^[rgb]$', '^[rgb]$'],
       ['array with ^[rgb]$', ['noMatch', '^[rgb]$']],
