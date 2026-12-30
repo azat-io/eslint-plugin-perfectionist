@@ -355,6 +355,38 @@ describe('sort-interfaces', () => {
       })
     })
 
+    it('moves comments before an element on the same line', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedInterfacePropertiesOrder',
+            data: { right: 'b', left: 'c' },
+          },
+          {
+            messageId: 'unexpectedInterfacePropertiesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          interface Interface {
+            a: string
+            // Comment above B
+            /* B */ /** Doc B */ b: string
+            /** @deprecated */ c: string
+          }
+        `,
+        code: dedent`
+          interface Interface {
+            /** @deprecated */ c: string
+            // Comment above B
+            /* B */ /** Doc B */ b: string
+            a: string
+          }
+        `,
+        options: [options],
+      })
+    })
+
     it('keeps trailing comments attached when elements are reordered', async () => {
       await invalid({
         errors: [
