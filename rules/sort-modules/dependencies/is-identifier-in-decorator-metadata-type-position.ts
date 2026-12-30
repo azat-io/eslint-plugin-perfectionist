@@ -2,7 +2,7 @@ import type { TSESTree } from '@typescript-eslint/types'
 
 import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
-import type { SortModulesSortingNode } from '../types'
+import type { SortModulesSortingNode } from '../node-types'
 
 import { computeParentNodesWithTypes } from '../../../utils/compute-parent-nodes-with-types'
 import { UnreachableCaseError } from '../../../utils/unreachable-case-error'

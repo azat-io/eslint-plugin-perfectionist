@@ -2,7 +2,7 @@ import type { TSESTree } from '@typescript-eslint/types'
 
 import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
-import type { SortModulesNode } from './types'
+import type { SortModulesNode } from './node-types'
 
 import { UnreachableCaseError } from '../../utils/unreachable-case-error'
 import { isArrowFunctionNode } from './is-arrow-function-node'

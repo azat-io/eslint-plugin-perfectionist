@@ -3,7 +3,7 @@ import type { TSESLint } from '@typescript-eslint/utils'
 
 import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
-import type { SortImportsNode } from './types'
+import type { SortImportsNode } from './node-types'
 
 import { UnreachableCaseError } from '../../utils/unreachable-case-error'
 

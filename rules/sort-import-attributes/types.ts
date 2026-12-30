@@ -1,8 +1,5 @@
-import type { TSESTree } from '@typescript-eslint/types'
-
 import type { RegexOption, TypeOption } from '../../types/common-options'
 import type { AllCommonOptions } from '../../types/all-common-options'
-import type { SortingNode } from '../../types/sorting-node'
 
 export type Options = Partial<
   {
@@ -28,9 +25,6 @@ export type Options = Partial<
     CustomGroupMatchOptions
   >
 >[]
-
-export type SortImportAttributesSortingNode =
-  SortingNode<TSESTree.ImportAttribute>
 
 /**
  * Match options for a custom group.

@@ -7,9 +7,15 @@ import { AST_NODE_TYPES } from '@typescript-eslint/types'
 import type { Options } from './sort-constructor-parameters/types'
 
 import {
+  buildCustomGroupModifiersJsonSchema,
+  buildCustomGroupSelectorJsonSchema,
+  buildCommonGroupsJsonSchemas,
+} from '../utils/json-schemas/build-common-groups-json-schemas'
+import {
   matchesAstSelectorJsonSchema,
   buildUseConfigIfJsonSchema,
   buildCommonJsonSchemas,
+  buildRegexJsonSchema,
 } from '../utils/json-schemas/build-common-json-schemas'
 import {
   DEPENDENCY_ORDER_ERROR,
@@ -23,11 +29,20 @@ import {
   partitionByNewlineJsonSchema,
 } from '../utils/json-schemas/common-partition-json-schemas'
 import { sortConstructorParameters } from './sort-constructor-parameters/sort-constructor-parameters'
-import { buildCommonGroupsJsonSchemas } from '../utils/json-schemas/build-common-groups-json-schemas'
-import { additionalCustomGroupMatchOptionsJsonSchema } from './sort-constructor-parameters/types'
 import { isConstructorOverloaded } from './sort-constructor-parameters/is-constructor-overloaded'
+import { allModifiers, allSelectors } from './sort-constructor-parameters/types'
 import { buildAstListeners } from '../utils/build-ast-listeners'
 import { createEslintRule } from '../utils/create-eslint-rule'
+
+/**
+ * Additional custom group match options JSON schema. Used by ESLint to validate
+ * rule options at configuration time.
+ */
+let additionalCustomGroupMatchOptionsJsonSchema: Record<string, JSONSchema4> = {
+  modifiers: buildCustomGroupModifiersJsonSchema(allModifiers),
+  selector: buildCustomGroupSelectorJsonSchema(allSelectors),
+  decoratorNamePattern: buildRegexJsonSchema(),
+}
 
 const ORDER_ERROR_ID = 'unexpectedConstructorParametersOrder'
 const GROUP_ORDER_ERROR_ID = 'unexpectedConstructorParametersGroupOrder'

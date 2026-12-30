@@ -1,4 +1,4 @@
-import type { SortModulesSortingNode, SortModulesNode } from './types'
+import type { SortModulesSortingNode, SortModulesNode } from './node-types'
 
 type SortModulesSortingNodeWithoutOverloadSignature = Omit<
   SortModulesSortingNode,

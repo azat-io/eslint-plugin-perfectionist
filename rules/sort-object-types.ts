@@ -4,34 +4,70 @@ import type { TSESTree } from '@typescript-eslint/types'
 
 import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
-import type { ObjectTypeParent, Options } from './sort-object-types/types'
+import type { ObjectTypeParent } from './sort-object-types/object-type-parent-types'
+import type { Options } from './sort-object-types/types'
 
 import {
-  additionalCustomGroupMatchOptionsJsonSchema,
-  additionalSortOptionsJsonSchema,
-  objectTypeParentTypes,
-  commonJsonSchemas,
-} from './sort-object-types/types'
+  buildCustomGroupModifiersJsonSchema,
+  buildCustomGroupSelectorJsonSchema,
+  buildCommonGroupsJsonSchemas,
+} from '../utils/json-schemas/build-common-groups-json-schemas'
+import {
+  matchesAstSelectorJsonSchema,
+  buildUseConfigIfJsonSchema,
+  buildCommonJsonSchemas,
+  buildRegexJsonSchema,
+} from '../utils/json-schemas/build-common-json-schemas'
 import {
   partitionByCommentJsonSchema,
   partitionByNewlineJsonSchema,
 } from '../utils/json-schemas/common-partition-json-schemas'
-import {
-  matchesAstSelectorJsonSchema,
-  buildUseConfigIfJsonSchema,
-} from '../utils/json-schemas/build-common-json-schemas'
 import {
   MISSED_SPACING_ERROR,
   EXTRA_SPACING_ERROR,
   GROUP_ORDER_ERROR,
   ORDER_ERROR,
 } from '../utils/report-errors'
-import { buildCommonGroupsJsonSchemas } from '../utils/json-schemas/build-common-groups-json-schemas'
+import {
+  SORT_BY_OPTION,
+  allModifiers,
+  allSelectors,
+} from './sort-object-types/types'
 import { computeParentNodesWithTypes } from '../utils/compute-parent-nodes-with-types'
 import { scopedRegexJsonSchema } from '../utils/json-schemas/scoped-regex-json-schema'
 import { sortObjectTypeElements } from './sort-object-types/sort-object-type-elements'
+import { objectTypeParentTypes } from './sort-object-types/object-type-parent-types'
 import { buildAstListeners } from '../utils/build-ast-listeners'
 import { createEslintRule } from '../utils/create-eslint-rule'
+
+/**
+ * Additional sort options JSON schema, used by ESLint to validate rule options.
+ */
+let additionalSortOptionsJsonSchema: Record<string, JSONSchema4> = {
+  sortBy: {
+    enum: [...SORT_BY_OPTION],
+    type: 'string',
+  },
+}
+
+/**
+ * Common options JSON schemas, used by ESLint to validate rule options and by
+ * `complete` to validate settings.
+ */
+export let commonJsonSchemas: Record<string, JSONSchema4> =
+  buildCommonJsonSchemas({
+    additionalSortProperties: additionalSortOptionsJsonSchema,
+  })
+
+/**
+ * Additional custom group match options JSON schema. Used by ESLint to validate
+ * rule options at configuration time.
+ */
+let additionalCustomGroupMatchOptionsJsonSchema: Record<string, JSONSchema4> = {
+  modifiers: buildCustomGroupModifiersJsonSchema(allModifiers),
+  selector: buildCustomGroupSelectorJsonSchema(allSelectors),
+  elementValuePattern: buildRegexJsonSchema(),
+}
 
 const ORDER_ERROR_ID = 'unexpectedObjectTypesOrder'
 const GROUP_ORDER_ERROR_ID = 'unexpectedObjectTypesGroupOrder'

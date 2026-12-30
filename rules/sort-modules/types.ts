@@ -1,20 +1,7 @@
-import type { JSONSchema4 } from '@typescript-eslint/utils/json-schema'
-import type { TSESTree } from '@typescript-eslint/types'
-
-import type { SortingNodeWithDependencies } from '../../utils/sort-nodes-by-dependencies'
 import type { NewlinesBetweenOption } from '../../types/common-groups-options'
 import type { RegexOption, TypeOption } from '../../types/common-options'
 import type { AllCommonOptions } from '../../types/all-common-options'
 import type { TsConfigOption } from '../../types/ts-config-option'
-
-import {
-  buildCustomGroupModifiersJsonSchema,
-  buildCustomGroupSelectorJsonSchema,
-} from '../../utils/json-schemas/build-common-groups-json-schemas'
-import {
-  buildCommonJsonSchemas,
-  buildRegexJsonSchema,
-} from '../../utils/json-schemas/build-common-json-schemas'
 
 /**
  * Configuration options for the sort-modules rule.
@@ -61,27 +48,6 @@ export type Options = [
     >
   >,
 ]
-
-export type SortModulesNode =
-  | TSESTree.ExportDefaultDeclaration
-  | TSESTree.ExportNamedDeclaration
-  | TSESTree.TSInterfaceDeclaration
-  | TSESTree.TSTypeAliasDeclaration
-  | TSESTree.FunctionDeclaration
-  | TSESTree.VariableDeclaration
-  | TSESTree.TSModuleDeclaration
-  | TSESTree.TSDeclareFunction
-  | TSESTree.TSEnumDeclaration
-  | TSESTree.ClassDeclaration
-
-/**
- * Represents a sorting node for a module statement.
- */
-export type SortModulesSortingNode = {
-  overloadSignatureImplementation: SortModulesNode | null
-  dependencyDetection: DependencyDetection
-  blockId: number
-} & SortingNodeWithDependencies<SortModulesNode>
 
 export type DependencyDetection = 'soft' | 'hard'
 
@@ -140,26 +106,4 @@ export let allModifiers = [
 ] as const
 export type Modifier = (typeof allModifiers)[number]
 
-/**
- * Ideally, we should generate as many schemas as there are selectors, and
- * ensure that users do not enter invalid modifiers for a given selector.
- */
-export let additionalCustomGroupMatchOptionsJsonSchema: Record<
-  string,
-  JSONSchema4
-> = {
-  modifiers: buildCustomGroupModifiersJsonSchema(allModifiers),
-  selector: buildCustomGroupSelectorJsonSchema(allSelectors),
-  decoratorNamePattern: buildRegexJsonSchema(),
-}
-
 export const USAGE_TYPE_OPTION = 'usage'
-
-/**
- * Common options JSON schemas, used by ESLint to validate rule options and by
- * `complete` to validate settings.
- */
-export let commonJsonSchemas: Record<string, JSONSchema4> =
-  buildCommonJsonSchemas({
-    allowedAdditionalTypeValues: [USAGE_TYPE_OPTION],
-  })

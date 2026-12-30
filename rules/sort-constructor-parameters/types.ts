@@ -1,15 +1,5 @@
-import type { JSONSchema4 } from '@typescript-eslint/utils/json-schema'
-import type { TSESTree } from '@typescript-eslint/types'
-
-import type { SortingNodeWithDependencies } from '../../utils/sort-nodes-by-dependencies'
 import type { RegexOption, TypeOption } from '../../types/common-options'
 import type { AllCommonOptions } from '../../types/all-common-options'
-
-import {
-  buildCustomGroupModifiersJsonSchema,
-  buildCustomGroupSelectorJsonSchema,
-} from '../../utils/json-schemas/build-common-groups-json-schemas'
-import { buildRegexJsonSchema } from '../../utils/json-schemas/build-common-json-schemas'
 
 /**
  * Configuration options for the sort-constructor-parameters rule.
@@ -40,9 +30,6 @@ export type Options = Partial<
     CustomGroupMatchOptions
   >
 >[]
-
-export type SortConstructorParametersSortingNode =
-  SortingNodeWithDependencies<TSESTree.Parameter>
 
 /**
  * Represents the type of constructor parameter selector. Note: Rest elements
@@ -109,16 +96,3 @@ export let allModifiers = [
   'private',
   'public',
 ] as const
-
-/**
- * Additional custom group match options JSON schema. Used by ESLint to validate
- * rule options at configuration time.
- */
-export let additionalCustomGroupMatchOptionsJsonSchema: Record<
-  string,
-  JSONSchema4
-> = {
-  modifiers: buildCustomGroupModifiersJsonSchema(allModifiers),
-  selector: buildCustomGroupSelectorJsonSchema(allSelectors),
-  decoratorNamePattern: buildRegexJsonSchema(),
-}

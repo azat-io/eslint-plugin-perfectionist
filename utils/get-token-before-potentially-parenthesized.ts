@@ -1,7 +1,7 @@
 import type { TSESTree } from '@typescript-eslint/types'
 import type { TSESLint } from '@typescript-eslint/utils'
 
-import * as ASTUtils from '@typescript-eslint/utils/ast-utils'
+import { getEnclosingParentheses } from './get-enclosing-parentheses'
 
 interface GetTokenBeforePotentiallyParenthesizedParameters {
   sourceCode: TSESLint.SourceCode
@@ -23,8 +23,6 @@ export function getTokenBeforePotentiallyParenthesized({
   node,
 }: GetTokenBeforePotentiallyParenthesizedParameters): TSESTree.Token | null {
   return sourceCode.getTokenBefore(
-    ASTUtils.isParenthesized(node, sourceCode) ?
-      sourceCode.getTokenBefore(node, ASTUtils.isOpeningParenToken)!
-    : node,
+    getEnclosingParentheses({ sourceCode, node })?.opening ?? node,
   )
 }

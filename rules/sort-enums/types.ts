@@ -1,11 +1,5 @@
-import type { JSONSchema4 } from '@typescript-eslint/utils/json-schema'
-import type { TSESTree } from '@typescript-eslint/types'
-
-import type { SortingNodeWithDependencies } from '../../utils/sort-nodes-by-dependencies'
 import type { RegexOption, TypeOption } from '../../types/common-options'
 import type { AllCommonOptions } from '../../types/all-common-options'
-
-import { buildRegexJsonSchema } from '../../utils/json-schemas/build-common-json-schemas'
 
 export type MessageId =
   | typeof DEPENDENCY_ORDER_ERROR_ID
@@ -64,11 +58,6 @@ export type Options = Partial<
   >
 >[]
 
-export interface SortEnumsSortingNode extends SortingNodeWithDependencies<TSESTree.TSEnumMember> {
-  numericValue: number | null
-  value: string | null
-}
-
 /**
  * Match options for a custom group.
  */
@@ -87,14 +76,3 @@ export type Selector = (typeof allSelectors)[number]
 
 export let allModifiers = [] as const
 export type Modifier = (typeof allModifiers)[number]
-
-/**
- * Additional custom group match options JSON schema. Used by ESLint to validate
- * rule options at configuration time.
- */
-export let additionalCustomGroupMatchOptionsJsonSchema: Record<
-  string,
-  JSONSchema4
-> = {
-  elementValuePattern: buildRegexJsonSchema(),
-}

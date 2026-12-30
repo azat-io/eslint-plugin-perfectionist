@@ -1,23 +1,29 @@
+import type { JSONSchema4 } from '@typescript-eslint/utils/json-schema'
+
 import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
 import type { MessageId, Options } from './sort-objects/types'
 
-import {
-  additionalCustomGroupMatchOptionsJsonSchema,
-  additionalSortOptionsJsonSchema,
-  DEPENDENCY_ORDER_ERROR_ID,
-  MISSED_SPACING_ERROR_ID,
-  EXTRA_SPACING_ERROR_ID,
-  GROUP_ORDER_ERROR_ID,
-  commonJsonSchemas,
-  ORDER_ERROR_ID,
-} from './sort-objects/types'
 import {
   useExperimentalDependencyDetectionJsonSchema,
   matchesAstSelectorJsonSchema,
   buildUseConfigIfJsonSchema,
   buildRegexJsonSchema,
 } from '../utils/json-schemas/build-common-json-schemas'
+import {
+  DEPENDENCY_ORDER_ERROR_ID,
+  MISSED_SPACING_ERROR_ID,
+  EXTRA_SPACING_ERROR_ID,
+  GROUP_ORDER_ERROR_ID,
+  ORDER_ERROR_ID,
+  allModifiers,
+  allSelectors,
+} from './sort-objects/types'
+import {
+  buildCustomGroupModifiersJsonSchema,
+  buildCustomGroupSelectorJsonSchema,
+  buildCommonGroupsJsonSchemas,
+} from '../utils/json-schemas/build-common-groups-json-schemas'
 import {
   DEPENDENCY_ORDER_ERROR,
   MISSED_SPACING_ERROR,
@@ -29,11 +35,25 @@ import {
   partitionByCommentJsonSchema,
   partitionByNewlineJsonSchema,
 } from '../utils/json-schemas/common-partition-json-schemas'
-import { buildCommonGroupsJsonSchemas } from '../utils/json-schemas/build-common-groups-json-schemas'
+import {
+  additionalSortOptionsJsonSchema,
+  commonJsonSchemas,
+  defaultOptions,
+  sortObject,
+} from './sort-objects/sort-object'
 import { scopedRegexJsonSchema } from '../utils/json-schemas/scoped-regex-json-schema'
-import { defaultOptions, sortObject } from './sort-objects/sort-object'
 import { buildAstListeners } from '../utils/build-ast-listeners'
 import { createEslintRule } from '../utils/create-eslint-rule'
+
+/**
+ * Additional custom group match options JSON schema. Used by ESLint to validate
+ * rule options at configuration time.
+ */
+let additionalCustomGroupMatchOptionsJsonSchema: Record<string, JSONSchema4> = {
+  modifiers: buildCustomGroupModifiersJsonSchema(allModifiers),
+  selector: buildCustomGroupSelectorJsonSchema(allSelectors),
+  elementValuePattern: buildRegexJsonSchema(),
+}
 
 export default createEslintRule<Options, MessageId>({
   meta: {

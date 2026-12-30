@@ -73,9 +73,9 @@ let recommendedRules = {
 }
 
 /**
- * Rules are built with `@typescript-eslint`'s rule creator, whose `RuleModule`
- * describes a stricter context than ESLint's own `RuleDefinition`. The record
- * crosses to ESLint's types here, once for the whole plugin.
+ * Rules have the `RuleModule` type of `@typescript-eslint`, which describes a
+ * stricter context than ESLint's own `RuleDefinition`. The record crosses to
+ * ESLint's types here, once for the whole plugin.
  */
 let pluginRules: unknown = {
   ...recommendedRules,

@@ -153,62 +153,6 @@ let builtinPrefixOnlyModules = new Set([
 ])
 
 /**
- * Determines whether an import is internal or external to the project.
- *
- * Uses TypeScript's module resolution to accurately classify imports based on
- * whether they resolve to external libraries (node_modules) or internal project
- * files. Falls back to path-based heuristics when TypeScript is unavailable.
- *
- * @param options - Options for determining the group.
- * @param options.tsConfigOutput - TypeScript configuration for module
- *   resolution.
- * @param options.filename - Current file path for resolution context.
- * @param options.name - Import module specifier to classify.
- * @returns 'internal' for project modules, 'external' for dependencies, null
- *   for relative imports.
- */
-function getInternalOrExternalGroup({
-  tsConfigOutput,
-  filename,
-  name,
-}: {
-  tsConfigOutput: ReadClosestTsConfigByPathValue | null
-  filename: string
-  name: string
-}): 'internal' | 'external' | null {
-  let typescriptImport = getTypescriptImport()
-  if (!typescriptImport) {
-    return name.startsWith('.') || name.startsWith('/') ? null : 'external'
-  }
-
-  let isRelativeImport = typescriptImport.isExternalModuleNameRelative(name)
-  if (isRelativeImport) {
-    return null
-  }
-  if (!tsConfigOutput) {
-    return 'external'
-  }
-
-  let resolution = typescriptImport.resolveModuleName(
-    name,
-    filename,
-    tsConfigOutput.compilerOptions,
-    typescriptImport.sys,
-    tsConfigOutput.cache,
-  )
-  /**
-   * If the module can't be resolved, assume it is external.
-   */
-  if (typeof resolution.resolvedModule?.isExternalLibraryImport !== 'boolean') {
-    return 'external'
-  }
-
-  return resolution.resolvedModule.isExternalLibraryImport ?
-      'external'
-    : 'internal'
-}
-
-/**
  * Checks if a module is a Node.js or Bun builtin module.
  *
  * Handles various formats including 'node:' prefixed modules and subpath
@@ -241,6 +185,50 @@ function isCoreModule(value: string, environment: 'node' | 'bun'): boolean {
   }
 
   return environment === 'bun' && bunModules.has(value)
+}
+
+/**
+ * Determines whether an import is internal or external to the project.
+ *
+ * Uses TypeScript's module resolution to accurately classify imports based on
+ * whether they resolve to external libraries (node_modules) or internal project
+ * files. Falls back to path-based heuristics when TypeScript is unavailable.
+ *
+ * @param options - Options for determining the group.
+ * @param options.tsConfigOutput - TypeScript configuration for module
+ *   resolution.
+ * @param options.filename - Current file path for resolution context.
+ * @param options.name - Import module specifier to classify.
+ * @returns 'internal' for project modules, 'external' for dependencies, null
+ *   for relative imports.
+ */
+function getInternalOrExternalGroup({
+  tsConfigOutput,
+  filename,
+  name,
+}: {
+  tsConfigOutput: ReadClosestTsConfigByPathValue | null
+  filename: string
+  name: string
+}): 'internal' | 'external' | null {
+  if (isRelativeImport(name)) {
+    return null
+  }
+
+  /**
+   * If the module can't be resolved, assume it is external.
+   */
+  let resolvedModule = tsConfigOutput?.resolveModule(name, filename)
+  return resolvedModule?.isExternalLibraryImport === false ?
+      'internal'
+    : 'external'
+}
+
+function isRelativeImport(name: string): boolean {
+  let typescriptImport = getTypescriptImport()
+  return typescriptImport ?
+      typescriptImport.isExternalModuleNameRelative(name)
+    : name.startsWith('.') || name.startsWith('/')
 }
 
 /**

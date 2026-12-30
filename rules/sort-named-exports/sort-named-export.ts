@@ -1,13 +1,8 @@
 import type { TSESLint } from '@typescript-eslint/utils'
 import type { TSESTree } from '@typescript-eslint/types'
 
-import type {
-  SortNamedExportsSortingNode,
-  MessageId,
-  Modifier,
-  Selector,
-  Options,
-} from './types'
+import type { MessageId, Modifier, Selector, Options } from './types'
+import type { SortNamedExportsSortingNode } from './node-types'
 
 import {
   MISSED_SPACING_ERROR_ID,

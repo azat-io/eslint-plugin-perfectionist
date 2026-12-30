@@ -1,3 +1,5 @@
+import type { JSONSchema4 } from '@typescript-eslint/utils/json-schema'
+
 import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
 import type { MessageId, Options } from './sort-variable-declarations/types'
@@ -10,12 +12,12 @@ import {
   buildRegexJsonSchema,
 } from '../utils/json-schemas/build-common-json-schemas'
 import {
-  additionalCustomGroupMatchOptionsJsonSchema,
   DEPENDENCY_ORDER_ERROR_ID,
   MISSED_SPACING_ERROR_ID,
   EXTRA_SPACING_ERROR_ID,
   GROUP_ORDER_ERROR_ID,
   ORDER_ERROR_ID,
+  allSelectors,
 } from './sort-variable-declarations/types'
 import {
   DEPENDENCY_ORDER_ERROR,
@@ -25,6 +27,10 @@ import {
   ORDER_ERROR,
 } from '../utils/report-errors'
 import {
+  buildCustomGroupSelectorJsonSchema,
+  buildCommonGroupsJsonSchemas,
+} from '../utils/json-schemas/build-common-groups-json-schemas'
+import {
   partitionByCommentJsonSchema,
   partitionByNewlineJsonSchema,
 } from '../utils/json-schemas/common-partition-json-schemas'
@@ -32,9 +38,16 @@ import {
   sortVariableDeclaration,
   defaultOptions,
 } from './sort-variable-declarations/sort-variable-declaration'
-import { buildCommonGroupsJsonSchemas } from '../utils/json-schemas/build-common-groups-json-schemas'
 import { buildAstListeners } from '../utils/build-ast-listeners'
 import { createEslintRule } from '../utils/create-eslint-rule'
+
+/**
+ * Additional custom group match options JSON schema. Used by ESLint to validate
+ * rule options at configuration time.
+ */
+let additionalCustomGroupMatchOptionsJsonSchema: Record<string, JSONSchema4> = {
+  selector: buildCustomGroupSelectorJsonSchema(allSelectors),
+}
 
 export default createEslintRule<Options, MessageId>({
   meta: {

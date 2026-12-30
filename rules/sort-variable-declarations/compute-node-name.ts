@@ -2,7 +2,7 @@ import type { TSESLint } from '@typescript-eslint/utils'
 
 import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
-import type { SortVariableDeclarationsNode } from './types'
+import type { SortVariableDeclarationsNode } from './node-types'
 
 import { UnreachableCaseError } from '../../utils/unreachable-case-error'
 

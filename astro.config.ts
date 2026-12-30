@@ -29,8 +29,6 @@ export default defineConfig({
         'eslint/universal',
         '@typescript-eslint/parser',
         '@typescript-eslint/types',
-        '@typescript-eslint/utils/ast-utils',
-        '@typescript-eslint/utils/eslint-utils',
         'natural-orderby',
       ],
       rolldownOptions: {

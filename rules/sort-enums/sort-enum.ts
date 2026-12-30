@@ -3,13 +3,8 @@ import type { TSESTree } from '@typescript-eslint/types'
 
 import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
-import type {
-  SortEnumsSortingNode,
-  MessageId,
-  Selector,
-  Modifier,
-  Options,
-} from './types'
+import type { MessageId, Selector, Modifier, Options } from './types'
+import type { SortEnumsSortingNode } from './node-types'
 
 import {
   DEPENDENCY_ORDER_ERROR_ID,

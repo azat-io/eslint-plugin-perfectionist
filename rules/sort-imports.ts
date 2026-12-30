@@ -1,23 +1,17 @@
+import type { JSONSchema4 } from '@typescript-eslint/utils/json-schema'
 import type { TSESLint } from '@typescript-eslint/utils'
 import type { TSESTree } from '@typescript-eslint/types'
 
 import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
-import type {
-  SortImportsSortingNode,
-  Modifier,
-  Selector,
-  Options,
-} from './sort-imports/types'
+import type { SortImportsSortingNode } from './sort-imports/node-types'
+import type { Modifier, Selector, Options } from './sort-imports/types'
 
 import {
-  additionalCustomGroupMatchOptionsJsonSchema,
-  additionalSortOptionsJsonSchema,
-  TYPE_IMPORT_FIRST_TYPE_OPTION,
-  commonJsonSchemas,
-  allModifiers,
-  allSelectors,
-} from './sort-imports/types'
+  buildCustomGroupModifiersJsonSchema,
+  buildCustomGroupSelectorJsonSchema,
+  buildCommonGroupsJsonSchemas,
+} from '../utils/json-schemas/build-common-groups-json-schemas'
 import {
   MISSED_COMMENT_ABOVE_ERROR,
   DEPENDENCY_ORDER_ERROR,
@@ -28,15 +22,21 @@ import {
 } from '../utils/report-errors'
 import {
   useExperimentalDependencyDetectionJsonSchema,
+  buildCommonJsonSchemas,
   buildRegexJsonSchema,
 } from '../utils/json-schemas/build-common-json-schemas'
 import {
   partitionByCommentJsonSchema,
   partitionByNewlineJsonSchema,
 } from '../utils/json-schemas/common-partition-json-schemas'
+import {
+  TYPE_IMPORT_FIRST_TYPE_OPTION,
+  SORT_BY_OPTION,
+  allModifiers,
+  allSelectors,
+} from './sort-imports/types'
 import { populateSortingNodeGroupsWithDependencies } from '../utils/populate-sorting-node-groups-with-dependencies'
 import { isNonExternalReferenceTsImportEquals } from './sort-imports/is-non-external-reference-ts-import-equals'
-import { buildCommonGroupsJsonSchemas } from '../utils/json-schemas/build-common-groups-json-schemas'
 import { validateNewlinesAndPartitionConfig } from '../utils/validate-newlines-and-partition-config'
 import { buildOptionsByGroupIndexComputer } from '../utils/build-options-by-group-index-computer'
 import { computeDependenciesBySortingNode } from '../utils/compute-dependencies-by-sorting-node'
@@ -69,6 +69,31 @@ import { rangeToDiff } from '../utils/range-to-diff'
 import { getSettings } from '../utils/get-settings'
 import { isSortable } from '../utils/is-sortable'
 import { complete } from '../utils/complete'
+
+/**
+ * Ideally, we should generate as many schemas as there are selectors, and
+ * ensure that users do not enter invalid modifiers for a given selector.
+ */
+let additionalCustomGroupMatchOptionsJsonSchema: Record<string, JSONSchema4> = {
+  modifiers: buildCustomGroupModifiersJsonSchema(allModifiers),
+  selector: buildCustomGroupSelectorJsonSchema(allSelectors),
+}
+
+let additionalSortOptionsJsonSchema: Record<string, JSONSchema4> = {
+  sortBy: {
+    enum: [...SORT_BY_OPTION],
+    type: 'string',
+  },
+}
+
+/**
+ * Common options JSON schemas, used by ESLint to validate rule options and by
+ * `complete` to validate settings.
+ */
+let commonJsonSchemas: Record<string, JSONSchema4> = buildCommonJsonSchemas({
+  allowedAdditionalTypeValues: [TYPE_IMPORT_FIRST_TYPE_OPTION],
+  additionalSortProperties: additionalSortOptionsJsonSchema,
+})
 
 const ORDER_ERROR_ID = 'unexpectedImportsOrder'
 const GROUP_ORDER_ERROR_ID = 'unexpectedImportsGroupOrder'
