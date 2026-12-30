@@ -4,12 +4,12 @@ import type { TSESLint } from '@typescript-eslint/utils'
 import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
 import type { NodeValuesComputer } from '../../utils/scoped-regex/matches-scoped-expressions'
+import type { ObjectParentType, ObjectParent } from './object-parent-types'
 import type { ScopedRegexOption } from '../../types/scoped-regex-option'
-import type { ObjectParentType, ObjectParent } from './types'
 
 import { matchesScopedExpressions } from '../../utils/scoped-regex/matches-scoped-expressions'
 import { UnreachableCaseError } from '../../utils/unreachable-case-error'
-import { objectParentTypes } from './types'
+import { objectParentTypes } from './object-parent-types'
 
 /**
  * Checks if the object passes the declaration comment matches filter.

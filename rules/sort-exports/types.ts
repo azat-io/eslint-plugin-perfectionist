@@ -1,12 +1,5 @@
-import type { JSONSchema4 } from '@typescript-eslint/utils/json-schema'
-
 import type { AllCommonOptions } from '../../types/all-common-options'
 import type { TypeOption } from '../../types/common-options'
-
-import {
-  buildCustomGroupModifiersJsonSchema,
-  buildCustomGroupSelectorJsonSchema,
-} from '../../utils/json-schemas/build-common-groups-json-schemas'
 
 /**
  * Configuration options for the sort-exports rule.
@@ -79,15 +72,3 @@ export let allModifiers = [
   'multiline',
   'singleline',
 ] as const
-
-/**
- * Additional custom group match options JSON schema. Used by ESLint to validate
- * rule options at configuration time.
- */
-export let additionalCustomGroupMatchOptionsJsonSchema: Record<
-  string,
-  JSONSchema4
-> = {
-  modifiers: buildCustomGroupModifiersJsonSchema(allModifiers),
-  selector: buildCustomGroupSelectorJsonSchema(allSelectors),
-}

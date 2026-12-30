@@ -1,22 +1,6 @@
-import type { JSONSchema4 } from '@typescript-eslint/utils/json-schema'
-import type { TSESTree } from '@typescript-eslint/types'
-
-import { AST_NODE_TYPES } from '@typescript-eslint/types'
-
-import type { SortingNodeWithDependencies } from '../../utils/sort-nodes-by-dependencies'
 import type { RegexOption, TypeOption } from '../../types/common-options'
 import type { ScopedRegexOption } from '../../types/scoped-regex-option'
 import type { AllCommonOptions } from '../../types/all-common-options'
-import type { NodeOfType } from '../../types/node-of-type'
-
-import {
-  buildCustomGroupModifiersJsonSchema,
-  buildCustomGroupSelectorJsonSchema,
-} from '../../utils/json-schemas/build-common-groups-json-schemas'
-import {
-  buildCommonJsonSchemas,
-  buildRegexJsonSchema,
-} from '../../utils/json-schemas/build-common-json-schemas'
 
 export type MessageId =
   | typeof DEPENDENCY_ORDER_ERROR_ID
@@ -117,28 +101,6 @@ export type Options = Partial<
   >
 >[]
 
-export type SortObjectsSortingNode = {
-  /**
-   * The string representation of the property's value. Used when sorting by
-   * value instead of name.
-   */
-  value: string
-} & SortingNodeWithDependencies<SortObjectsNode>
-
-export type SortObjectsNode = TSESTree.Property
-
-interface AdditionalSortOptions {
-  sortBy: SortByOption
-}
-
-export let objectParentTypes = [
-  AST_NODE_TYPES.VariableDeclarator,
-  AST_NODE_TYPES.CallExpression,
-  AST_NODE_TYPES.Property,
-] as const
-export type ObjectParentType = (typeof objectParentTypes)[number]
-export type ObjectParent = NodeOfType<ObjectParentType>
-
 /**
  * Union type of all available modifiers for object members.
  *
@@ -178,6 +140,10 @@ interface CustomGroupMatchOptions {
   selector?: Selector
 }
 
+interface AdditionalSortOptions {
+  sortBy: SortByOption
+}
+
 /**
  * Array of all available selectors for object members.
  *
@@ -192,37 +158,5 @@ export let allSelectors = ['method', 'property', 'member'] as const
  */
 export let allModifiers = ['multiline'] as const
 
-const SORT_BY_OPTION = ['name', 'value'] as const
+export const SORT_BY_OPTION = ['name', 'value'] as const
 type SortByOption = (typeof SORT_BY_OPTION)[number]
-
-/**
- * Additional sort options JSON schema, Used by ESLint to validate rule options.
- */
-export let additionalSortOptionsJsonSchema: Record<string, JSONSchema4> = {
-  sortBy: {
-    enum: [...SORT_BY_OPTION],
-    type: 'string',
-  },
-}
-
-/**
- * Common options JSON schemas, used by ESLint to validate rule options and by
- * `complete` to validate settings.
- */
-export let commonJsonSchemas: Record<string, JSONSchema4> =
-  buildCommonJsonSchemas({
-    additionalSortProperties: additionalSortOptionsJsonSchema,
-  })
-
-/**
- * Additional custom group match options JSON schema. Used by ESLint to validate
- * rule options at configuration time.
- */
-export let additionalCustomGroupMatchOptionsJsonSchema: Record<
-  string,
-  JSONSchema4
-> = {
-  modifiers: buildCustomGroupModifiersJsonSchema(allModifiers),
-  selector: buildCustomGroupSelectorJsonSchema(allSelectors),
-  elementValuePattern: buildRegexJsonSchema(),
-}

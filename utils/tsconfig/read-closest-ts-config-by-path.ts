@@ -1,12 +1,13 @@
-import type ts from 'typescript'
+import type { CompilerOptions } from 'typescript'
 
 import * as path from 'node:path'
 import * as fs from 'node:fs'
 
 import {
-  type TypescriptImport,
-  getTypescriptImport,
-} from './get-typescript-import'
+  type ModuleResolver,
+  type TsConfigReader,
+  getTsConfigReader,
+} from './get-ts-config-reader'
 
 /**
  * Heavily inspired from:
@@ -14,19 +15,18 @@ import {
  */
 
 /**
- * Parsed TypeScript configuration with compiler options and module resolution
- * cache.
+ * Parsed TypeScript configuration with compiler options and module resolver.
  */
 export interface ReadClosestTsConfigByPathValue {
   /**
    * TypeScript compiler options including path mappings and module resolution
    * settings.
    */
-  compilerOptions: ts.CompilerOptions
+  compilerOptions: CompilerOptions
   /**
-   * Module resolution cache for efficient repeated resolutions.
+   * Resolves modules with the compiler options. Caches repeated resolutions.
    */
-  cache: ts.ModuleResolutionCache
+  resolveModule: ModuleResolver
 }
 
 /**
@@ -51,7 +51,8 @@ const IGNORED_DIAGNOSTIC_CODES = new Set([
 
 /**
  * Cache mapping directories to their nearest tsconfig file path. Speeds up
- * config resolution for files in the same directory.
+ * config resolution for files in the same directory. The keys include the root
+ * directory and the filename, since rules can search with different ones.
  */
 export let directoryCacheByPath = new Map<string, string>()
 
@@ -91,17 +92,18 @@ export function readClosestTsConfigByPath({
   contextCwd: string
   filePath: string
 }): ReadClosestTsConfigByPathValue | null {
-  let typescriptImport = getTypescriptImport()
-  if (!typescriptImport) {
+  let tsConfigReader = getTsConfigReader()
+  if (!tsConfigReader) {
     return null
   }
 
   let directory = path.dirname(filePath)
   let checkedDirectories = [directory]
+  let cacheKeyPrefix = `${tsconfigRootDir}\0${tsconfigFilename}\0`
 
   do {
     let tsconfigPath = path.join(directory, tsconfigFilename)
-    let cachedDirectory = directoryCacheByPath.get(directory)
+    let cachedDirectory = directoryCacheByPath.get(cacheKeyPrefix + directory)
 
     if (!cachedDirectory && fs.existsSync(tsconfigPath)) {
       cachedDirectory = tsconfigPath
@@ -109,9 +111,12 @@ export function readClosestTsConfigByPath({
 
     if (cachedDirectory) {
       for (let checkedDirectory of checkedDirectories) {
-        directoryCacheByPath.set(checkedDirectory, cachedDirectory)
+        directoryCacheByPath.set(
+          cacheKeyPrefix + checkedDirectory,
+          cachedDirectory,
+        )
       }
-      return getCompilerOptions(typescriptImport, contextCwd, cachedDirectory)
+      return getCompilerOptions(tsConfigReader, contextCwd, cachedDirectory)
     }
 
     /**
@@ -135,17 +140,17 @@ export function readClosestTsConfigByPath({
 /**
  * Parses a TypeScript configuration file and extracts compiler options.
  *
- * Reads and validates the tsconfig file, then creates a module resolution cache
- * for efficient import resolution. Results are cached to avoid re-parsing.
+ * Reads and validates the tsconfig file, then creates a module resolver.
+ * Results are cached to avoid re-parsing.
  *
- * @param typescriptImport - TypeScript library import.
+ * @param tsConfigReader - Reader for the installed version of TypeScript.
  * @param contextCwd - Current working directory for resolution.
  * @param filePath - Path to the tsconfig file to parse.
- * @returns Parsed compiler options and resolution cache.
+ * @returns Parsed compiler options and module resolver.
  * @throws {Error} If the config file cannot be read or parsed.
  */
 function getCompilerOptions(
-  typescriptImport: TypescriptImport,
+  tsConfigReader: TsConfigReader,
   contextCwd: string,
   filePath: string,
 ): ReadClosestTsConfigByPathValue {
@@ -153,20 +158,15 @@ function getCompilerOptions(
     return contentCacheByPath.get(filePath)!
   }
 
-  let configFileRead = typescriptImport.readConfigFile(
-    filePath,
-    typescriptImport.sys.readFile,
-  )
-
+  let configFileRead = tsConfigReader.readConfigFile(filePath)
   if (configFileRead.error) {
     throw new Error(
       `Error reading tsconfig file: ${JSON.stringify(configFileRead.error)}`,
     )
   }
 
-  let parsedContent = typescriptImport.parseJsonConfigFileContent(
+  let parsedContent = tsConfigReader.parseConfig(
     configFileRead.config,
-    typescriptImport.sys,
     path.dirname(filePath),
   )
   let fatalErrors = parsedContent.errors.filter(
@@ -178,15 +178,12 @@ function getCompilerOptions(
     )
   }
 
-  let cache = typescriptImport.createModuleResolutionCache(
-    contextCwd,
-    fileName => typescriptImport.sys.resolvePath(fileName),
-    parsedContent.options,
-  )
-
   let output: ReadClosestTsConfigByPathValue = {
+    resolveModule: tsConfigReader.createModuleResolver(
+      parsedContent.options,
+      contextCwd,
+    ),
     compilerOptions: parsedContent.options,
-    cache,
   }
 
   contentCacheByPath.set(filePath, output)

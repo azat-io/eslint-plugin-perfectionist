@@ -4,7 +4,7 @@ import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
 import type { NodeValuesComputer } from '../../utils/scoped-regex/matches-scoped-expressions'
 import type { ScopedRegexOption } from '../../types/scoped-regex-option'
-import type { ObjectParent } from './types'
+import type { ObjectParent } from './object-parent-types'
 
 import { computePropertyOrVariableDeclaratorName } from './compute-property-or-variable-declarator-name'
 import { matchesScopedExpressions } from '../../utils/scoped-regex/matches-scoped-expressions'

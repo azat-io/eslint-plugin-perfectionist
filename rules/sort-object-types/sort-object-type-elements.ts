@@ -3,17 +3,17 @@ import type { TSESTree } from '@typescript-eslint/types'
 
 import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
+import type { ObjectTypeParent } from './object-type-parent-types'
+import type { SortObjectTypesSortingNode } from './node-types'
+
+import { nameOrValueComparatorByOptionsComputer } from '../../utils/compare/name-or-value-comparator-by-options-computer'
 import {
-  type SortObjectTypesSortingNode,
-  type ObjectTypeParent,
-  commonJsonSchemas,
   type Modifier,
   type Selector,
   allModifiers,
   allSelectors,
   type Options,
 } from './types'
-import { nameOrValueComparatorByOptionsComputer } from '../../utils/compare/name-or-value-comparator-by-options-computer'
 import { validateNewlinesAndPartitionConfig } from '../../utils/validate-newlines-and-partition-config'
 import { buildOptionsByGroupIndexComputer } from '../../utils/build-options-by-group-index-computer'
 import { validateCustomSortConfig } from '../../utils/validate-custom-sort-config'
@@ -23,6 +23,7 @@ import { doesCustomGroupMatch } from '../../utils/does-custom-group-match'
 import { isNodeEslintDisabled } from '../../utils/is-node-eslint-disabled'
 import { validateGroupsConfig } from '../../utils/validate-groups-config'
 import { UnreachableCaseError } from '../../utils/unreachable-case-error'
+import { commonJsonSchemas, defaultOptions } from '../sort-object-types'
 import { isNodeOnSingleLine } from '../../utils/is-node-on-single-line'
 import { sortNodesByGroups } from '../../utils/sort-nodes-by-groups'
 import { reportAllErrors } from '../../utils/report-all-errors'
@@ -34,7 +35,6 @@ import { isMemberOptional } from './is-member-optional'
 import { rangeToDiff } from '../../utils/range-to-diff'
 import { getSettings } from '../../utils/get-settings'
 import { computeNodeName } from './compute-node-name'
-import { defaultOptions } from '../sort-object-types'
 import { isSortable } from '../../utils/is-sortable'
 import { complete } from '../../utils/complete'
 

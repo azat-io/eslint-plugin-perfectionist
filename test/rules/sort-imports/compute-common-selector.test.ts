@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { builtinModules } from 'node:module'
 
 import type { ReadClosestTsConfigByPathValue } from '../../../utils/tsconfig/read-closest-ts-config-by-path'
+import type { ModuleResolver } from '../../../utils/tsconfig/get-ts-config-reader'
 
 import { computeCommonSelectors } from '../../../rules/sort-imports/compute-common-selectors'
 
@@ -141,14 +142,14 @@ describe('compute-common-selector', () => {
       },
     )
 
-    it('should match with typescript if the import is resolved as internal', () => {
-      mockGetTypescriptImportReturnValue({
-        resolveModuleName: { isExternalLibraryImport: false },
-        isExternalModuleNameRelative: false,
-      })
-
+    it('should match if the import is resolved as internal', () => {
       expect(
-        computeCommonSelectors(buildParameters({ tsConfig: {}, name: 'foo' })),
+        computeCommonSelectors(
+          buildParameters({
+            tsConfig: { resolvedModule: { isExternalLibraryImport: false } },
+            name: 'foo',
+          }),
+        ),
       ).toContain('internal')
     })
   })
@@ -170,24 +171,15 @@ describe('compute-common-selector', () => {
       ).toContain('external')
     })
 
-    it("should match with typescript if the import can't be resolved", () => {
-      mockGetTypescriptImportReturnValue({
-        isExternalModuleNameRelative: false,
-      })
-
+    it.each([
+      ["can't be resolved", undefined],
+      ['is resolved without a known origin', {}],
+      ['is resolved as external', { isExternalLibraryImport: true }],
+    ])('should match if the import %s', (_case, resolvedModule) => {
       expect(
-        computeCommonSelectors(buildParameters({ tsConfig: {}, name: 'foo' })),
-      ).toContain('external')
-    })
-
-    it('should match with typescript if the import is resolved as external', () => {
-      mockGetTypescriptImportReturnValue({
-        resolveModuleName: { isExternalLibraryImport: true },
-        isExternalModuleNameRelative: false,
-      })
-
-      expect(
-        computeCommonSelectors(buildParameters({ tsConfig: {}, name: 'foo' })),
+        computeCommonSelectors(
+          buildParameters({ tsConfig: { resolvedModule }, name: 'foo' }),
+        ),
       ).toContain('external')
     })
   })
@@ -218,6 +210,7 @@ describe('compute-common-selector', () => {
     name,
   }: {
     tsConfig?: {
+      resolvedModule?: ReturnType<ModuleResolver>
       paths?: string[]
     }
     environment?: 'node' | 'bun'
@@ -233,7 +226,8 @@ describe('compute-common-selector', () => {
                 (tsConfig.paths ?? []).map(path => [path, ['*']]),
               ),
             },
-          } as ReadClosestTsConfigByPathValue)
+            resolveModule: () => tsConfig.resolvedModule,
+          } satisfies ReadClosestTsConfigByPathValue)
         : null,
       options: {
         internalPattern: internalPattern ?? [],
@@ -246,18 +240,10 @@ describe('compute-common-selector', () => {
 
   function mockGetTypescriptImportReturnValue({
     isExternalModuleNameRelative,
-    resolveModuleName,
   }: {
-    resolveModuleName?: { isExternalLibraryImport: boolean }
     isExternalModuleNameRelative: boolean
   }): void {
     let typescriptImport: unknown = {
-      resolveModuleName: () => ({
-        resolvedModule: {
-          isExternalLibraryImport:
-            resolveModuleName?.isExternalLibraryImport ?? null,
-        },
-      }),
       isExternalModuleNameRelative: () => isExternalModuleNameRelative,
     }
 

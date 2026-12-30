@@ -1,4 +1,4 @@
-import { createModuleResolutionCache, type CompilerOptions } from 'typescript'
+import { type CompilerOptions, resolveModuleName, sys } from 'typescript'
 import { vi } from 'vitest'
 
 import * as readClosestTsConfigUtilities from '../../utils/tsconfig/read-closest-ts-config-by-path'
@@ -10,11 +10,9 @@ export function mockReadClosestTsConfigByPathWith(
     readClosestTsConfigUtilities,
     'readClosestTsConfigByPath',
   ).mockReturnValue({
-    cache: createModuleResolutionCache(
-      '.',
-      filename => filename,
-      compilerOptions,
-    ),
+    resolveModule: (name, containingFile) =>
+      resolveModuleName(name, containingFile, compilerOptions, sys)
+        .resolvedModule,
     compilerOptions,
   })
 }

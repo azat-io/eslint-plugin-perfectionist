@@ -1,11 +1,5 @@
-import type { JSONSchema4 } from '@typescript-eslint/utils/json-schema'
-import type { TSESTree } from '@typescript-eslint/types'
-
 import type { RegexOption, TypeOption } from '../../types/common-options'
 import type { AllCommonOptions } from '../../types/all-common-options'
-import type { SortingNode } from '../../types/sorting-node'
-
-import { buildCustomGroupSelectorJsonSchema } from '../../utils/json-schemas/build-common-groups-json-schemas'
 
 /**
  * Configuration options for the sort-union-types rule.
@@ -35,8 +29,6 @@ export type Options = Partial<
     CustomGroupMatchOptions
   >
 >[]
-
-export type SortUnionOrIntersectionSortingNode = SortingNode<TSESTree.TypeNode>
 
 /**
  * Union type of all available selectors for union type members.
@@ -80,14 +72,3 @@ export let allSelectors = [
   'union',
 ] as const
 export let allModifiers = [] as const
-
-/**
- * Additional custom group match options JSON schema. Used by ESLint to validate
- * rule options at configuration time.
- */
-export let additionalCustomGroupMatchOptionsJsonSchema: Record<
-  string,
-  JSONSchema4
-> = {
-  selector: buildCustomGroupSelectorJsonSchema(allSelectors),
-}

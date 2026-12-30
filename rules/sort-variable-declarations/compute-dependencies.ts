@@ -2,7 +2,7 @@ import type { TSESTree } from '@typescript-eslint/types'
 
 import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
-import type { SortVariableDeclarationsNode } from './types'
+import type { SortVariableDeclarationsNode } from './node-types'
 
 import { isNodeImmediatelyCalled } from '../../utils/is-node-immediately-called'
 

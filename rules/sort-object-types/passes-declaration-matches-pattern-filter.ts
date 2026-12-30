@@ -1,12 +1,15 @@
 import type { TSESLint } from '@typescript-eslint/utils'
 
 import type { NodeValuesComputer } from '../../utils/scoped-regex/matches-scoped-expressions'
+import type {
+  ObjectTypeParentType,
+  ObjectTypeParent,
+} from './object-type-parent-types'
 import type { ScopedRegexOption } from '../../types/scoped-regex-option'
-import type { ObjectTypeParentType, ObjectTypeParent } from './types'
 
 import { matchesScopedExpressions } from '../../utils/scoped-regex/matches-scoped-expressions'
 import { computeNodeParentName } from './compute-node-parent-name'
-import { objectTypeParentTypes } from './types'
+import { objectTypeParentTypes } from './object-type-parent-types'
 
 /**
  * Checks whether the parent node's name matches the given pattern.

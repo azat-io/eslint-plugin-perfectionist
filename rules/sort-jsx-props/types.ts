@@ -1,13 +1,5 @@
-import type { JSONSchema4 } from '@typescript-eslint/utils/json-schema'
-
 import type { RegexOption, TypeOption } from '../../types/common-options'
 import type { AllCommonOptions } from '../../types/all-common-options'
-
-import {
-  buildCustomGroupModifiersJsonSchema,
-  buildCustomGroupSelectorJsonSchema,
-} from '../../utils/json-schemas/build-common-groups-json-schemas'
-import { buildRegexJsonSchema } from '../../utils/json-schemas/build-common-json-schemas'
 
 export type MessageId =
   | typeof MISSED_SPACING_ERROR_ID
@@ -118,16 +110,3 @@ export let allSelectors = ['prop'] as const
  * schema generation.
  */
 export let allModifiers = ['shorthand', 'multiline'] as const
-
-/**
- * Additional custom group match options JSON schema. Used by ESLint to validate
- * rule options at configuration time.
- */
-export let additionalCustomGroupMatchOptionsJsonSchema: Record<
-  string,
-  JSONSchema4
-> = {
-  modifiers: buildCustomGroupModifiersJsonSchema(allModifiers),
-  selector: buildCustomGroupSelectorJsonSchema(allSelectors),
-  elementValuePattern: buildRegexJsonSchema(),
-}

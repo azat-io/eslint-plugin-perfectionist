@@ -2,7 +2,7 @@ import type { TSESTree } from '@typescript-eslint/types'
 
 import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
-import type { SortImportsNode } from './types'
+import type { SortImportsNode } from './node-types'
 
 /**
  * Determines whether the given AST node is a non-external-reference TS import

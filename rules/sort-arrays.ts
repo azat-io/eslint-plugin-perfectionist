@@ -21,11 +21,13 @@ import {
   GROUP_ORDER_ERROR,
   ORDER_ERROR,
 } from '../utils/report-errors'
+import {
+  additionalCustomGroupMatchOptionsJsonSchema,
+  sortArray,
+} from './sort-arrays/sort-array'
 import { buildCommonGroupsJsonSchemas } from '../utils/json-schemas/build-common-groups-json-schemas'
-import { additionalCustomGroupMatchOptionsJsonSchema } from './sort-arrays/types'
 import { buildAstListeners } from '../utils/build-ast-listeners'
 import { createEslintRule } from '../utils/create-eslint-rule'
-import { sortArray } from './sort-arrays/sort-array'
 
 const ORDER_ERROR_ID = 'unexpectedArraysOrder'
 const GROUP_ORDER_ERROR_ID = 'unexpectedArraysGroupOrder'

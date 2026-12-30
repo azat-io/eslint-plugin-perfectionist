@@ -1,6 +1,7 @@
 import type { ComparatorByOptionsComputer } from '../../utils/compare/default-comparator-by-options-computer'
 import type { CommonOptions } from '../../types/common-options'
-import type { SortImportsSortingNode, Options } from './types'
+import type { SortImportsSortingNode } from './node-types'
+import type { Options } from './types'
 
 import {
   buildStringComparatorByOptionsComputer,

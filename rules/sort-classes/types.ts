@@ -1,16 +1,6 @@
-import type { JSONSchema4 } from '@typescript-eslint/utils/json-schema'
-import type { TSESTree } from '@typescript-eslint/types'
-
-import type { SortingNodeWithDependencies } from '../../utils/sort-nodes-by-dependencies'
 import type { NewlinesBetweenOption } from '../../types/common-groups-options'
 import type { RegexOption, TypeOption } from '../../types/common-options'
 import type { AllCommonOptions } from '../../types/all-common-options'
-
-import {
-  buildCustomGroupModifiersJsonSchema,
-  buildCustomGroupSelectorJsonSchema,
-} from '../../utils/json-schemas/build-common-groups-json-schemas'
-import { buildRegexJsonSchema } from '../../utils/json-schemas/build-common-json-schemas'
 
 export type MessageId =
   | typeof DEPENDENCY_ORDER_ERROR_ID
@@ -71,15 +61,6 @@ export type Options = Partial<
     CustomGroupMatchOptions
   >
 >[]
-
-export interface SortClassesSortingNode extends SortingNodeWithDependencies<TSESTree.ClassElement> {
-  overloadSignatureImplementation:
-    TSESTree.TSAbstractMethodDefinition | TSESTree.MethodDefinition | null
-
-  nameDetails: NodeNameDetails | null
-
-  isStatic: boolean
-}
 
 export interface NodeNameDetails {
   nameWithoutStartingHash: string
@@ -164,20 +145,3 @@ export let allModifiers = [
   'optional',
   'async',
 ] as const
-
-/**
- * Additional custom group match options JSON schema. Used by ESLint to validate
- * rule options at configuration time.
- *
- * Note: Ideally, we should generate as many schemas as there are selectors, and
- * ensure that users do not enter invalid modifiers for a given selector.
- */
-export let additionalCustomGroupMatchOptionsJsonSchema: Record<
-  string,
-  JSONSchema4
-> = {
-  modifiers: buildCustomGroupModifiersJsonSchema(allModifiers),
-  selector: buildCustomGroupSelectorJsonSchema(allSelectors),
-  decoratorNamePattern: buildRegexJsonSchema(),
-  elementValuePattern: buildRegexJsonSchema(),
-}

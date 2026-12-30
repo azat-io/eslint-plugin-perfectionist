@@ -3,7 +3,7 @@ import type { TSESLint } from '@typescript-eslint/utils'
 
 import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
-import type { ObjectTypeParent } from './types'
+import type { ObjectTypeParent } from './object-type-parent-types'
 
 import { UnreachableCaseError } from '../../utils/unreachable-case-error'
 

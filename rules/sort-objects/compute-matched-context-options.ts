@@ -3,7 +3,8 @@ import type { TSESLint } from '@typescript-eslint/utils'
 
 import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
-import type { ObjectParent, MessageId, Options } from './types'
+import type { ObjectParent } from './object-parent-types'
+import type { MessageId, Options } from './types'
 
 import { passesAllNamesMatchPatternFilter } from '../../utils/context-matching/passes-all-names-match-pattern-filter'
 import { computePropertyOrVariableDeclaratorName } from './compute-property-or-variable-declarator-name'
@@ -13,7 +14,7 @@ import { passesDeclarationCommentMatchesFilter } from './passes-declaration-comm
 import { passesAstSelectorFilter } from '../../utils/context-matching/passes-ast-selector-filter'
 import { computeParentNodesWithTypes } from '../../utils/compute-parent-nodes-with-types'
 import { UnreachableCaseError } from '../../utils/unreachable-case-error'
-import { objectParentTypes } from './types'
+import { objectParentTypes } from './object-parent-types'
 
 /**
  * Computes the matched context options for a given object node.

@@ -1,14 +1,5 @@
-import type { JSONSchema4 } from '@typescript-eslint/utils/json-schema'
-import type { TSESTree } from '@typescript-eslint/types'
-
 import type { RegexOption, TypeOption } from '../../types/common-options'
 import type { AllCommonOptions } from '../../types/all-common-options'
-import type { SortingNode } from '../../types/sorting-node'
-
-import {
-  buildCustomGroupModifiersJsonSchema,
-  buildCustomGroupSelectorJsonSchema,
-} from '../../utils/json-schemas/build-common-groups-json-schemas'
 
 export type MessageId =
   | typeof MISSED_SPACING_ERROR_ID
@@ -59,11 +50,6 @@ export type Options = Partial<
 >[]
 
 /**
- * Extended sorting node for named export specifiers.
- */
-export type SortNamedExportsSortingNode = SortingNode<TSESTree.ExportSpecifier>
-
-/**
  * Union type of all available modifiers for named exports.
  *
  * Modifiers distinguish between type exports and value exports.
@@ -109,15 +95,3 @@ export let allSelectors = ['export'] as const
  * Used for validation and configuration in the ESLint rule.
  */
 export let allModifiers = ['value', 'type'] as const
-
-/**
- * Additional custom group match options JSON schema. Used by ESLint to validate
- * rule options at configuration time.
- */
-export let additionalCustomGroupMatchOptionsJsonSchema: Record<
-  string,
-  JSONSchema4
-> = {
-  modifiers: buildCustomGroupModifiersJsonSchema(allModifiers),
-  selector: buildCustomGroupSelectorJsonSchema(allSelectors),
-}
