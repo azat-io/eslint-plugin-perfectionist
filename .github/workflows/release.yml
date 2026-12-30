@@ -22,17 +22,10 @@ jobs:
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
-          allowed-endpoints: |
-            api.github.com:443
-            api.openai.com:443
-            api.x.com:443
-            fulcio.sigstore.dev:443
-            github.com:443
-            registry.npmjs.org:443
-            rekor.sigstore.dev:443
+          allowed-endpoints: >
+            api.github.com:443 fulcio.sigstore.dev:443 github.com:443
+            registry.npmjs.org:443 rekor.sigstore.dev:443
             release-assets.githubusercontent.com:443
-            ${{ secrets.BLUESKY_HOST }}:443
-            ${{ secrets.MASTODON_HOST }}:443
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -59,8 +52,33 @@ jobs:
       - name: Publish Root Package to NPM
         run: npm publish --no-git-checks
 
-      - name: Restore Package JSON
-        run: git restore --source=HEAD --worktree -- package.json
+  announce:
+    name: Announce
+    needs: release
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            api.github.com:443 api.openai.com:443 api.x.com:443 github.com:443
+            registry.npmjs.org:443 release-assets.githubusercontent.com:443 ${{
+            secrets.BLUESKY_HOST }}:443 ${{ secrets.MASTODON_HOST }}:443
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Tools
+        uses: ./.github/actions/install-tools
+
+      - name: Install Dependencies
+        uses: ./.github/actions/install-dependencies
 
       - name: Check Release Type
         id: release-type
