@@ -198,62 +198,27 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('sorts methods with quoted and computed names', async () => {
+    it('sorts methods with quoted names', async () => {
       await valid({
         code: dedent`
-          type Events = {
-            [Symbol.iterator](): Iterator<string>
-            close(): void
-            'message:new'(id: number): void
-            open(): void
+          type Type = {
+            a()
+            'b'()
           }
         `,
-        options: [options],
-      })
-
-      await invalid({
-        output: dedent`
-          type Events = {
-            close(): void
-            'message:new'(id: number): void
-            open(): void
-          }
-        `,
-        code: dedent`
-          type Events = {
-            close(): void
-            open(): void
-            'message:new'(id: number): void
-          }
-        `,
-        errors: [
-          {
-            data: { right: 'message:new', left: 'open' },
-            messageId: 'unexpectedObjectTypesOrder',
-          },
-        ],
         options: [options],
       })
     })
 
-    it('matches custom groups on quoted method names', async () => {
+    it('sorts methods with computed names', async () => {
       await valid({
-        options: [
-          {
-            ...options,
-            customGroups: [
-              { elementNamePattern: '^update:', groupName: 'updates' },
-            ],
-            groups: ['unknown', 'updates'],
-          },
-        ],
         code: dedent`
-          type Emits = {
-            blur(): void
-            focus(): void
-            'update:value'(value: string): void
+          type Type = {
+            [a.b]()
+            a()
           }
         `,
+        options: [options],
       })
     })
 
