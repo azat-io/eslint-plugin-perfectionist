@@ -152,6 +152,30 @@ describe('sort-interfaces', () => {
       })
     })
 
+    it('sorts methods with quoted names', async () => {
+      await valid({
+        code: dedent`
+          interface Interface {
+            a()
+            'b'()
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('sorts methods with computed names', async () => {
+      await valid({
+        code: dedent`
+          interface Interface {
+            [a.b]()
+            a()
+          }
+        `,
+        options: [options],
+      })
+    })
+
     it('works with typescript index signature', async () => {
       await valid({
         code: dedent`
