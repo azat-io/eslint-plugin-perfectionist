@@ -2991,6 +2991,181 @@ describe('sort-modules', () => {
     testDependencyDetection(false)
 
     describe('experimental detection specific', () => {
+      it('keeps a base class before a subclass referenced lazily by a decorator', async () => {
+        await valid({
+          code: dedent`
+            class X {}
+            run()
+            @Component({ imports: [forwardRef(() => A)] })
+            export class B extends X {}
+
+            export class A extends B {}
+          `,
+          options: [options],
+        })
+      })
+
+      it('still sorts unrelated classes next to an inheritance cycle', async () => {
+        await invalid({
+          output: dedent`
+            class Z {
+              @Inject(forwardRef(() => A))
+              method() {}
+            }
+            class A extends Z {}
+            class B {}
+          `,
+          code: dedent`
+            class Z {
+              @Inject(forwardRef(() => A))
+              method() {}
+            }
+            class B {}
+            class A extends Z {}
+          `,
+          errors: [
+            {
+              messageId: 'unexpectedModulesOrder',
+              data: { right: 'A', left: 'B' },
+            },
+          ],
+          options: [options],
+        })
+      })
+
+      it('keeps callback dependencies that do not close a cycle', async () => {
+        await invalid({
+          errors: [
+            {
+              data: { nodeDependentOnRight: 'A', right: 'B' },
+              messageId: 'unexpectedModulesDependencyOrder',
+            },
+          ],
+          output: dedent`
+            class B {}
+
+            @Register(() => B)
+            class A {}
+          `,
+          code: dedent`
+            @Register(() => B)
+            class A {}
+
+            class B {}
+          `,
+          options: [options],
+        })
+      })
+
+      it('keeps the base before its subclass in overlapping decorator cycles', async () => {
+        await invalid({
+          errors: [
+            {
+              messageId: 'unexpectedModulesOrder',
+              data: { right: 'B', left: 'A' },
+            },
+            {
+              data: { nodeDependentOnRight: 'A', right: 'C' },
+              messageId: 'unexpectedModulesDependencyOrder',
+            },
+          ],
+          output: dedent`
+            @Register(() => C)
+            @Register(() => D)
+            class B {}
+            class C extends B {}
+            @Register(() => B)
+            class D {}
+            @Register(() => C)
+            class A {}
+          `,
+          code: dedent`
+            @Register(() => C)
+            class A {}
+            @Register(() => C)
+            @Register(() => D)
+            class B {}
+            class C extends B {}
+            @Register(() => B)
+            class D {}
+          `,
+          options: [options],
+        })
+      })
+
+      it('keeps independent inheritance cycles intact when sorting them', async () => {
+        await invalid({
+          output: dedent`
+            @Register(() => A)
+            class B {}
+            class A extends B {}
+            @Register(() => Y)
+            class Z {}
+            class Y extends Z {}
+          `,
+          code: dedent`
+            @Register(() => Y)
+            class Z {}
+            class Y extends Z {}
+            @Register(() => A)
+            class B {}
+            class A extends B {}
+          `,
+          errors: [
+            {
+              messageId: 'unexpectedModulesOrder',
+              data: { right: 'B', left: 'Y' },
+            },
+          ],
+          options: [options],
+        })
+      })
+
+      it('sorts dependencies of a cycle on the same side of a disabled declaration', async () => {
+        await invalid({
+          output: dedent`
+            class Q {}
+            @Register(() => M)
+            @Register(() => Q)
+            class Z {}
+            class M extends Z {}
+            // eslint-disable-next-line
+            class Y {}
+          `,
+          code: dedent`
+            @Register(() => M)
+            @Register(() => Q)
+            class Z {}
+            class M extends Z {}
+            class Q {}
+            // eslint-disable-next-line
+            class Y {}
+          `,
+          errors: [
+            {
+              data: { nodeDependentOnRight: 'Z', right: 'Q' },
+              messageId: 'unexpectedModulesDependencyOrder',
+            },
+          ],
+          linterOptions: { reportUnusedDisableDirectives: 'off' },
+          options: [options],
+        })
+      })
+
+      it('does not move a subclass past a disabled declaration', async () => {
+        await valid({
+          code: dedent`
+            @Register(() => A)
+            class Z {}
+            // eslint-disable-next-line
+            class X {}
+            class A extends Z {}
+          `,
+          linterOptions: { reportUnusedDisableDirectives: 'off' },
+          options: [options],
+        })
+      })
+
       it('detects dependencies in method decorators', async () => {
         await invalid({
           errors: [
