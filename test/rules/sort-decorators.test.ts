@@ -1010,6 +1010,49 @@ describe('sort-decorators', () => {
       })
     })
 
+    it('ignores blank lines inside block comments', async () => {
+      await valid({
+        code: dedent`
+          @a
+          /* docs
+
+           * more
+           */
+          @b
+          class Class {}
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedDecoratorsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          /* docs
+
+           * more
+           */
+          @a
+          @b
+          class Class {}
+        `,
+        code: dedent`
+          @b
+          /* docs
+
+           * more
+           */
+          @a
+          class Class {}
+        `,
+        options: [{ ...options, partitionByNewLine: true }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         options: [

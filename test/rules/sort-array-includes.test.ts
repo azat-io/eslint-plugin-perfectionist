@@ -1776,6 +1776,52 @@ describe('sort-array-includes', () => {
       })
     })
 
+    it('ignores blank lines inside block comments', async () => {
+      await valid({
+        code: dedent`
+          [
+            'a',
+            /* docs
+
+             * more
+             */
+            'b',
+          ].includes(value)
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+
+      await invalid({
+        output: dedent`
+          [
+            /* docs
+
+             * more
+             */
+            'a',
+            'b',
+          ].includes(value)
+        `,
+        code: dedent`
+          [
+            'b',
+            /* docs
+
+             * more
+             */
+            'a',
+          ].includes(value)
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedArrayIncludesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ ...options, partitionByNewLine: true }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       let newlinesOptions = [
         {

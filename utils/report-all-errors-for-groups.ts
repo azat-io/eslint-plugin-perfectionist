@@ -16,6 +16,7 @@ import { reportAllErrors } from './report-all-errors'
 export function reportAllErrorsForGroups<MessageIds extends string>({
   ignoreFirstNodeHighestBlockComment,
   optionsByGroupIndexComputer,
+  tokenValueToIgnoreBefore,
   availableMessageIds,
   sortingNodeGroups,
   context,
@@ -23,6 +24,7 @@ export function reportAllErrorsForGroups<MessageIds extends string>({
 }: Pick<
   ReportAllErrorsParameters<MessageIds, SortingNode>,
   | 'ignoreFirstNodeHighestBlockComment'
+  | 'tokenValueToIgnoreBefore'
   | 'availableMessageIds'
   | 'context'
   | 'options'
@@ -45,6 +47,7 @@ export function reportAllErrorsForGroups<MessageIds extends string>({
       ),
     ignoreFirstNodeHighestBlockComment,
     nodes: sortingNodeGroups.flat(),
+    tokenValueToIgnoreBefore,
     availableMessageIds,
     options,
     context,

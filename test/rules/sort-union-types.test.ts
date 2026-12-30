@@ -260,6 +260,173 @@ describe('sort-union-types', () => {
       })
     })
 
+    describe('comments above operators', () => {
+      it('moves comments to a first member without operator', async () => {
+        await invalid({
+          errors: [
+            {
+              messageId: 'unexpectedUnionTypesOrder',
+              data: { right: 'A', left: 'B' },
+            },
+          ],
+          output: dedent`
+            type Type =
+              // A
+              A
+              | B
+          `,
+          code: dedent`
+            type Type =
+              B
+              // A
+              | A
+          `,
+          options: [options],
+        })
+      })
+
+      it('moves comments above an operator on its own line', async () => {
+        await invalid({
+          errors: [
+            {
+              messageId: 'unexpectedUnionTypesOrder',
+              data: { right: 'A', left: 'B' },
+            },
+          ],
+          output: dedent`
+            type Type =
+              // A
+              |
+                A
+              |
+                B
+          `,
+          code: dedent`
+            type Type =
+              |
+                B
+              // A
+              |
+                A
+          `,
+          options: [options],
+        })
+      })
+
+      it('moves comments before an operator on the same line', async () => {
+        await invalid({
+          errors: [
+            {
+              messageId: 'unexpectedUnionTypesOrder',
+              data: { right: "'a'", left: "'b'" },
+            },
+          ],
+          output: dedent`
+            type T =
+              /* a */ | 'a'
+              /* b */ | 'b'
+          `,
+          code: dedent`
+            type T =
+              /* b */ | 'b'
+              /* a */ | 'a'
+          `,
+          options: [options],
+        })
+      })
+
+      it('moves comments while fixing newlines between groups', async () => {
+        await invalid({
+          errors: [
+            {
+              data: {
+                leftGroup: 'nullish',
+                rightGroup: 'named',
+                left: 'null',
+                right: 'A',
+              },
+              messageId: 'unexpectedUnionTypesGroupOrder',
+            },
+          ],
+          options: [
+            {
+              ...options,
+              groups: ['named', 'nullish'],
+              newlinesBetween: 1,
+            },
+          ],
+          output: dedent`
+            type Type =
+              // A
+              | A
+
+              | null
+          `,
+          code: dedent`
+            type Type =
+              | null
+              // A
+              | A
+          `,
+        })
+      })
+      it('keeps comments with parenthesized union members', async () => {
+        await invalid({
+          errors: [
+            {
+              messageId: 'unexpectedUnionTypesOrder',
+              data: { right: 'A & B', left: 'Z' },
+            },
+          ],
+          output: dedent`
+            type T =
+              /** A and B */
+              | (A & B)
+              /** Z */
+              | Z
+          `,
+          code: dedent`
+            type T =
+              /** Z */
+              | Z
+              /** A and B */
+              | (A & B)
+          `,
+          options: [options],
+        })
+      })
+
+      it('keeps blank lines inside moved block comments', async () => {
+        await invalid({
+          output: dedent`
+            type Type =
+              | A
+              /* B docs
+
+               * second paragraph
+               */
+              | B
+          `,
+          code: dedent`
+            type Type =
+              /* B docs
+
+               * second paragraph
+               */
+              | B
+              | A
+          `,
+          errors: [
+            {
+              messageId: 'unexpectedUnionTypesOrder',
+              data: { right: 'A', left: 'B' },
+            },
+          ],
+          options: [{ ...options, newlinesInside: 0 }],
+        })
+      })
+    })
+
     it('keeps multiline trailing block comments anchored when sorting', async () => {
       await invalid({
         errors: [
@@ -563,16 +730,16 @@ describe('sort-union-types', () => {
         output: dedent`
           type T =
             // Part: A
+            // Not partition comment
             | BBB
             | CC
-            // Not partition comment
             | D
             // Part: B
             | AAA
             | E
             // Part: C
-            | FFF
             // Not partition comment
+            | FFF
             | GG
         `,
         code: dedent`
@@ -999,6 +1166,49 @@ describe('sort-union-types', () => {
 
               | B
         `,
+      })
+    })
+
+    it('ignores blank lines inside block comments', async () => {
+      await valid({
+        code: dedent`
+          type Type =
+            | A
+            /* B docs
+
+             * second paragraph
+             */
+            | B
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+
+      await invalid({
+        output: dedent`
+          type Type =
+            /* A docs
+
+             * second paragraph
+             */
+            | A
+            | B
+        `,
+        code: dedent`
+          type Type =
+            | B
+            /* A docs
+
+             * second paragraph
+             */
+            | A
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedUnionTypesOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        options: [{ ...options, partitionByNewLine: true }],
       })
     })
 
@@ -2558,16 +2768,16 @@ describe('sort-union-types', () => {
         output: dedent`
           type T =
             // Part: A
+            // Not partition comment
             | BBB
             | CC
-            // Not partition comment
             | D
             // Part: B
             | AAA
             | E
             // Part: C
-            | FFF
             // Not partition comment
+            | FFF
             | GG
         `,
         code: dedent`
@@ -4172,16 +4382,16 @@ describe('sort-union-types', () => {
         output: dedent`
           type T =
             // Part: A
+            // Not partition comment
             | BBB
             | CC
-            // Not partition comment
             | D
             // Part: B
             | AAA
             | E
             // Part: C
-            | FFF
             // Not partition comment
+            | FFF
             | GG
         `,
         code: dedent`

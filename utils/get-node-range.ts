@@ -33,6 +33,12 @@ interface GetNodeRangeParameters {
   implicitDecorators: TSESTree.Decorator[] | undefined
 
   /**
+   * Value of the token that may precede the node. When the node has no comments
+   * directly above it, comments above this token are included in the range.
+   */
+  tokenValueToIgnoreBefore: undefined | string
+
+  /**
    * Whether to exclude the highest-level block comment from the range. Useful
    * for preserving file-level documentation comments in their original
    * position.
@@ -62,7 +68,8 @@ interface GetNodeRangeParameters {
  *
  * The function intelligently determines which comments should be included by:
  *
- * - Including comments directly above the node (no empty lines between)
+ * - Including comments directly above the node or before it on the same line (no
+ *   empty lines between)
  * - Stopping at partition comments (used to separate sections)
  * - Stopping at ESLint disable/enable comments
  * - Optionally excluding the highest block comment (e.g., file headers).
@@ -100,6 +107,7 @@ interface GetNodeRangeParameters {
  */
 export function getNodeRange({
   ignoreHighestBlockComment,
+  tokenValueToIgnoreBefore,
   implicitDecorators,
   sourceCode,
   options,
@@ -115,8 +123,8 @@ export function getNodeRange({
 
     let decoratorTopCommentStart = computeHighestCommentStart({
       comments: getCommentsBefore({ node: decorators[0], sourceCode }),
-      anchorLine: decorators[0].loc.start.line,
       ignoreHighestBlockComment,
+      sourceCode,
       options,
     })
     if (decoratorTopCommentStart !== undefined) {
@@ -140,9 +148,9 @@ export function getNodeRange({
   }
 
   let topCommentStart = computeHighestCommentStart({
-    comments: getCommentsBefore({ sourceCode, node }),
-    anchorLine: node.loc.start.line,
+    comments: getCommentsBefore({ tokenValueToIgnoreBefore, sourceCode, node }),
     ignoreHighestBlockComment,
+    sourceCode,
     options,
   })
   if (topCommentStart !== undefined) {
@@ -154,12 +162,14 @@ export function getNodeRange({
 
 function computeHighestCommentStart({
   ignoreHighestBlockComment,
-  anchorLine,
+  sourceCode,
   comments,
   options,
-}: Pick<GetNodeRangeParameters, 'ignoreHighestBlockComment' | 'options'> & {
+}: Pick<
+  GetNodeRangeParameters,
+  'ignoreHighestBlockComment' | 'sourceCode' | 'options'
+> & {
   comments: TSESTree.Comment[]
-  anchorLine: number
 }): undefined | number {
   let highestBlockComment = comments.find(comment => comment.type === 'Block')
   let highestCommentStart: undefined | number
@@ -182,12 +192,13 @@ function computeHighestCommentStart({
     }
 
     /**
-     * Check for newlines between comments or between the first comment and the
-     * node.
+     * Check for newlines between the comment and the comment or token that
+     * follows it.
      */
-    let previousCommentOrAnchorLine =
-      i === comments.length - 1 ? anchorLine : comments[i + 1]!.loc.start.line
-    if (comment.loc.end.line !== previousCommentOrAnchorLine - 1) {
+    let nextTokenOrComment = sourceCode.getTokenAfter(comment, {
+      includeComments: true,
+    })!
+    if (nextTokenOrComment.loc.start.line - comment.loc.end.line > 1) {
       break
     }
 

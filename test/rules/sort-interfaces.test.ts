@@ -355,6 +355,38 @@ describe('sort-interfaces', () => {
       })
     })
 
+    it('moves comments before an element on the same line', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedInterfacePropertiesOrder',
+            data: { right: 'b', left: 'c' },
+          },
+          {
+            messageId: 'unexpectedInterfacePropertiesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          interface Interface {
+            a: string
+            // Comment above B
+            /* B */ /** Doc B */ b: string
+            /** @deprecated */ c: string
+          }
+        `,
+        code: dedent`
+          interface Interface {
+            /** @deprecated */ c: string
+            // Comment above B
+            /* B */ /** Doc B */ b: string
+            a: string
+          }
+        `,
+        options: [options],
+      })
+    })
+
     it('keeps trailing comments attached when elements are reordered', async () => {
       await invalid({
         errors: [
@@ -2084,6 +2116,52 @@ describe('sort-interfaces', () => {
             newlinesInside: 0,
           },
         ],
+      })
+    })
+
+    it('ignores blank lines inside block comments', async () => {
+      await valid({
+        code: dedent`
+          interface Interface {
+            a: string
+            /* docs
+
+             * more
+             */
+            b: string
+          }
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+
+      await invalid({
+        output: dedent`
+          interface Interface {
+            /* docs
+
+             * more
+             */
+            a: string
+            b: string
+          }
+        `,
+        code: dedent`
+          interface Interface {
+            b: string
+            /* docs
+
+             * more
+             */
+            a: string
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedInterfacePropertiesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ ...options, partitionByNewLine: true }],
       })
     })
 

@@ -267,6 +267,52 @@ describe('sort-export-attributes', () => {
       })
     })
 
+    it('ignores blank lines inside block comments', async () => {
+      await valid({
+        code: dedent`
+          export { data } from 'module' with {
+            a: 'a',
+            /* docs
+
+             * more
+             */
+            b: 'b',
+          }
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+
+      await invalid({
+        output: dedent`
+          export { data } from 'module' with {
+            /* docs
+
+             * more
+             */
+            a: 'a',
+            b: 'b',
+          }
+        `,
+        code: dedent`
+          export { data } from 'module' with {
+            b: 'b',
+            /* docs
+
+             * more
+             */
+            a: 'a',
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedExportAttributesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ ...options, partitionByNewLine: true }],
+      })
+    })
+
     it('allows partitioning by comment patterns', async () => {
       await invalid({
         errors: [

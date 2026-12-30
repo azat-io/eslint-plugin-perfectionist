@@ -1900,6 +1900,49 @@ describe('sort-variable-declarations', () => {
       })
     })
 
+    it('ignores blank lines inside block comments', async () => {
+      await valid({
+        code: dedent`
+          let
+            a,
+            /* docs
+
+             * more
+             */
+            b
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedVariableDeclarationsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          let
+            /* docs
+
+             * more
+             */
+            a,
+            b
+        `,
+        code: dedent`
+          let
+            b,
+            /* docs
+
+             * more
+             */
+            a
+        `,
+        options: [{ ...options, partitionByNewLine: true }],
+      })
+    })
+
     it('adds newlines between groups when newlinesBetween is 1', async () => {
       await invalid({
         errors: [

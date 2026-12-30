@@ -34,6 +34,12 @@ export interface MakeFixesParameters<T extends SortingNode> {
   ignoreFirstNodeHighestBlockComment?: boolean
 
   /**
+   * Value of the token that precedes each node. Comments above this token move
+   * with the node that follows it.
+   */
+  tokenValueToIgnoreBefore?: string
+
+  /**
    * ESLint source code object for accessing comments and tokens.
    */
   sourceCode: TSESLint.SourceCode
@@ -111,6 +117,7 @@ export interface MakeFixesParameters<T extends SortingNode> {
 export function makeFixes<T extends SortingNode>({
   ignoreFirstNodeHighestBlockComment,
   newlinesBetweenValueGetter,
+  tokenValueToIgnoreBefore,
   hasCommentAboveMissing,
   sortedNodes,
   sourceCode,
@@ -120,6 +127,7 @@ export function makeFixes<T extends SortingNode>({
 }: MakeFixesParameters<T>): TSESLint.RuleFix[] {
   let orderFixes = makeOrderFixes({
     ignoreFirstNodeHighestBlockComment,
+    tokenValueToIgnoreBefore,
     sortedNodes,
     sourceCode,
     options,
@@ -145,11 +153,20 @@ export function makeFixes<T extends SortingNode>({
         groups: options.groups,
       },
       newlinesBetweenValueGetter,
+      tokenValueToIgnoreBefore,
       sortedNodes,
       sourceCode,
       fixer,
       nodes,
     })
+
+    if (tokenValueToIgnoreBefore) {
+      newlinesFixes = removeNewlinesFixesOverlappingOrderFixes({
+        newlinesFixes,
+        orderFixes,
+      })
+    }
+
     if (newlinesFixes.length > 0) {
       return [...orderFixes, ...newlinesFixes]
     }
@@ -171,5 +188,27 @@ export function makeFixes<T extends SortingNode>({
     sortedNodes,
     sourceCode,
     fixer,
+  })
+}
+
+function removeNewlinesFixesOverlappingOrderFixes({
+  newlinesFixes,
+  orderFixes,
+}: {
+  newlinesFixes: TSESLint.RuleFix[]
+  orderFixes: TSESLint.RuleFix[]
+}): TSESLint.RuleFix[] {
+  let orderIndex = 0
+
+  return newlinesFixes.filter(newlinesFix => {
+    let [start, end] = newlinesFix.range
+    let orderFix = orderFixes[orderIndex]
+
+    while (orderFix && orderFix.range[1] <= start) {
+      orderIndex++
+      orderFix = orderFixes[orderIndex]
+    }
+
+    return !orderFix || end <= orderFix.range[0]
   })
 }

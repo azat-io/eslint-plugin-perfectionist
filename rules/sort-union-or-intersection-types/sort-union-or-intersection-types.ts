@@ -212,6 +212,7 @@ export function sortUnionOrIntersectionTypes<MessageIds extends string>({
     reportAllErrorsForGroups<MessageIds>({
       optionsByGroupIndexComputer,
       sortingNodeGroups: [nodes],
+      tokenValueToIgnoreBefore,
       availableMessageIds,
       options,
       context,
