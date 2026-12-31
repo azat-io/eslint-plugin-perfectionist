@@ -47,6 +47,28 @@ describe('sort-variable-declarations', () => {
       })
     })
 
+    it('keeps a semicolon in place when a trailing comment is moved', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedVariableDeclarationsOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        output: dedent`
+          let
+            A, // a
+            B; // b
+        `,
+        code: dedent`
+          let
+            B, // b
+            A; // a
+        `,
+        options: [options],
+      })
+    })
+
     it('handles array and object destructuring in variable declarations', async () => {
       await valid({
         code: dedent`

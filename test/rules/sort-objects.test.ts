@@ -62,6 +62,33 @@ describe('sort-objects', () => {
       })
     })
 
+    it('does not put a line comment in front of a multiline comment', async () => {
+      await invalid({
+        output: [
+          'let obj = {',
+          '  a: 1,',
+          '  b: 2, // b',
+          ' /* multi',
+          '     line */',
+          '}',
+        ].join('\n'),
+        errors: [
+          {
+            messageId: 'unexpectedObjectsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        code: dedent`
+          let obj = {
+            b: 2, // b
+            a: 1, /* multi
+               line */
+          }
+        `,
+        options: [options],
+      })
+    })
+
     it('preserves object structure when sorting', async () => {
       await valid({
         code: dedent`

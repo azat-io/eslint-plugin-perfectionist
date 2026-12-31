@@ -264,6 +264,28 @@ describe('sort-intersection-types', () => {
       })
     })
 
+    it('keeps a semicolon in place when a trailing comment is moved', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedIntersectionTypesOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        output: dedent`
+          type Type =
+            & A // a
+            & B; // b
+        `,
+        code: dedent`
+          type Type =
+            & B // b
+            & A; // a
+        `,
+        options: [options],
+      })
+    })
+
     describe('comments above operators', () => {
       it('moves comments to a first member without operator', async () => {
         await invalid({
