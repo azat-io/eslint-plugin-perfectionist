@@ -12,7 +12,7 @@ if (!releases) {
     'https://api.github.com/repos/azat-io/eslint-plugin-perfectionist/releases?per_page=1000',
   )
   let json = (await data.json()) as unknown[]
-  releases = json.length.toString()
+  releases = String(json.length)
 }
 
 let stars = '2.9k'

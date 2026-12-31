@@ -256,7 +256,7 @@ function getStringAttribute(node: JsxElement, name: string): string | null {
 }
 
 function transformCodeTabs(node: JsxElement): Node[] | null {
-  let lang = getStringAttribute(node, 'lang') ?? null
+  let lang = getStringAttribute(node, 'lang')
   let tabs = getCodeTabsAttribute(node)
   if (!tabs || tabs.length === 0) {
     return null

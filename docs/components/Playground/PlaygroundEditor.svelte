@@ -50,15 +50,15 @@
     initial: string
 
     /**
-     * Called when the user changes the code. Changes made through the editor
-     * API, such as Sort or Clear, do not count.
+     * Called when the user changes the code. Changes made through the editor API,
+     * such as Sort or Clear, do not count.
      */
     onEdit(): void
   }
 
   /**
-   * Code longer than this is highlighted after a short pause instead of on
-   * every frame. Rebuilding the layer costs about 20 µs per token in Firefox.
+   * Code longer than this is highlighted after a short pause instead of on every
+   * frame. Rebuilding the layer costs about 20 µs per token in Firefox.
    */
   const INSTANT_LIMIT = 20_000
 
@@ -75,8 +75,7 @@
 
   /**
    * The pointer has to rest on underlined code this long before the tooltip
-   * shows. Moving to other underlined code while it is open updates it at
-   * once.
+   * shows. Moving to other underlined code while it is open updates it at once.
    */
   const HOVER_DELAY = 300
 
@@ -240,10 +239,10 @@
   }
 
   /**
-   * Opens the tooltip for an underlined token. It is anchored to the start of
-   * the underline on the token's line, so it stays still while the pointer
-   * moves along one underline. The layer is redrawn with new elements, so the
-   * same element always shows the same problems.
+   * Opens the tooltip for an underlined token. It is anchored to the start of the
+   * underline on the token's line, so it stays still while the pointer moves
+   * along one underline. The layer is redrawn with new elements, so the same
+   * element always shows the same problems.
    *
    * @param token - Underlined token under the pointer.
    */
@@ -282,11 +281,10 @@
   }
 
   /**
-   * Writes only the part of the text that changed, so the browser keeps a
-   * native undo entry: replacing the whole value from a selection that ends
-   * with a line break breaks redo in Chromium. Large changes set the value
-   * directly, see `NATIVE_WRITE_LINE_LIMIT`. Page scroll and focus are restored
-   * afterwards.
+   * Writes only the part of the text that changed, so the browser keeps a native
+   * undo entry: replacing the whole value from a selection that ends with a line
+   * break breaks redo in Chromium. Large changes set the value directly, see
+   * `NATIVE_WRITE_LINE_LIMIT`. Page scroll and focus are restored afterwards.
    *
    * @param element - Editor textarea.
    * @param from - Current text.
@@ -374,9 +372,9 @@
   }
 
   /**
-   * Builds the frame for the code on screen. Code over the size limit is drawn
-   * as plain text without underlines: the layer still sets the height of the
-   * editor, so the textarea can show all of it.
+   * Builds the frame for the code on screen. Code over the size limit is drawn as
+   * plain text without underlines: the layer still sets the height of the editor,
+   * so the textarea can show all of it.
    *
    * @returns Frame for the renderer.
    */

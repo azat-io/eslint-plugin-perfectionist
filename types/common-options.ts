@@ -195,8 +195,8 @@ export type RegexOption<AdditionalProperties extends object = object> =
  */
 type SpecialCharactersOption =
   /**
-   * Remove all special characters before comparison. Only alphanumeric
-   * characters are considered for sorting.
+   * Remove all special characters before comparison. Only alphanumeric characters
+   * are considered for sorting.
    */
   | 'remove'
 
@@ -223,14 +223,14 @@ type SpecialCharactersOption =
 type SingleRegexOption<AdditionalProperties> =
   | ({
       /**
-       * The regular expression pattern string. Will be compiled into a RegExp
-       * for matching.
+       * The regular expression pattern string. Will be compiled into a RegExp for
+       * matching.
        */
       pattern: string
 
       /**
-       * Optional RegExp flags to modify pattern matching behavior. Common
-       * flags: 'i' (case-insensitive), 'g' (global), 'm' (multiline).
+       * Optional RegExp flags to modify pattern matching behavior. Common flags:
+       * 'i' (case-insensitive), 'g' (global), 'm' (multiline).
        */
       flags?: string
     } & AdditionalProperties)
@@ -299,7 +299,7 @@ type OrderOption =
   | 'desc'
 
   /**
-   * Ascending order - from smallest to largest. Letters: A to Z, Numbers: 0 to
-   * 9, Length: shortest to longest.
+   * Ascending order - from smallest to largest. Letters: A to Z, Numbers: 0 to 9,
+   * Length: shortest to longest.
    */
   | 'asc'

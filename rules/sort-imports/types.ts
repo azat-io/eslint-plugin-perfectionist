@@ -16,8 +16,8 @@ export type Options = Partial<
     useExperimentalDependencyDetection: boolean
 
     /**
-     * Patterns to identify internal imports. Imports matching these patterns
-     * are categorized as 'internal'.
+     * Patterns to identify internal imports. Imports matching these patterns are
+     * categorized as 'internal'.
      */
     internalPattern: RegexOption[]
 

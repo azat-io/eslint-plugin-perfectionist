@@ -165,7 +165,7 @@ export function buildUseConfigIfJsonSchema({
 }
 
 export function buildTypeJsonSchema({
-  allowedAdditionalValues,
+  allowedAdditionalValues = [],
 }: {
   allowedAdditionalValues: undefined | string[]
 }): JSONSchema4 {
@@ -177,7 +177,7 @@ export function buildTypeJsonSchema({
       'custom',
       'unsorted',
       'subgroup-order',
-      ...(allowedAdditionalValues ?? []),
+      ...allowedAdditionalValues,
     ],
     description: 'Specifies the sorting method.',
     type: 'string',

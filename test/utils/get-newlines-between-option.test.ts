@@ -363,11 +363,11 @@ describe('getNewlinesBetweenOption', () => {
 
   function buildParameters({
     nextNodeGroupIndexGroup = 'group2',
+    groups = ['group1', 'group2'],
     sortingNodeGroup = 'group1',
     newlinesInside = 'ignore',
+    customGroups = [],
     newlinesBetween,
-    customGroups,
-    groups,
   }: {
     customGroups?: CustomGroupsOption<string, unknown, unknown>
     newlinesBetween: NewlinesBetweenOption
@@ -376,19 +376,18 @@ describe('getNewlinesBetweenOption', () => {
     sortingNodeGroup?: string
     groups?: GroupsOptions
   }): GetNewlinesBetweenOptionParameters {
-    let finalGroups = groups ?? ['group1', 'group2']
     return {
       options: {
-        customGroups: customGroups ?? [],
-        groups: finalGroups,
         newlinesBetween,
         newlinesInside,
+        customGroups,
+        groups,
       },
       nextNodeGroupIndex: generateNodeGroupIndex(
-        finalGroups,
+        groups,
         nextNodeGroupIndexGroup,
       ),
-      nodeGroupIndex: generateNodeGroupIndex(finalGroups, sortingNodeGroup),
+      nodeGroupIndex: generateNodeGroupIndex(groups, sortingNodeGroup),
     }
   }
 

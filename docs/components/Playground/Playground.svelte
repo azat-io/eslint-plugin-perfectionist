@@ -156,8 +156,8 @@
   }
 
   /**
-   * GitHub rejects issue URLs much longer than this, so a longer playground
-   * link is left out of the report link.
+   * GitHub rejects issue URLs much longer than this, so a longer playground link
+   * is left out of the report link.
    */
   const REPORT_LINK_LIMIT = 6000
 
@@ -172,9 +172,9 @@
   const IDLE_ANNOUNCE_DELAY = 1500
 
   /**
-   * A lint whose result comes later than this after the last change shows that
-   * it is running. Typing gets its result sooner, so the previous result stays
-   * on screen without blinking.
+   * A lint whose result comes later than this after the last change shows that it
+   * is running. Typing gets its result sooner, so the previous result stays on
+   * screen without blinking.
    */
   const SLOW_LINT_DELAY = 500
 
@@ -203,8 +203,8 @@
   let optionsText = $state('')
 
   /**
-   * Options of rules other than the current one, so choosing a rule again
-   * brings its options back.
+   * Options of rules other than the current one, so choosing a rule again brings
+   * its options back.
    */
   let optionsByRule: Partial<Record<string, string>> = {}
   let lint = $state<LintState>(INITIAL_LINT_STATE)
@@ -255,8 +255,8 @@
   let detailsId = `${id}-details`
 
   /**
-   * Path of the page the island belongs to. The router changes the URL before
-   * it swaps the page, so events and writes for another path are ignored.
+   * Path of the page the island belongs to. The router changes the URL before it
+   * swaps the page, so events and writes for another path are ignored.
    */
   let path = ''
 
@@ -277,8 +277,8 @@
   let slowLintTimer: ReturnType<typeof setTimeout> | undefined
 
   /**
-   * The result for the current input has taken longer than `SLOW_LINT_DELAY`.
-   * The previous result on screen is then out of date.
+   * The result for the current input has taken longer than `SLOW_LINT_DELAY`. The
+   * previous result on screen is then out of date.
    */
   let lintSlow = $state(false)
   let idleTimer: ReturnType<typeof setTimeout> | undefined
@@ -326,9 +326,7 @@
   let tooLarge = $derived(code.length > CODE_SIZE_LIMIT)
   let settings = $derived(JSON.stringify([rule, type, order, optionsText]))
   let example = $derived(getExample(rule))
-  let canUndo = $derived(
-    sorted !== null && sorted.code === code && sorted.settings === settings,
-  )
+  let canUndo = $derived(sorted?.code === code && sorted.settings === settings)
   let canSortAgain = $derived(
     lint.result?.kind === 'result' && lint.result.output !== code,
   )
@@ -368,9 +366,9 @@
   let report = $derived(getReport())
 
   /**
-   * Describes the state in one line for the status bar. While new code is
-   * linted, the previous result stays on screen, so the line does not blink on
-   * every key press.
+   * Describes the state in one line for the status bar. While new code is linted,
+   * the previous result stays on screen, so the line does not blink on every key
+   * press.
    *
    * @returns Status text and tone.
    */
@@ -505,8 +503,8 @@
   }
 
   /**
-   * Applies a hash that changed from outside, for example through Back or a
-   * link to another example. A change during Sort waits until it ends.
+   * Applies a hash that changed from outside, for example through Back or a link
+   * to another example. A change during Sort waits until it ends.
    */
   async function readHash(): Promise<void> {
     let { pathname, hash } = location
@@ -549,11 +547,11 @@
   }
 
   /**
-   * Builds a link to a new bug report with the versions, the playground link,
-   * the rule in the title and the code, config and output in "Code example".
-   * GitHub fills issue form fields from query parameters named after their ids.
-   * When the whole text does not fit into a URL, the link leaves the code out
-   * and the text goes to the clipboard on click instead.
+   * Builds a link to a new bug report with the versions, the playground link, the
+   * rule in the title and the code, config and output in "Code example". GitHub
+   * fills issue form fields from query parameters named after their ids. When the
+   * whole text does not fit into a URL, the link leaves the code out and the text
+   * goes to the clipboard on click instead.
    *
    * @returns Link and, when it did not fit, the text to copy.
    */
@@ -626,8 +624,8 @@
 
   /**
    * Restores the state from the hash, or from the session copy when the hash is
-   * empty. Clicking Playground in the header reloads this page without the
-   * hash, and the session copy keeps the code.
+   * empty. Clicking Playground in the header reloads this page without the hash,
+   * and the session copy keeps the code.
    */
   async function restore(): Promise<void> {
     let { hash } = location
@@ -1104,8 +1102,8 @@
   }
 
   /**
-   * Returns the rule setup of the last result when it belongs to the current
-   * rule settings.
+   * Returns the rule setup of the last result when it belongs to the current rule
+   * settings.
    *
    * @returns Setup, or `null` while none matches.
    */
@@ -1132,8 +1130,8 @@
   }
 
   /**
-   * Puts the example of the current rule into the editor. Cmd/Ctrl+Z brings
-   * back the previous code.
+   * Puts the example of the current rule into the editor. Cmd/Ctrl+Z brings back
+   * the previous code.
    */
   function loadExample(): void {
     editor?.replaceAll(example)
@@ -1170,8 +1168,7 @@
    * Typing only leads here after a pause, so screen readers do not hear every
    * intermediate count.
    *
-   * @param force - Read it even if it has not changed, after an explicit
-   *   action.
+   * @param force - Read it even if it has not changed, after an explicit action.
    */
   function queueAnnouncement(force = false): void {
     announcePending = true

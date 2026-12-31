@@ -25,8 +25,8 @@ export type Options = Partial<
       allNamesMatchPattern?: RegexOption
 
       /**
-       * AST selector to match against ClassDeclaration or
-       * TSInterfaceDeclaration nodes.
+       * AST selector to match against ClassDeclaration or TSInterfaceDeclaration
+       * nodes.
        */
       matchesAstSelector?: string
     }

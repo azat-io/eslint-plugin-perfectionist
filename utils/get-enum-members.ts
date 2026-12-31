@@ -7,8 +7,9 @@ import type { TSESTree } from '@typescript-eslint/types'
  *
  * - Newer parser versions wrap enum members in `body.members` and deprecate
  *   `members` on the enum node.
- * - Older parser versions expose members directly on the enum node as `members`.
- *   The fallback keeps backward compatibility with older parser releases.
+ * - Older parser versions expose members directly on the enum node as
+ *   `members`. The fallback keeps backward compatibility with older parser
+ *   releases.
  *
  * @example
  *

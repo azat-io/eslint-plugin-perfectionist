@@ -404,8 +404,7 @@ describe('readClosestTsConfigByPath', () => {
           'stops after the drive root when tsconfigRootDir is %s',
           tsconfigRootDirectory => {
             /**
-             * An endless search would hang the test worker, so the mock stops
-             * it.
+             * An endless search would hang the test worker, so the mock stops it.
              */
             mockExistsSync.mockImplementation(() => {
               if (mockExistsSync.mock.calls.length > 10) {

@@ -52,8 +52,8 @@ export function computeDependenciesBySortingNode<
   let returnValue = new Map<T, T[]>()
 
   let references = computeDeepScopeReferences(
-    sortingNodes.flatMap(({ implicitDecorators, node }) => [
-      ...(implicitDecorators ?? []),
+    sortingNodes.flatMap(({ implicitDecorators = [], node }) => [
+      ...implicitDecorators,
       node,
     ]),
     sourceCode,

@@ -37,8 +37,8 @@ export interface GetNewlinesBetweenOptionParameters {
  * result is based on the global `newlinesBetween` option and the custom groups,
  * which can override the global option.
  *
- * - If the two nodes are in the same custom group, the `newlinesInside` option of
- *   the group is used.
+ * - If the two nodes are in the same custom group, the `newlinesInside` option
+ *   of the group is used.
  *
  * @param props - The function arguments.
  * @param props.nextNodeGroupIndex - The next node index to sort.

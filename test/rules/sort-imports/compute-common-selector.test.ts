@@ -204,8 +204,8 @@ describe('compute-common-selector', () => {
   })
 
   function buildParameters({
+    internalPattern = [],
     environment = 'node',
-    internalPattern,
     tsConfig,
     name,
   }: {
@@ -230,7 +230,7 @@ describe('compute-common-selector', () => {
           } satisfies ReadClosestTsConfigByPathValue)
         : null,
       options: {
-        internalPattern: internalPattern ?? [],
+        internalPattern,
         environment,
       },
       filename: '',

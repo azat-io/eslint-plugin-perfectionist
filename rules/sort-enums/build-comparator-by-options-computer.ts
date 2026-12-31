@@ -67,8 +67,8 @@ let byNumericValueComparatorComputer: ComparatorByOptionsComputer<
     case 'custom':
       return (a, b) =>
         compareNaturally(
-          a.numericValue!.toString(),
-          b.numericValue!.toString(),
+          String(a.numericValue),
+          String(b.numericValue),
           options,
         )
     case 'unsorted':

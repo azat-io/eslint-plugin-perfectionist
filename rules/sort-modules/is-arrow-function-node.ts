@@ -17,7 +17,6 @@ export function isArrowFunctionNode(
 ): node is TSESTree.PropertyDefinition | TSESTree.AccessorProperty {
   return (
     isPropertyOrAccessorNode(node) &&
-    node.value !== null &&
-    node.value.type === AST_NODE_TYPES.ArrowFunctionExpression
+    node.value?.type === AST_NODE_TYPES.ArrowFunctionExpression
   )
 }

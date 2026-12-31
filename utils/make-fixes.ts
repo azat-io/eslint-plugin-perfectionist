@@ -83,8 +83,8 @@ export interface MakeFixesParameters<T extends SortingNode> {
  *
  * Notes:
  *
- * - Order fixes replace node ranges; comment-after/newlines operate on inter-node
- *   ranges. They are designed not to overlap, but if ESLint discards
+ * - Order fixes replace node ranges; comment-after/newlines operate on
+ *   inter-node ranges. They are designed not to overlap, but if ESLint discards
  *   overlapping replacements, a subsequent lint pass will apply the remaining
  *   fixes.
  * - Comment-above fixes are not combined with other fix types to avoid noisy

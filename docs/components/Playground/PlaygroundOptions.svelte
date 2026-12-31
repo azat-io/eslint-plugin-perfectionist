@@ -17,8 +17,8 @@
     onChange(value: string): void
 
     /**
-     * An `eslint` comment in the code sets options of this rule, and ESLint
-     * uses those instead.
+     * An `eslint` comment in the code sets options of this rule, and ESLint uses
+     * those instead.
      */
     overridden: boolean
 
@@ -34,6 +34,7 @@
   }
 
   const PLACEHOLDER = '{}'
+  const ZERO_WIDTH_SPACE = '\u{200B}'
 
   let { overridden, onChange, problem, value, rule }: Props = $props()
 
@@ -42,8 +43,8 @@
 
   /**
    * Draws the highlighted text under the transparent textarea. The nodes are
-   * built by hand: the text is user input, and a trailing zero-width space
-   * gives an empty last line its height, as in the textarea.
+   * built by hand: the text is user input, and a trailing zero-width space gives
+   * an empty last line its height, as in the textarea.
    */
   $effect(() => {
     let element = layer
@@ -69,7 +70,7 @@
         fragment.append(span)
       }
     }
-    fragment.append('\u{200B}')
+    fragment.append(ZERO_WIDTH_SPACE)
     element.replaceChildren(fragment)
   })
 </script>

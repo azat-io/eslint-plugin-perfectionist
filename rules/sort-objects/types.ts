@@ -29,21 +29,20 @@ export type Options = Partial<
      */
     useConfigurationIf: {
       /**
-       * Regular expression pattern to match against the comment associated to
-       * the name of the object.
+       * Regular expression pattern to match against the comment associated to the
+       * name of the object.
        */
       declarationCommentMatchesPattern?: ScopedRegexOption
 
       /**
-       * Specifies whether to only match destructured objects or regular
-       * objects.
+       * Specifies whether to only match destructured objects or regular objects.
        */
       objectType?: 'non-destructured' | 'destructured'
 
       /**
-       * Regular expression pattern to match against the name of the function
-       * that contains this object. Useful for applying different sorting rules
-       * to objects passed to specific functions.
+       * Regular expression pattern to match against the name of the function that
+       * contains this object. Useful for applying different sorting rules to
+       * objects passed to specific functions.
        */
       callingFunctionNamePattern?: ScopedRegexOption
 
@@ -54,8 +53,8 @@ export type Options = Partial<
       declarationMatchesPattern?: ScopedRegexOption
 
       /**
-       * Regular expression pattern to match against all property names. The
-       * rule is only applied when all property names match this pattern.
+       * Regular expression pattern to match against all property names. The rule
+       * is only applied when all property names match this pattern.
        */
       allNamesMatchPattern?: RegexOption
 
