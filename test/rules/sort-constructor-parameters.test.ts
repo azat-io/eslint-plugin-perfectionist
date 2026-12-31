@@ -7674,6 +7674,33 @@ describe('sort-constructor-parameters', () => {
       })
     })
 
+    it('rejects unknown settings even when no configuration matches', async () => {
+      await expect(
+        valid({
+          options: [
+            {
+              useConfigurationIf: {
+                allNamesMatchPattern: '^neverMatches$',
+              },
+            },
+          ],
+          code: dedent`
+            class Foo {
+              constructor(
+                b,
+                a,
+              ) {}
+            }
+          `,
+          settings: {
+            perfectionist: {
+              unknownSetting: true,
+            },
+          },
+        }),
+      ).rejects.toThrow('Invalid Perfectionist setting(s): unknownSetting')
+    })
+
     describe('with eslint-disable comments', () => {
       it('excludes disabled elements from sorting', async () => {
         await valid({

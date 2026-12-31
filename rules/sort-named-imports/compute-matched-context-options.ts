@@ -5,8 +5,7 @@ import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
 import type { MessageId, Options } from './types'
 
-import { passesAllNamesMatchPatternFilter } from '../../utils/context-matching/passes-all-names-match-pattern-filter'
-import { passesAstSelectorFilter } from '../../utils/context-matching/passes-ast-selector-filter'
+import { isContextOptionMatching } from '../../utils/context-matching/is-context-option-matching'
 import { computeNodeName } from './compute-node-name'
 
 /**
@@ -29,39 +28,28 @@ export function computeMatchedContextOptions({
   matchedAstSelectors: ReadonlySet<string>
   node: TSESTree.ImportDeclaration
 }): Options[number] | undefined {
-  return context.options.find(options =>
-    isContextOptionMatching({ matchedAstSelectors, options, node }),
-  )
+  return context.options.find(options => {
+    if (!options.useConfigurationIf) {
+      return true
+    }
+
+    let nodeNames = getImportSpecifiers(node).map(specifier =>
+      computeNodeName(specifier, !!options.ignoreAlias),
+    )
+
+    return isContextOptionMatching({
+      matchedAstSelectors,
+      nodeNames,
+      options,
+    })
+  })
 }
 
-function isContextOptionMatching({
-  matchedAstSelectors,
-  options,
-  node,
-}: {
-  matchedAstSelectors: ReadonlySet<string>
-  node: TSESTree.ImportDeclaration
-  options: Options[number]
-}): boolean {
-  if (!options.useConfigurationIf) {
-    return true
-  }
-
-  let nodeNames = node.specifiers
-    .filter(
-      (specifier): specifier is TSESTree.ImportSpecifier =>
-        specifier.type === AST_NODE_TYPES.ImportSpecifier,
-    )
-    .map(specifier => computeNodeName(specifier, !!options.ignoreAlias))
-
-  return (
-    passesAllNamesMatchPatternFilter({
-      allNamesMatchPattern: options.useConfigurationIf.allNamesMatchPattern,
-      nodeNames,
-    }) &&
-    passesAstSelectorFilter({
-      matchesAstSelector: options.useConfigurationIf.matchesAstSelector,
-      matchedAstSelectors,
-    })
+function getImportSpecifiers(
+  node: TSESTree.ImportDeclaration,
+): TSESTree.ImportSpecifier[] {
+  return node.specifiers.filter(
+    (specifier): specifier is TSESTree.ImportSpecifier =>
+      specifier.type === AST_NODE_TYPES.ImportSpecifier,
   )
 }

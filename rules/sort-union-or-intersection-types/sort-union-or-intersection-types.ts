@@ -13,24 +13,19 @@ import {
   allSelectors,
   allModifiers,
 } from '../sort-union-types/types'
-import { validateNewlinesAndPartitionConfig } from '../../utils/validate-newlines-and-partition-config'
 import { buildOptionsByGroupIndexComputer } from '../../utils/build-options-by-group-index-computer'
-import { validateCustomSortConfig } from '../../utils/validate-custom-sort-config'
+import { reportAllErrorsForGroups } from '../../utils/report-all-errors-for-groups'
 import { computeMatchedContextOptions } from './compute-matched-context-options'
+import { addSortingNodeToGroups } from '../../utils/add-sorting-node-to-groups'
 import { getEslintDisabledLines } from '../../utils/get-eslint-disabled-lines'
+import { resolveSortingOptions } from '../../utils/resolve-sorting-options'
 import { doesCustomGroupMatch } from '../../utils/does-custom-group-match'
 import { isNodeEslintDisabled } from '../../utils/is-node-eslint-disabled'
-import { validateGroupsConfig } from '../../utils/validate-groups-config'
 import { typeContainsCallableType } from './type-contains-callable-type'
-import { sortNodesByGroups } from '../../utils/sort-nodes-by-groups'
-import { reportAllErrors } from '../../utils/report-all-errors'
 import { canReportErrors } from '../../utils/can-report-errors'
-import { shouldPartition } from '../../utils/should-partition'
 import { GroupMatcher } from '../../utils/group-matcher'
 import { rangeToDiff } from '../../utils/range-to-diff'
-import { getSettings } from '../../utils/get-settings'
 import { computeNodeName } from './compute-node-name'
-import { complete } from '../../utils/complete'
 
 /**
  * Sorts the members of a union or intersection type.
@@ -64,26 +59,19 @@ export function sortUnionOrIntersectionTypes<MessageIds extends string>({
   matchedAstSelectors: ReadonlySet<string>
   tokenValueToIgnoreBefore: string
 }): void {
-  let settings = getSettings(context.settings)
-
   let matchedContextOptions = computeMatchedContextOptions({
     members: node.types,
     matchedAstSelectors,
     context,
   })
 
-  let options = complete({
+  let options = resolveSortingOptions({
     options: matchedContextOptions,
-    defaults: defaultOptions,
-    settings,
+    defaultOptions,
+    allModifiers,
+    allSelectors,
+    context,
   })
-  validateCustomSortConfig(options)
-  validateGroupsConfig({
-    selectors: allSelectors,
-    modifiers: allModifiers,
-    options,
-  })
-  validateNewlinesAndPartitionConfig(options)
 
   if (
     !canReportErrors({
@@ -197,8 +185,6 @@ export function sortUnionOrIntersectionTypes<MessageIds extends string>({
           modifiers,
         })
 
-        let lastGroup = accumulator.at(-1)
-        let lastSortingNode = lastGroup?.at(-1)
         let sortingNode: Omit<
           SortUnionOrIntersectionSortingNode,
           'partitionId'
@@ -210,22 +196,12 @@ export function sortUnionOrIntersectionTypes<MessageIds extends string>({
           name,
         }
 
-        if (
-          shouldPartition({
-            tokenValueToIgnoreBefore,
-            lastSortingNode,
-            sortingNode,
-            sourceCode,
-            options,
-          })
-        ) {
-          lastGroup = []
-          accumulator.push(lastGroup)
-        }
-
-        lastGroup?.push({
-          ...sortingNode,
-          partitionId: accumulator.length,
+        addSortingNodeToGroups({
+          sortingNodeGroups: accumulator,
+          tokenValueToIgnoreBefore,
+          sortingNode,
+          sourceCode,
+          options,
         })
         return accumulator
       },
@@ -233,30 +209,13 @@ export function sortUnionOrIntersectionTypes<MessageIds extends string>({
     )
 
   for (let nodes of formattedMembers) {
-    reportAllErrors<MessageIds>({
-      sortNodesExcludingEslintDisabled:
-        createSortNodesExcludingEslintDisabled(nodes),
+    reportAllErrorsForGroups<MessageIds>({
+      optionsByGroupIndexComputer,
+      sortingNodeGroups: [nodes],
       tokenValueToIgnoreBefore,
       availableMessageIds,
       options,
       context,
-      nodes,
     })
-  }
-
-  function createSortNodesExcludingEslintDisabled(
-    sortingNodes: SortUnionOrIntersectionSortingNode[],
-  ) {
-    return function (
-      ignoreEslintDisabledNodes: boolean,
-    ): SortUnionOrIntersectionSortingNode[] {
-      return sortNodesByGroups({
-        comparatorByOptionsComputer: defaultComparatorByOptionsComputer,
-        optionsByGroupIndexComputer,
-        ignoreEslintDisabledNodes,
-        groups: options.groups,
-        nodes: sortingNodes,
-      })
-    }
   }
 }

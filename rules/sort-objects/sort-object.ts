@@ -21,31 +21,27 @@ import { computeDependenciesOutsideDeferredFunctionsBySortingNode } from '../../
 import { nameOrValueComparatorByOptionsComputer } from '../../utils/compare/name-or-value-comparator-by-options-computer'
 import { buildAssignmentTargetDependenciesComputer } from './build-assignment-target-dependencies-computer'
 import { computePropertyOrVariableDeclaratorName } from './compute-property-or-variable-declarator-name'
-import { validateNewlinesAndPartitionConfig } from '../../utils/validate-newlines-and-partition-config'
 import { buildOptionsByGroupIndexComputer } from '../../utils/build-options-by-group-index-computer'
 import { buildCommonJsonSchemas } from '../../utils/json-schemas/build-common-json-schemas'
-import { validateCustomSortConfig } from '../../utils/validate-custom-sort-config'
 import { computeMatchedContextOptions } from './compute-matched-context-options'
 import { sortNodesByDependencies } from '../../utils/sort-nodes-by-dependencies'
-import { canHavePropertyDependencies } from './can-have-property-dependencies'
+import { addSortingNodeToGroups } from '../../utils/add-sorting-node-to-groups'
 import { getEslintDisabledLines } from '../../utils/get-eslint-disabled-lines'
+import { canHavePropertyDependencies } from './can-have-property-dependencies'
+import { resolveSortingOptions } from '../../utils/resolve-sorting-options'
 import { doesCustomGroupMatch } from '../../utils/does-custom-group-match'
 import { isNodeEslintDisabled } from '../../utils/is-node-eslint-disabled'
-import { validateGroupsConfig } from '../../utils/validate-groups-config'
 import { isNodeOnSingleLine } from '../../utils/is-node-on-single-line'
 import { sortNodesByGroups } from '../../utils/sort-nodes-by-groups'
 import { computeDependencyNames } from './compute-dependency-names'
 import { reportAllErrors } from '../../utils/report-all-errors'
 import { canReportErrors } from '../../utils/can-report-errors'
-import { shouldPartition } from '../../utils/should-partition'
 import { computeDependencies } from './compute-dependencies'
 import { GroupMatcher } from '../../utils/group-matcher'
 import { isStyleComponent } from './is-style-component'
 import { rangeToDiff } from '../../utils/range-to-diff'
 import { computeNodeValue } from './compute-node-value'
-import { getSettings } from '../../utils/get-settings'
 import { isSortable } from '../../utils/is-sortable'
-import { complete } from '../../utils/complete'
 
 /**
  * Additional sort options JSON schema, Used by ESLint to validate rule options.
@@ -118,7 +114,6 @@ export function sortObject({
   }
 
   let { sourceCode, id } = context
-  let settings = getSettings(context.settings)
 
   let isDestructuredObject = node.type === AST_NODE_TYPES.ObjectPattern
   let matchedContextOptions = computeMatchedContextOptions({
@@ -129,19 +124,14 @@ export function sortObject({
     context,
   })
 
-  let options = complete({
+  let options = resolveSortingOptions({
     options: matchedContextOptions,
-    defaults: defaultOptions,
     commonJsonSchemas,
-    settings,
+    defaultOptions,
+    allModifiers,
+    allSelectors,
+    context,
   })
-  validateCustomSortConfig(options)
-  validateGroupsConfig({
-    selectors: allSelectors,
-    modifiers: allModifiers,
-    options,
-  })
-  validateNewlinesAndPartitionConfig(options)
 
   if (!options.styledComponents && isStyleComponent(node)) {
     return
@@ -189,8 +179,6 @@ export function sortObject({
       sortingNodeGroups.push([])
       continue
     }
-
-    let lastSortingNode = sortingNodeGroups.at(-1)?.at(-1)
 
     let selectors: Selector[] = []
     let modifiers: Modifier[] = []
@@ -252,20 +240,11 @@ export function sortObject({
       name,
     }
 
-    if (
-      shouldPartition({
-        lastSortingNode,
-        sortingNode,
-        sourceCode,
-        options,
-      })
-    ) {
-      sortingNodeGroups.push([])
-    }
-
-    sortingNodeGroups.at(-1)!.push({
-      ...sortingNode,
-      partitionId: sortingNodeGroups.length,
+    addSortingNodeToGroups({
+      sortingNodeGroups,
+      sortingNode,
+      sourceCode,
+      options,
     })
   }
 
@@ -297,6 +276,7 @@ export function sortObject({
       })),
     )
   }
+
   let sortingNodes = sortingNodeGroups.flat()
 
   reportAllErrors<MessageId>({

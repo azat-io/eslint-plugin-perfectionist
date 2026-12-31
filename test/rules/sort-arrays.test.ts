@@ -6174,6 +6174,31 @@ describe('sort-arrays', () => {
       })
     })
 
+    it('rejects unknown settings even when no configuration matches', async () => {
+      await expect(
+        valid({
+          options: [
+            {
+              useConfigurationIf: {
+                allNamesMatchPattern: '^neverMatches$',
+              },
+            },
+          ],
+          settings: {
+            perfectionist: {
+              unknownSetting: true,
+            },
+          },
+          code: dedent`
+            [
+              b,
+              a,
+            ]
+          `,
+        }),
+      ).rejects.toThrow('Invalid Perfectionist setting(s): unknownSetting')
+    })
+
     describe('with eslint-disable comments', () => {
       it('excludes disabled elements from sorting', async () => {
         await valid({

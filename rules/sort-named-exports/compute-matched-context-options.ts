@@ -3,8 +3,7 @@ import type { TSESTree } from '@typescript-eslint/types'
 
 import type { MessageId, Options } from './types'
 
-import { passesAllNamesMatchPatternFilter } from '../../utils/context-matching/passes-all-names-match-pattern-filter'
-import { passesAstSelectorFilter } from '../../utils/context-matching/passes-ast-selector-filter'
+import { isContextOptionMatching } from '../../utils/context-matching/is-context-option-matching'
 import { computeNodeName } from './compute-node-name'
 
 /**
@@ -27,36 +26,19 @@ export function computeMatchedContextOptions({
   matchedAstSelectors: ReadonlySet<string>
   node: TSESTree.ExportNamedDeclaration
 }): Options[number] | undefined {
-  return context.options.find(options =>
-    isContextOptionMatching({ matchedAstSelectors, options, node }),
-  )
-}
+  return context.options.find(options => {
+    if (!options.useConfigurationIf) {
+      return true
+    }
 
-function isContextOptionMatching({
-  matchedAstSelectors,
-  options,
-  node,
-}: {
-  matchedAstSelectors: ReadonlySet<string>
-  node: TSESTree.ExportNamedDeclaration
-  options: Options[number]
-}): boolean {
-  if (!options.useConfigurationIf) {
-    return true
-  }
+    let nodeNames = node.specifiers.map(specifier =>
+      computeNodeName(specifier, !!options.ignoreAlias),
+    )
 
-  let nodeNames = node.specifiers.map(specifier =>
-    computeNodeName(specifier, !!options.ignoreAlias),
-  )
-
-  return (
-    passesAllNamesMatchPatternFilter({
-      allNamesMatchPattern: options.useConfigurationIf.allNamesMatchPattern,
-      nodeNames,
-    }) &&
-    passesAstSelectorFilter({
-      matchesAstSelector: options.useConfigurationIf.matchesAstSelector,
+    return isContextOptionMatching({
       matchedAstSelectors,
+      nodeNames,
+      options,
     })
-  )
+  })
 }

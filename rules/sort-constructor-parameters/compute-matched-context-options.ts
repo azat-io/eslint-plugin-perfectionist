@@ -5,8 +5,7 @@ import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
 import type { Options } from './types'
 
-import { passesAllNamesMatchPatternFilter } from '../../utils/context-matching/passes-all-names-match-pattern-filter'
-import { passesAstSelectorFilter } from '../../utils/context-matching/passes-ast-selector-filter'
+import { isContextOptionMatching } from '../../utils/context-matching/is-context-option-matching'
 import { computeNodeName } from './compute-node-name'
 
 /**
@@ -37,31 +36,5 @@ export function computeMatchedContextOptions<MessageIds extends string>({
 
   return context.options.find(options =>
     isContextOptionMatching({ matchedAstSelectors, nodeNames, options }),
-  )
-}
-
-function isContextOptionMatching({
-  matchedAstSelectors,
-  nodeNames,
-  options,
-}: {
-  matchedAstSelectors: ReadonlySet<string>
-  options: Options[number]
-  nodeNames: string[]
-}): boolean {
-  /* v8 ignore if -- Filtered at validation level */
-  if (!options.useConfigurationIf) {
-    return true
-  }
-
-  return (
-    passesAllNamesMatchPatternFilter({
-      allNamesMatchPattern: options.useConfigurationIf.allNamesMatchPattern,
-      nodeNames,
-    }) &&
-    passesAstSelectorFilter({
-      matchesAstSelector: options.useConfigurationIf.matchesAstSelector,
-      matchedAstSelectors,
-    })
   )
 }

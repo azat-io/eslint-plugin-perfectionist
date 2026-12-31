@@ -16,29 +16,25 @@ import {
   allModifiers,
 } from './types'
 import { populateSortingNodeGroupsWithDependencies } from '../../utils/populate-sorting-node-groups-with-dependencies'
-import { validateNewlinesAndPartitionConfig } from '../../utils/validate-newlines-and-partition-config'
 import { buildOptionsByGroupIndexComputer } from '../../utils/build-options-by-group-index-computer'
 import { computeDependenciesBySortingNode } from './compute-dependencies-by-sorting-node'
 import { buildComparatorByOptionsComputer } from './build-comparator-by-options-computer'
-import { validateCustomSortConfig } from '../../utils/validate-custom-sort-config'
 import { computeExpressionNumberValue } from './compute-expression-number-value'
 import { sortNodesByDependencies } from '../../utils/sort-nodes-by-dependencies'
 import { computeMatchedContextOptions } from './compute-matched-context-options'
+import { addSortingNodeToGroups } from '../../utils/add-sorting-node-to-groups'
 import { getEslintDisabledLines } from '../../utils/get-eslint-disabled-lines'
+import { resolveSortingOptions } from '../../utils/resolve-sorting-options'
 import { doesCustomGroupMatch } from '../../utils/does-custom-group-match'
 import { isNodeEslintDisabled } from '../../utils/is-node-eslint-disabled'
-import { validateGroupsConfig } from '../../utils/validate-groups-config'
 import { sortNodesByGroups } from '../../utils/sort-nodes-by-groups'
 import { reportAllErrors } from '../../utils/report-all-errors'
-import { shouldPartition } from '../../utils/should-partition'
 import { getEnumMembers } from '../../utils/get-enum-members'
 import { computeDependencies } from './compute-dependencies'
 import { GroupMatcher } from '../../utils/group-matcher'
 import { rangeToDiff } from '../../utils/range-to-diff'
-import { getSettings } from '../../utils/get-settings'
 import { computeNodeName } from './compute-node-name'
 import { isSortable } from '../../utils/is-sortable'
-import { complete } from '../../utils/complete'
 
 export let defaultOptions: Required<Options[number]> = {
   useExperimentalDependencyDetection: true,
@@ -73,25 +69,19 @@ export function sortEnum({
     return
   }
 
-  let settings = getSettings(context.settings)
   let matchedContextOptions = computeMatchedContextOptions({
     enumMembers: members,
     matchedAstSelectors,
     context,
   })
 
-  let options = complete({
+  let options = resolveSortingOptions({
     options: matchedContextOptions,
-    defaults: defaultOptions,
-    settings,
+    defaultOptions,
+    allModifiers,
+    allSelectors,
+    context,
   })
-  validateCustomSortConfig(options)
-  validateGroupsConfig({
-    selectors: allSelectors,
-    modifiers: allModifiers,
-    options,
-  })
-  validateNewlinesAndPartitionConfig(options)
 
   let { sourceCode, id } = context
   let groupMatcher = new GroupMatcher({
@@ -124,7 +114,6 @@ export function sortEnum({
         modifiers,
       })
 
-      let lastSortingNode = accumulator.at(-1)?.at(-1)
       let sortingNode: Omit<SortEnumsSortingNode, 'partitionId'> = {
         dependencies:
           options.useExperimentalDependencyDetection ?
@@ -143,20 +132,11 @@ export function sortEnum({
         name,
       }
 
-      if (
-        shouldPartition({
-          lastSortingNode,
-          sortingNode,
-          sourceCode,
-          options,
-        })
-      ) {
-        accumulator.push([])
-      }
-
-      accumulator.at(-1)!.push({
-        ...sortingNode,
-        partitionId: accumulator.length,
+      addSortingNodeToGroups({
+        sortingNodeGroups: accumulator,
+        sortingNode,
+        sourceCode,
+        options,
       })
       return accumulator
     },
@@ -174,6 +154,7 @@ export function sortEnum({
       sortingNodeGroups,
     })
   }
+
   let sortingNodes = sortingNodeGroups.flat()
 
   let isNumericEnum = sortingNodes.every(

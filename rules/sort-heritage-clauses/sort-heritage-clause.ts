@@ -15,24 +15,19 @@ import {
   allSelectors,
 } from './types'
 import { defaultComparatorByOptionsComputer } from '../../utils/compare/default-comparator-by-options-computer'
-import { validateNewlinesAndPartitionConfig } from '../../utils/validate-newlines-and-partition-config'
 import { buildOptionsByGroupIndexComputer } from '../../utils/build-options-by-group-index-computer'
-import { validateCustomSortConfig } from '../../utils/validate-custom-sort-config'
+import { reportAllErrorsForGroups } from '../../utils/report-all-errors-for-groups'
 import { computeMatchedContextOptions } from './compute-matched-context-options'
+import { addSortingNodeToGroups } from '../../utils/add-sorting-node-to-groups'
 import { getEslintDisabledLines } from '../../utils/get-eslint-disabled-lines'
+import { resolveSortingOptions } from '../../utils/resolve-sorting-options'
 import { isNodeEslintDisabled } from '../../utils/is-node-eslint-disabled'
 import { doesCustomGroupMatch } from '../../utils/does-custom-group-match'
-import { validateGroupsConfig } from '../../utils/validate-groups-config'
-import { sortNodesByGroups } from '../../utils/sort-nodes-by-groups'
-import { reportAllErrors } from '../../utils/report-all-errors'
 import { canReportErrors } from '../../utils/can-report-errors'
-import { shouldPartition } from '../../utils/should-partition'
 import { GroupMatcher } from '../../utils/group-matcher'
 import { rangeToDiff } from '../../utils/range-to-diff'
-import { getSettings } from '../../utils/get-settings'
 import { computeNodeName } from './compute-node-name'
 import { isSortable } from '../../utils/is-sortable'
-import { complete } from '../../utils/complete'
 
 export let defaultOptions: Required<Options[number]> = {
   fallbackSort: { type: 'unsorted' },
@@ -84,25 +79,19 @@ export function sortHeritageClause({
     return
   }
 
-  let settings = getSettings(context.settings)
   let matchedContextOptions = computeMatchedContextOptions({
     matchedAstSelectors,
     heritageClauses,
     context,
   })
 
-  let options = complete({
+  let options = resolveSortingOptions({
     options: matchedContextOptions,
-    defaults: defaultOptions,
-    settings,
+    defaultOptions,
+    allModifiers,
+    allSelectors,
+    context,
   })
-  validateCustomSortConfig(options)
-  validateGroupsConfig({
-    modifiers: allModifiers,
-    selectors: allSelectors,
-    options,
-  })
-  validateNewlinesAndPartitionConfig(options)
 
   if (
     !canReportErrors({
@@ -146,55 +135,32 @@ export function sortHeritageClause({
       modifiers,
     })
 
-    let sortingNode: SortingNode = {
+    let sortingNode: Omit<SortingNode, 'partitionId'> = {
       isEslintDisabled: isNodeEslintDisabled(
         heritageClause,
         eslintDisabledLines,
       ),
       size: rangeToDiff(heritageClause, sourceCode),
       node: heritageClause,
-      partitionId: 0,
       group,
       name,
     }
 
-    let lastSortingNode = formattedMembers.at(-1)?.at(-1)
-    if (
-      shouldPartition({
-        lastSortingNode,
-        sortingNode,
-        sourceCode,
-        options,
-      })
-    ) {
-      formattedMembers.push([])
-    }
-
-    formattedMembers.at(-1)!.push(sortingNode)
+    addSortingNodeToGroups({
+      sortingNodeGroups: formattedMembers,
+      sortingNode,
+      sourceCode,
+      options,
+    })
   }
 
   for (let nodes of formattedMembers) {
-    function createSortNodesExcludingEslintDisabled(
-      sortingNodes: SortingNode[],
-    ) {
-      return function (ignoreEslintDisabledNodes: boolean): SortingNode[] {
-        return sortNodesByGroups({
-          comparatorByOptionsComputer: defaultComparatorByOptionsComputer,
-          optionsByGroupIndexComputer,
-          ignoreEslintDisabledNodes,
-          groups: options.groups,
-          nodes: sortingNodes,
-        })
-      }
-    }
-
-    reportAllErrors<MessageId>({
-      sortNodesExcludingEslintDisabled:
-        createSortNodesExcludingEslintDisabled(nodes),
+    reportAllErrorsForGroups<MessageId>({
+      optionsByGroupIndexComputer,
+      sortingNodeGroups: [nodes],
       availableMessageIds,
       options,
       context,
-      nodes,
     })
   }
 }

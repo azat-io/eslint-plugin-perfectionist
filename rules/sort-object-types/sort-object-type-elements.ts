@@ -14,29 +14,25 @@ import {
   allSelectors,
   type Options,
 } from './types'
-import { validateNewlinesAndPartitionConfig } from '../../utils/validate-newlines-and-partition-config'
 import { buildOptionsByGroupIndexComputer } from '../../utils/build-options-by-group-index-computer'
-import { validateCustomSortConfig } from '../../utils/validate-custom-sort-config'
 import { computeMatchedContextOptions } from './compute-matched-context-options'
+import { addSortingNodeToGroups } from '../../utils/add-sorting-node-to-groups'
 import { getEslintDisabledLines } from '../../utils/get-eslint-disabled-lines'
+import { resolveSortingOptions } from '../../utils/resolve-sorting-options'
 import { doesCustomGroupMatch } from '../../utils/does-custom-group-match'
 import { isNodeEslintDisabled } from '../../utils/is-node-eslint-disabled'
-import { validateGroupsConfig } from '../../utils/validate-groups-config'
 import { UnreachableCaseError } from '../../utils/unreachable-case-error'
 import { commonJsonSchemas, defaultOptions } from '../sort-object-types'
 import { isNodeOnSingleLine } from '../../utils/is-node-on-single-line'
 import { sortNodesByGroups } from '../../utils/sort-nodes-by-groups'
 import { reportAllErrors } from '../../utils/report-all-errors'
 import { canReportErrors } from '../../utils/can-report-errors'
-import { shouldPartition } from '../../utils/should-partition'
 import { isNodeFunctionType } from './is-node-function-type'
 import { GroupMatcher } from '../../utils/group-matcher'
 import { isMemberOptional } from './is-member-optional'
 import { rangeToDiff } from '../../utils/range-to-diff'
-import { getSettings } from '../../utils/get-settings'
 import { computeNodeName } from './compute-node-name'
 import { isSortable } from '../../utils/is-sortable'
-import { complete } from '../../utils/complete'
 
 /**
  * Sorts the members of an object type or interface.
@@ -70,7 +66,6 @@ export function sortObjectTypeElements<MessageIds extends string>({
     return
   }
 
-  let settings = getSettings(context.settings)
   let { sourceCode, id } = context
 
   let matchedContextOptions = computeMatchedContextOptions({
@@ -80,19 +75,14 @@ export function sortObjectTypeElements<MessageIds extends string>({
     elements,
     context,
   })
-  let options = complete({
+  let options = resolveSortingOptions({
     options: matchedContextOptions,
-    defaults: defaultOptions,
     commonJsonSchemas,
-    settings,
+    defaultOptions,
+    allModifiers,
+    allSelectors,
+    context,
   })
-  validateCustomSortConfig(options)
-  validateGroupsConfig({
-    selectors: allSelectors,
-    modifiers: allModifiers,
-    options,
-  })
-  validateNewlinesAndPartitionConfig(options)
 
   if (
     !canReportErrors({
@@ -126,9 +116,6 @@ export function sortObjectTypeElements<MessageIds extends string>({
       formattedMembers.push([])
       continue
     }
-
-    let lastGroup = formattedMembers.at(-1)
-    let lastSortingNode = lastGroup?.at(-1)
 
     let selectors: Selector[] = []
     let modifiers: Modifier[] = []
@@ -193,21 +180,11 @@ export function sortObjectTypeElements<MessageIds extends string>({
       name,
     }
 
-    if (
-      shouldPartition({
-        lastSortingNode,
-        sortingNode,
-        sourceCode,
-        options,
-      })
-    ) {
-      lastGroup = []
-      formattedMembers.push(lastGroup)
-    }
-
-    lastGroup?.push({
-      ...sortingNode,
-      partitionId: formattedMembers.length,
+    addSortingNodeToGroups({
+      sortingNodeGroups: formattedMembers,
+      sortingNode,
+      sourceCode,
+      options,
     })
   }
 

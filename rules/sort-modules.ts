@@ -43,7 +43,6 @@ import { populateSortingNodeGroupsWithDependencies } from '../utils/populate-sor
 import { computeDependenciesBySortingNode } from './sort-modules/dependencies/compute-dependencies-by-sorting-node'
 import { computeAdditionalModuleStatements } from './sort-modules/compute-additional-module-statements'
 import { buildComparatorByOptionsComputer } from './sort-modules/build-comparator-by-options-computer'
-import { validateNewlinesAndPartitionConfig } from '../utils/validate-newlines-and-partition-config'
 import { buildOptionsByGroupIndexComputer } from '../utils/build-options-by-group-index-computer'
 import { computeOverloadSignatureGroups } from './sort-modules/compute-overload-signature-groups'
 import { readClosestTsConfigByPath } from '../utils/tsconfig/read-closest-ts-config-by-path'
@@ -53,25 +52,22 @@ import {
   allModifiers,
   allSelectors,
 } from './sort-modules/types'
-import { validateCustomSortConfig } from '../utils/validate-custom-sort-config'
 import { tsconfigJsonSchema } from '../utils/json-schemas/tsconfig-json-schema'
 import { sortNodesByDependencies } from '../utils/sort-nodes-by-dependencies'
+import { addSortingNodeToGroups } from '../utils/add-sorting-node-to-groups'
 import { getEslintDisabledLines } from '../utils/get-eslint-disabled-lines'
 import { computeNodeDetails } from './sort-modules/compute-node-details'
+import { resolveSortingOptions } from '../utils/resolve-sorting-options'
 import { isNodeEslintDisabled } from '../utils/is-node-eslint-disabled'
 import { doesCustomGroupMatch } from '../utils/does-custom-group-match'
-import { validateGroupsConfig } from '../utils/validate-groups-config'
 import { sortNodesByGroups } from '../utils/sort-nodes-by-groups'
 import { createEslintRule } from '../utils/create-eslint-rule'
 import { getDecoratorName } from '../utils/get-decorator-name'
 import { reportAllErrors } from '../utils/report-all-errors'
-import { shouldPartition } from '../utils/should-partition'
 import { getGroupIndex } from '../utils/get-group-index'
 import { assertIsNever } from '../utils/assert-is-never'
 import { GroupMatcher } from '../utils/group-matcher'
 import { rangeToDiff } from '../utils/range-to-diff'
-import { getSettings } from '../utils/get-settings'
-import { complete } from '../utils/complete'
 
 /**
  * Ideally, we should generate as many schemas as there are selectors, and
@@ -189,20 +185,14 @@ export default createEslintRule<Options, MessageId>({
     fixable: 'code',
   },
   create: context => {
-    let settings = getSettings(context.settings)
-    let options = complete({
+    let options = resolveSortingOptions({
       options: context.options.at(0),
-      defaults: defaultOptions,
       commonJsonSchemas,
-      settings,
+      defaultOptions,
+      allModifiers,
+      allSelectors,
+      context,
     })
-    validateCustomSortConfig(options)
-    validateGroupsConfig({
-      modifiers: allModifiers,
-      selectors: allSelectors,
-      options,
-    })
-    validateNewlinesAndPartitionConfig(options)
 
     let { sourceCode, id } = context
     let groupMatcher = new GroupMatcher({
@@ -429,23 +419,11 @@ function analyzeModule({
       node,
     }
 
-    let lastSortingNode = sortingNodeGroupsWithoutOverloadSignature
-      .at(-1)
-      ?.at(-1)
-    if (
-      shouldPartition({
-        lastSortingNode,
-        sortingNode,
-        sourceCode,
-        options,
-      })
-    ) {
-      sortingNodeGroupsWithoutOverloadSignature.push([])
-    }
-
-    sortingNodeGroupsWithoutOverloadSignature.at(-1)?.push({
-      ...sortingNode,
-      partitionId: sortingNodeGroupsWithoutOverloadSignature.length,
+    addSortingNodeToGroups({
+      sortingNodeGroups: sortingNodeGroupsWithoutOverloadSignature,
+      sortingNode,
+      sourceCode,
+      options,
     })
   }
 

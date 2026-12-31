@@ -16,25 +16,21 @@ import {
 import { computeDependenciesOutsideDeferredFunctionsBySortingNode } from '../../utils/compute-dependencies-outside-deferred-functions-by-sorting-node'
 import { populateSortingNodeGroupsWithDependencies } from '../../utils/populate-sorting-node-groups-with-dependencies'
 import { defaultComparatorByOptionsComputer } from '../../utils/compare/default-comparator-by-options-computer'
-import { validateNewlinesAndPartitionConfig } from '../../utils/validate-newlines-and-partition-config'
 import { buildOptionsByGroupIndexComputer } from '../../utils/build-options-by-group-index-computer'
-import { validateCustomSortConfig } from '../../utils/validate-custom-sort-config'
 import { computeMatchedContextOptions } from './compute-matched-context-options'
 import { sortNodesByDependencies } from '../../utils/sort-nodes-by-dependencies'
+import { addSortingNodeToGroups } from '../../utils/add-sorting-node-to-groups'
 import { getEslintDisabledLines } from '../../utils/get-eslint-disabled-lines'
+import { resolveSortingOptions } from '../../utils/resolve-sorting-options'
 import { doesCustomGroupMatch } from '../../utils/does-custom-group-match'
 import { isNodeEslintDisabled } from '../../utils/is-node-eslint-disabled'
-import { validateGroupsConfig } from '../../utils/validate-groups-config'
 import { sortNodesByGroups } from '../../utils/sort-nodes-by-groups'
 import { reportAllErrors } from '../../utils/report-all-errors'
-import { shouldPartition } from '../../utils/should-partition'
 import { computeDependencies } from './compute-dependencies'
 import { GroupMatcher } from '../../utils/group-matcher'
 import { rangeToDiff } from '../../utils/range-to-diff'
-import { getSettings } from '../../utils/get-settings'
 import { computeNodeName } from './compute-node-name'
 import { isSortable } from '../../utils/is-sortable'
-import { complete } from '../../utils/complete'
 
 export let defaultOptions: Required<Options[number]> = {
   useExperimentalDependencyDetection: true,
@@ -69,7 +65,6 @@ export function sortVariableDeclaration({
   }
 
   let { sourceCode, id } = context
-  let settings = getSettings(context.settings)
 
   let matchedContextOptions = computeMatchedContextOptions({
     matchedAstSelectors,
@@ -78,18 +73,12 @@ export function sortVariableDeclaration({
     node,
   })
 
-  let options = complete({
+  let options = resolveSortingOptions({
     options: matchedContextOptions,
-    defaults: defaultOptions,
-    settings,
-  })
-
-  validateCustomSortConfig(options)
-  validateNewlinesAndPartitionConfig(options)
-  validateGroupsConfig({
-    selectors: allSelectors,
-    modifiers: allModifiers,
-    options,
+    defaultOptions,
+    allModifiers,
+    allSelectors,
+    context,
   })
 
   let groupMatcher = new GroupMatcher({
@@ -114,7 +103,6 @@ export function sortVariableDeclaration({
         declaration.init ? 'initialized' : 'uninitialized'
       let selectors: Selector[] = [selector]
 
-      let lastSortingNode = accumulator.at(-1)?.at(-1)
       let sortingNode: Omit<
         SortVariableDeclarationsSortingNode,
         'partitionId'
@@ -144,20 +132,11 @@ export function sortVariableDeclaration({
         name,
       }
 
-      if (
-        shouldPartition({
-          lastSortingNode,
-          sortingNode,
-          sourceCode,
-          options,
-        })
-      ) {
-        accumulator.push([])
-      }
-
-      accumulator.at(-1)?.push({
-        ...sortingNode,
-        partitionId: accumulator.length,
+      addSortingNodeToGroups({
+        sortingNodeGroups: accumulator,
+        sortingNode,
+        sourceCode,
+        options,
       })
 
       return accumulator
@@ -178,6 +157,7 @@ export function sortVariableDeclaration({
       sortingNodeGroups,
     })
   }
+
   let sortingNodes = sortingNodeGroups.flat()
 
   reportAllErrors<MessageId>({
