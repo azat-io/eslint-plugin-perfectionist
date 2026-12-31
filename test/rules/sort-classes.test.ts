@@ -4624,6 +4624,141 @@ describe('sort-classes', () => {
         })
       })
 
+      it('detects dependencies of a constructor run by a static member', async () => {
+        await valid({
+          code: dedent`
+            class Class {
+              static b = 1
+              static a = new Class()
+
+              c: number
+
+              constructor() {
+                this.c = Class.b
+              }
+            }
+          `,
+          options: [options],
+        })
+
+        await valid({
+          code: dedent`
+            class Class {
+              static c = 1
+              static a = new (Class as any)(Class.c)
+
+              constructor(b = Class.c) {}
+            }
+          `,
+          options: [options],
+        })
+      })
+
+      it('detects dependencies of instance properties of a new instance', async () => {
+        await valid({
+          code: dedent`
+            class Class {
+              static b = 1
+              static a = new Class()
+
+              c = Class.b
+            }
+          `,
+          options: [options],
+        })
+
+        await valid({
+          code: dedent`
+            class Class {
+              static b = 1
+              static a = new Class()
+
+              accessor c = Class.b
+            }
+          `,
+          options: [options],
+        })
+      })
+
+      it('detects dependencies of methods called while creating an instance', async () => {
+        await valid({
+          code: dedent`
+            class Class {
+              static b = 1
+              static a = new Class()
+
+              c = this.d()
+
+              d() {
+                return Class.b
+              }
+            }
+          `,
+          options: [options],
+        })
+
+        await valid({
+          code: dedent`
+            class Class {
+              static c = 1
+              static a = Class.b()
+
+              d = Class.c
+
+              static b() {
+                return new this()
+              }
+            }
+          `,
+          options: [options],
+        })
+      })
+
+      it('detects dependencies of an instance created in a static block', async () => {
+        await valid({
+          code: dedent`
+            class Class {
+              constructor() {
+                this.c = Class.z
+              }
+
+              static z = 1
+
+              static {
+                new this()
+              }
+            }
+          `,
+          options: [{ ...options, groups: ['unknown'] }],
+        })
+      })
+
+      it('ignores instances created after initialization', async () => {
+        await valid({
+          code: dedent`
+            class Class {
+              static a = () => new Class()
+              static b = 1
+
+              c = Class.b
+            }
+          `,
+          options: [{ ...options, groups: ['unknown'] }],
+        })
+
+        await valid({
+          code: dedent`
+            class Class {
+              static a = new Other(Class)
+              static b = 1
+
+              c = Class.b
+            }
+          `,
+          options: [{ ...options, groups: ['unknown'] }],
+        })
+      })
+
       it('ignores dependencies of called methods declared after the caller', async () => {
         await valid({
           code: dedent`
