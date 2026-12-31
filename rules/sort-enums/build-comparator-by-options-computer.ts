@@ -1,5 +1,6 @@
 import type { ComparatorByOptionsComputer } from '../../utils/compare/default-comparator-by-options-computer'
-import type { SortEnumsSortingNode, Options } from './types'
+import type { SortEnumsSortingNode } from './node-types'
+import type { Options } from './types'
 
 import {
   buildStringComparatorByOptionsComputer,

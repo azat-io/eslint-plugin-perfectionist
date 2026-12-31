@@ -1,8 +1,9 @@
 import type { TSESTree } from '@typescript-eslint/types'
 import type { TSESLint } from '@typescript-eslint/utils'
 
-import type { SortImportAttributesSortingNode, Options } from './types'
+import type { SortImportAttributesSortingNode } from './node-types'
 import type { Selector, Modifier } from './types'
+import type { Options } from './types'
 
 import { defaultComparatorByOptionsComputer } from '../../utils/compare/default-comparator-by-options-computer'
 import { buildOptionsByGroupIndexComputer } from '../../utils/build-options-by-group-index-computer'

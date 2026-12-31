@@ -2,7 +2,7 @@ import type { TSESTree } from '@typescript-eslint/types'
 
 import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
-import type { SortObjectsNode } from './types'
+import type { SortObjectsNode } from './node-types'
 
 export function computeDependencies(node: SortObjectsNode): string[] {
   if (node.value.type !== AST_NODE_TYPES.AssignmentPattern) {

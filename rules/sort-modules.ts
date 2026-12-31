@@ -1,24 +1,31 @@
+import type { JSONSchema4 } from '@typescript-eslint/utils/json-schema'
 import type { TSESTree } from '@typescript-eslint/types'
 import type { TSESLint } from '@typescript-eslint/utils'
 
 import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
 import type {
-  SortModulesSortingNode,
   AdditionalSortOptions,
-  SortModulesNode,
   Modifier,
   Selector,
   Options,
 } from './sort-modules/types'
+import type {
+  SortModulesSortingNode,
+  SortModulesNode,
+} from './sort-modules/node-types'
 
 import {
-  additionalCustomGroupMatchOptionsJsonSchema,
-  USAGE_TYPE_OPTION,
-  commonJsonSchemas,
-  allModifiers,
-  allSelectors,
-} from './sort-modules/types'
+  buildCustomGroupModifiersJsonSchema,
+  buildCustomGroupSelectorJsonSchema,
+  buildCommonGroupsJsonSchemas,
+  newlinesBetweenJsonSchema,
+} from '../utils/json-schemas/build-common-groups-json-schemas'
+import {
+  useExperimentalDependencyDetectionJsonSchema,
+  buildCommonJsonSchemas,
+  buildRegexJsonSchema,
+} from '../utils/json-schemas/build-common-json-schemas'
 import {
   DEPENDENCY_ORDER_ERROR,
   MISSED_SPACING_ERROR,
@@ -32,19 +39,19 @@ import {
   partitionByCommentJsonSchema,
   partitionByNewlineJsonSchema,
 } from '../utils/json-schemas/common-partition-json-schemas'
-import {
-  buildCommonGroupsJsonSchemas,
-  newlinesBetweenJsonSchema,
-} from '../utils/json-schemas/build-common-groups-json-schemas'
 import { populateSortingNodeGroupsWithDependencies } from '../utils/populate-sorting-node-groups-with-dependencies'
 import { computeDependenciesBySortingNode } from './sort-modules/dependencies/compute-dependencies-by-sorting-node'
-import { useExperimentalDependencyDetectionJsonSchema } from '../utils/json-schemas/build-common-json-schemas'
 import { computeAdditionalModuleStatements } from './sort-modules/compute-additional-module-statements'
 import { buildComparatorByOptionsComputer } from './sort-modules/build-comparator-by-options-computer'
 import { buildOptionsByGroupIndexComputer } from '../utils/build-options-by-group-index-computer'
 import { computeOverloadSignatureGroups } from './sort-modules/compute-overload-signature-groups'
 import { readClosestTsConfigByPath } from '../utils/tsconfig/read-closest-ts-config-by-path'
 import { splitGroupsAtArrowFunctions } from './sort-modules/split-groups-at-arrow-functions'
+import {
+  USAGE_TYPE_OPTION,
+  allModifiers,
+  allSelectors,
+} from './sort-modules/types'
 import { tsconfigJsonSchema } from '../utils/json-schemas/tsconfig-json-schema'
 import { sortNodesByDependencies } from '../utils/sort-nodes-by-dependencies'
 import { addSortingNodeToGroups } from '../utils/add-sorting-node-to-groups'
@@ -61,6 +68,24 @@ import { getGroupIndex } from '../utils/get-group-index'
 import { assertIsNever } from '../utils/assert-is-never'
 import { GroupMatcher } from '../utils/group-matcher'
 import { rangeToDiff } from '../utils/range-to-diff'
+
+/**
+ * Ideally, we should generate as many schemas as there are selectors, and
+ * ensure that users do not enter invalid modifiers for a given selector.
+ */
+let additionalCustomGroupMatchOptionsJsonSchema: Record<string, JSONSchema4> = {
+  modifiers: buildCustomGroupModifiersJsonSchema(allModifiers),
+  selector: buildCustomGroupSelectorJsonSchema(allSelectors),
+  decoratorNamePattern: buildRegexJsonSchema(),
+}
+
+/**
+ * Common options JSON schemas, used by ESLint to validate rule options and by
+ * `complete` to validate settings.
+ */
+let commonJsonSchemas: Record<string, JSONSchema4> = buildCommonJsonSchemas({
+  allowedAdditionalTypeValues: [USAGE_TYPE_OPTION],
+})
 
 const ORDER_ERROR_ID = 'unexpectedModulesOrder'
 const GROUP_ORDER_ERROR_ID = 'unexpectedModulesGroupOrder'

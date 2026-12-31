@@ -13,7 +13,7 @@ import { passesDeclarationCommentMatchesFilter } from './passes-declaration-comm
 import { isContextOptionMatching } from '../../utils/context-matching/is-context-option-matching'
 import { computeParentNodesWithTypes } from '../../utils/compute-parent-nodes-with-types'
 import { UnreachableCaseError } from '../../utils/unreachable-case-error'
-import { objectParentTypes } from './types'
+import { objectParentTypes } from './object-parent-types'
 
 /**
  * Computes the matched context options for a given object node.

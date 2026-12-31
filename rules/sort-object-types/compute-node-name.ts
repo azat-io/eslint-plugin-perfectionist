@@ -58,12 +58,14 @@ function computeMethodSignatureName(
   node: TSESTree.TSMethodSignature,
   sourceCode: TSESLint.SourceCode,
 ): string {
-  /* v8 ignore else -- @preserve Unsure if we can reach it. */
-  if ('name' in node.key) {
-    return node.key.name
+  switch (node.key.type) {
+    case AST_NODE_TYPES.Identifier:
+      return node.key.name
+    case AST_NODE_TYPES.Literal:
+      return String(node.key.value)
+    default:
+      return formatName(sourceCode.getText(node))
   }
-  /* v8 ignore next -- @preserve Unsure if we can reach it. */
-  return formatName(sourceCode.getText(node))
 }
 
 function computeIndexSignatureName(

@@ -3,11 +3,8 @@ import type { TSESTree } from '@typescript-eslint/types'
 
 import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
-import type {
-  SortConstructorParametersSortingNode,
-  Selector,
-  Options,
-} from './types'
+import type { SortConstructorParametersSortingNode } from './node-types'
+import type { Selector, Options } from './types'
 
 import { computeDependenciesOutsideDeferredFunctionsBySortingNode } from '../../utils/compute-dependencies-outside-deferred-functions-by-sorting-node'
 import { populateSortingNodeGroupsWithDependencies } from '../../utils/populate-sorting-node-groups-with-dependencies'

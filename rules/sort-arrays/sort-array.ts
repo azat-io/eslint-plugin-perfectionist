@@ -1,3 +1,4 @@
+import type { JSONSchema4 } from '@typescript-eslint/utils/json-schema'
 import type { RuleContext } from '@typescript-eslint/utils/ts-eslint'
 import type { TSESTree } from '@typescript-eslint/types'
 
@@ -7,6 +8,7 @@ import type { SortingNode } from '../../types/sorting-node'
 import type { Selector, Options } from './types'
 
 import { defaultComparatorByOptionsComputer } from '../../utils/compare/default-comparator-by-options-computer'
+import { buildCustomGroupSelectorJsonSchema } from '../../utils/json-schemas/build-common-groups-json-schemas'
 import { buildOptionsByGroupIndexComputer } from '../../utils/build-options-by-group-index-computer'
 import { reportAllErrorsForGroups } from '../../utils/report-all-errors-for-groups'
 import { computeMatchedContextOptions } from './compute-matched-context-options'
@@ -23,6 +25,17 @@ import { getSettings } from '../../utils/get-settings'
 import { computeNodeName } from './compute-node-name'
 import { isSortable } from '../../utils/is-sortable'
 import { allSelectors, allModifiers } from './types'
+
+/**
+ * Additional custom group match options JSON schema. Used by ESLint to validate
+ * rule options at configuration time.
+ */
+export let additionalCustomGroupMatchOptionsJsonSchema: Record<
+  string,
+  JSONSchema4
+> = {
+  selector: buildCustomGroupSelectorJsonSchema(allSelectors),
+}
 
 /**
  * Sorts the elements of an array-like expression.

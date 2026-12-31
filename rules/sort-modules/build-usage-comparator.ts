@@ -1,7 +1,7 @@
 import type { TSESLint } from '@typescript-eslint/utils'
 
 import type { Comparator } from '../../utils/compare/default-comparator-by-options-computer'
-import type { SortModulesSortingNode, SortModulesNode } from './types'
+import type { SortModulesSortingNode, SortModulesNode } from './node-types'
 
 import { populateSortingNodeGroupsWithDependencies } from '../../utils/populate-sorting-node-groups-with-dependencies'
 import { computeDependenciesBySortingNode } from './dependencies/compute-dependencies-by-sorting-node'

@@ -1,17 +1,17 @@
 import type { TSESTree } from '@typescript-eslint/types'
 import type { TSESLint } from '@typescript-eslint/utils'
 
-import * as ASTUtils from '@typescript-eslint/utils/ast-utils'
 import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
 import type { RegexOption } from '../../types/common-options'
-import type { SortClassesSortingNode } from './types'
+import type { SortClassesSortingNode } from './node-types'
 
 import { isNodeInsideDeferredFunction } from '../../utils/is-node-inside-deferred-function'
 import { computeParentNodesWithTypes } from '../../utils/compute-parent-nodes-with-types'
 import { computeDeepScopeReferences } from '../../utils/compute-deep-scope-references'
 import { computeIdentifierNameDetails } from './compute-identifier-name-details'
 import { UnreachableCaseError } from '../../utils/unreachable-case-error'
+import { findVariable } from '../../utils/find-variable'
 
 interface AccessedMember {
   variable: TSESLint.Scope.Variable | undefined | null
@@ -330,7 +330,7 @@ function computeKeyVariable(
   sourceCode: TSESLint.SourceCode,
 ): TSESLint.Scope.Variable | undefined | null {
   return computed && key.type === AST_NODE_TYPES.Identifier ?
-      ASTUtils.findVariable(sourceCode.getScope(key), key.name)
+      findVariable(sourceCode.getScope(key), key.name)
     : undefined
 }
 

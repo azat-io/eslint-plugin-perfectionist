@@ -1,11 +1,5 @@
-import type { JSONSchema4 } from '@typescript-eslint/utils/json-schema'
-import type { TSESTree } from '@typescript-eslint/types'
-
-import type { SortingNodeWithDependencies } from '../../utils/sort-nodes-by-dependencies'
 import type { RegexOption, TypeOption } from '../../types/common-options'
 import type { AllCommonOptions } from '../../types/all-common-options'
-
-import { buildCustomGroupSelectorJsonSchema } from '../../utils/json-schemas/build-common-groups-json-schemas'
 
 export type MessageId =
   | typeof DEPENDENCY_ORDER_ERROR_ID
@@ -64,12 +58,6 @@ export type Options = Partial<
   >
 >[]
 
-export type SortVariableDeclarationsSortingNode =
-  SortingNodeWithDependencies<SortVariableDeclarationsNode>
-
-export type SortVariableDeclarationsNode =
-  TSESTree.VariableDeclaration['declarations'][number]
-
 /**
  * Union type of all available selectors for variable declarations.
  *
@@ -97,14 +85,3 @@ type AdditionalSortOptions = object
  */
 export let allSelectors = ['initialized', 'uninitialized'] as const
 export let allModifiers = [] as const
-
-/**
- * Additional custom group match options JSON schema. Used by ESLint to validate
- * rule options at configuration time.
- */
-export let additionalCustomGroupMatchOptionsJsonSchema: Record<
-  string,
-  JSONSchema4
-> = {
-  selector: buildCustomGroupSelectorJsonSchema(allSelectors),
-}

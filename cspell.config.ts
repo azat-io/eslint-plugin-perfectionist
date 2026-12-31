@@ -42,6 +42,7 @@ export default defineConfig({
     'tses',
     'uncategorized',
     'undici',
+    'unstub',
     'usefathom',
     'vimrc',
   ],

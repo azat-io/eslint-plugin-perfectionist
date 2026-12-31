@@ -4,13 +4,13 @@ import type { TSESLint } from '@typescript-eslint/utils'
 import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
 import type {
-  SortClassesSortingNode,
   NodeNameDetails,
   MessageId,
   Modifier,
   Selector,
   Options,
 } from './types'
+import type { SortClassesSortingNode } from './node-types'
 
 import {
   DEPENDENCY_ORDER_ERROR_ID,

@@ -1,6 +1,6 @@
 import type { AdditionalIdentifierDependenciesComputer } from '../../utils/compute-dependencies-by-sorting-node'
 import type { RegexOption } from '../../types/common-options'
-import type { SortObjectsSortingNode } from './types'
+import type { SortObjectsSortingNode } from './node-types'
 
 import { isNodeInsideDeferredFunction } from '../../utils/is-node-inside-deferred-function'
 import { rangeContainsRange } from '../../utils/range-contains-range'

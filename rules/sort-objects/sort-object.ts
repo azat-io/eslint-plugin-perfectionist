@@ -1,23 +1,19 @@
+import type { JSONSchema4 } from '@typescript-eslint/utils/json-schema'
 import type { TSESTree } from '@typescript-eslint/types'
 import type { TSESLint } from '@typescript-eslint/utils'
 
 import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
-import type {
-  SortObjectsSortingNode,
-  MessageId,
-  Modifier,
-  Selector,
-  Options,
-} from './types'
+import type { MessageId, Modifier, Selector, Options } from './types'
+import type { SortObjectsSortingNode } from './node-types'
 
 import {
   DEPENDENCY_ORDER_ERROR_ID,
   MISSED_SPACING_ERROR_ID,
   EXTRA_SPACING_ERROR_ID,
   GROUP_ORDER_ERROR_ID,
-  commonJsonSchemas,
   ORDER_ERROR_ID,
+  SORT_BY_OPTION,
   allModifiers,
   allSelectors,
 } from './types'
@@ -26,6 +22,7 @@ import { nameOrValueComparatorByOptionsComputer } from '../../utils/compare/name
 import { buildAssignmentTargetDependenciesComputer } from './build-assignment-target-dependencies-computer'
 import { computePropertyOrVariableDeclaratorName } from './compute-property-or-variable-declarator-name'
 import { buildOptionsByGroupIndexComputer } from '../../utils/build-options-by-group-index-computer'
+import { buildCommonJsonSchemas } from '../../utils/json-schemas/build-common-json-schemas'
 import { computeMatchedContextOptions } from './compute-matched-context-options'
 import { sortNodesByDependencies } from '../../utils/sort-nodes-by-dependencies'
 import { addSortingNodeToGroups } from '../../utils/add-sorting-node-to-groups'
@@ -45,6 +42,25 @@ import { isStyleComponent } from './is-style-component'
 import { rangeToDiff } from '../../utils/range-to-diff'
 import { computeNodeValue } from './compute-node-value'
 import { isSortable } from '../../utils/is-sortable'
+
+/**
+ * Additional sort options JSON schema, Used by ESLint to validate rule options.
+ */
+export let additionalSortOptionsJsonSchema: Record<string, JSONSchema4> = {
+  sortBy: {
+    enum: [...SORT_BY_OPTION],
+    type: 'string',
+  },
+}
+
+/**
+ * Common options JSON schemas, used by ESLint to validate rule options and by
+ * `complete` to validate settings.
+ */
+export let commonJsonSchemas: Record<string, JSONSchema4> =
+  buildCommonJsonSchemas({
+    additionalSortProperties: additionalSortOptionsJsonSchema,
+  })
 
 let availableMessageIds = {
   missedSpacingBetweenMembers: MISSED_SPACING_ERROR_ID,

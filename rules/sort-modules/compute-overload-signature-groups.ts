@@ -2,7 +2,7 @@ import type { TSESTree } from '@typescript-eslint/utils'
 
 import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
-import type { SortModulesNode } from './types'
+import type { SortModulesNode } from './node-types'
 
 import { OverloadSignatureGroup } from '../../utils/overload-signature/overload-signature-group'
 import { isSortable } from '../../utils/is-sortable'

@@ -1,7 +1,8 @@
 import type { TSESLint } from '@typescript-eslint/utils'
 
 import type { ComparatorByOptionsComputer } from '../../utils/compare/default-comparator-by-options-computer'
-import type { SortModulesSortingNode, Options } from './types'
+import type { SortModulesSortingNode } from './node-types'
+import type { Options } from './types'
 
 import { defaultComparatorByOptionsComputer } from '../../utils/compare/default-comparator-by-options-computer'
 import { UnreachableCaseError } from '../../utils/unreachable-case-error'

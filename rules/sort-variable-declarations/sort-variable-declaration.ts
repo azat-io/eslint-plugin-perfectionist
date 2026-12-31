@@ -1,12 +1,8 @@
 import type { TSESLint } from '@typescript-eslint/utils'
 import type { TSESTree } from '@typescript-eslint/types'
 
-import type {
-  SortVariableDeclarationsSortingNode,
-  MessageId,
-  Selector,
-  Options,
-} from './types'
+import type { SortVariableDeclarationsSortingNode } from './node-types'
+import type { MessageId, Selector, Options } from './types'
 
 import {
   DEPENDENCY_ORDER_ERROR_ID,

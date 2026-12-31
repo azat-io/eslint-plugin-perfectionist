@@ -6,11 +6,22 @@ import {
   buildCommonJsonSchemas,
 } from '../../utils/json-schemas/build-common-json-schemas'
 import {
+  buildCustomGroupSelectorJsonSchema,
+  buildCommonGroupsJsonSchemas,
+} from '../../utils/json-schemas/build-common-groups-json-schemas'
+import {
   partitionByCommentJsonSchema,
   partitionByNewlineJsonSchema,
 } from '../../utils/json-schemas/common-partition-json-schemas'
-import { buildCommonGroupsJsonSchemas } from '../../utils/json-schemas/build-common-groups-json-schemas'
-import { additionalCustomGroupMatchOptionsJsonSchema } from '../sort-union-types/types'
+import { allSelectors } from '../sort-union-types/types'
+
+/**
+ * Additional custom group match options JSON schema. Used by ESLint to validate
+ * rule options at configuration time.
+ */
+let additionalCustomGroupMatchOptionsJsonSchema: Record<string, JSONSchema4> = {
+  selector: buildCustomGroupSelectorJsonSchema(allSelectors),
+}
 
 export function buildJsonSchema({
   ignoreCallableTypes,

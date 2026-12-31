@@ -198,6 +198,30 @@ describe('sort-object-types', () => {
       })
     })
 
+    it('sorts methods with quoted names', async () => {
+      await valid({
+        code: dedent`
+          type Type = {
+            a()
+            'b'()
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('sorts methods with computed names', async () => {
+      await valid({
+        code: dedent`
+          type Type = {
+            [a.b]()
+            a()
+          }
+        `,
+        options: [options],
+      })
+    })
+
     it('sorts inline type members', async () => {
       await valid({
         code: dedent`

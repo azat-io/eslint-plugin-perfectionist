@@ -13,8 +13,7 @@ export default eslintConfig({
           {
             patterns: [
               {
-                regex:
-                  '^@typescript-eslint/utils(/(?!ast-utils$|eslint-utils$).*)?$',
+                regex: '^@typescript-eslint/utils(/.*)?$',
                 message: 'Only type imports are allowed.',
                 allowTypeImports: true,
               },

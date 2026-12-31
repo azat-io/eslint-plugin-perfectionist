@@ -30,6 +30,18 @@ const CONSUMER_RESOLUTIONS: CompilerOptions[] = [
 const SCRIPT_EXTENSION = /\.js$/u
 
 /**
+ * The only package that the published types may import. Consumers don't install
+ * dev dependencies, and the types of `@typescript-eslint/types` don't compile
+ * with TypeScript 7.
+ */
+const PUBLIC_TYPES_PACKAGE = 'eslint'
+
+/**
+ * Import of ESLint in a declaration file.
+ */
+const ESLINT_IMPORT = /^import .+ from ["']eslint["']/mu
+
+/**
  * Prints the paths of TypeScript errors relative to the project.
  */
 const FORMAT_HOST: FormatDiagnosticsHost = {
@@ -57,19 +69,24 @@ function declarations(): PluginOption[] {
     },
     dts({
       beforeWriteFile: (filePath, content) => ({
-        content: content.replaceAll(
-          /(?<importPath>(?:from|import\s*\()\s*["']\..*?)(?<quote>["'])/gu,
-          (...replaceArguments) => {
-            let { importPath, quote } = replaceArguments.at(-1) as {
-              importPath: string
-              quote: string
-            }
-            if (importPath.endsWith('.js') || importPath.endsWith('.json')) {
-              return `${importPath}${quote}`
-            }
-            return `${importPath}.js${quote}`
-          },
-        ),
+        content: content
+          .replaceAll(
+            /(?<importPath>(?:from|import\s*\()\s*["']\..*?)(?<quote>["'])/gu,
+            (...replaceArguments) => {
+              let { importPath, quote } = replaceArguments.at(-1) as {
+                importPath: string
+                quote: string
+              }
+              if (importPath.endsWith('.js') || importPath.endsWith('.json')) {
+                return `${importPath}${quote}`
+              }
+              return `${importPath}.js${quote}`
+            },
+          )
+          /**
+           * Users of Oxlint may not have ESLint. Its types are `any` for them.
+           */
+          .replace(ESLINT_IMPORT, '// @ts-ignore\n$&'),
         filePath,
       }),
       include: [
@@ -98,12 +115,14 @@ function declarations(): PluginOption[] {
  * the package, so that only the types of its public API are published. First it
  * checks the files it loads as a consumer with `skipLibCheck: false` would. An
  * error there is a broken type or import, and a broken import could leave out a
- * file that consumers need.
+ * file that consumers need. Imports of packages other than ESLint are errors
+ * too, even though they resolve here.
  *
  * @param written - Content of each written declaration file, by its path.
  * @param outDirectory - Output directory of the build.
  * @throws {Error} When package.json leads to no declaration file, or the
- *   declaration files that consumers load have errors.
+ *   declaration files that consumers load have errors or import a package other
+ *   than ESLint.
  */
 async function removeUnusedDeclarations(
   written: Map<string, string>,
@@ -135,6 +154,14 @@ async function removeUnusedDeclarations(
           ...program.getSemanticDiagnostics(sourceFile),
         ]) {
           errors.add(ts.formatDiagnostic(diagnostic, FORMAT_HOST))
+        }
+        for (let { fileName } of ts.preProcessFile(sourceFile.text)
+          .importedFiles) {
+          if (fileName !== PUBLIC_TYPES_PACKAGE && !fileName.startsWith('.')) {
+            errors.add(
+              `${path.relative(outDirectory, file)} imports ${fileName}, which public types can't use.\n`,
+            )
+          }
         }
       }
     }

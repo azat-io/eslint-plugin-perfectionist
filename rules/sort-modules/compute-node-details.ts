@@ -2,12 +2,8 @@ import type { TSESTree } from '@typescript-eslint/types'
 
 import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
-import type {
-  DependencyDetection,
-  SortModulesNode,
-  Modifier,
-  Selector,
-} from './types'
+import type { DependencyDetection, Modifier, Selector } from './types'
+import type { SortModulesNode } from './node-types'
 
 import { computeArrowFunctionDeclarator } from './compute-arrow-function-declarator'
 import { isPropertyOrAccessorNode } from './is-property-or-accessor-node'

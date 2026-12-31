@@ -263,6 +263,45 @@ describe('readClosestTsConfigByPath', () => {
         expect(result?.compilerOptions).toEqual(resolvedOptions)
       })
 
+      it('searches again for another tsconfigFilename', () => {
+        mockExistsSync.mockReturnValue(true)
+        mockReadConfigFileReturnValue()
+        mockParseJsonConfigFileContentReturnValue()
+
+        readClosestTsConfigByPath(testInput)
+        readClosestTsConfigByPath({
+          ...testInput,
+          tsconfigFilename: 'tsconfig.build.json',
+        })
+
+        expect(mockReadConfigFile.mock.calls).toEqual([
+          [path.normalize('../../repos/repo/packages/package/tsconfig.json')],
+          [
+            path.normalize(
+              '../../repos/repo/packages/package/tsconfig.build.json',
+            ),
+          ],
+        ])
+      })
+
+      it('searches again for another tsconfigRootDir', () => {
+        mockExistsSync.mockImplementation(
+          filePath =>
+            filePath === path.normalize('../../repos/repo/tsconfig.json'),
+        )
+        mockReadConfigFileReturnValue()
+        mockParseJsonConfigFileContentReturnValue()
+
+        readClosestTsConfigByPath(testInput)
+
+        expect(() =>
+          readClosestTsConfigByPath({
+            ...testInput,
+            tsconfigRootDir: '../../repos/repo/packages',
+          }),
+        ).toThrow("Couldn't find any tsconfig.json")
+      })
+
       it('returns a local tsconfig.json when matched', () => {
         mockExistsSync.mockReturnValue(true)
         mockReadConfigFileReturnValue()

@@ -1,10 +1,9 @@
 import type { TSESTree } from '@typescript-eslint/types'
 import type { TSESLint } from '@typescript-eslint/utils'
 
-import * as ASTUtils from '@typescript-eslint/utils/ast-utils'
-
 import type { CommonPartitionOptions } from '../types/common-partition-options'
 
+import { getEnclosingParentheses } from './get-enclosing-parentheses'
 import { getEslintDisabledRules } from './get-eslint-disabled-rules'
 import { isPartitionComment } from './is-partition-comment'
 import { getCommentsBefore } from './get-comments-before'
@@ -132,19 +131,10 @@ export function getNodeRange({
     }
   }
 
-  if (ASTUtils.isParenthesized(node, sourceCode)) {
-    let bodyOpeningParen = sourceCode.getTokenBefore(
-      node,
-      ASTUtils.isOpeningParenToken,
-    )!
-
-    let bodyClosingParen = sourceCode.getTokenAfter(
-      node,
-      ASTUtils.isClosingParenToken,
-    )!
-
-    start = Math.min(start, bodyOpeningParen.range.at(0)!)
-    end = bodyClosingParen.range.at(1)!
+  let parentheses = getEnclosingParentheses({ sourceCode, node })
+  if (parentheses) {
+    start = Math.min(start, parentheses.opening.range.at(0)!)
+    end = parentheses.closing.range.at(1)!
   }
 
   let topCommentStart = computeHighestCommentStart({

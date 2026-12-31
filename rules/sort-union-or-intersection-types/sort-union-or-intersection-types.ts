@@ -3,16 +3,16 @@ import type { TSESTree } from '@typescript-eslint/types'
 
 import { AST_NODE_TYPES } from '@typescript-eslint/types'
 
+import type { SortUnionOrIntersectionSortingNode } from '../sort-union-types/node-types'
 import type { Options } from '../sort-intersection-types/types'
 
+import { defaultComparatorByOptionsComputer } from '../../utils/compare/default-comparator-by-options-computer'
 import {
-  type SortUnionOrIntersectionSortingNode,
   type Modifier,
   type Selector,
   allSelectors,
   allModifiers,
 } from '../sort-union-types/types'
-import { defaultComparatorByOptionsComputer } from '../../utils/compare/default-comparator-by-options-computer'
 import { buildOptionsByGroupIndexComputer } from '../../utils/build-options-by-group-index-computer'
 import { reportAllErrorsForGroups } from '../../utils/report-all-errors-for-groups'
 import { computeMatchedContextOptions } from './compute-matched-context-options'
