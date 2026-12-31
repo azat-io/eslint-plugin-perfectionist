@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest'
 
 import { buildStringFormatter } from '../../../utils/compare/build-string-formatter'
 
+const EM_SPACE = '\u{2003}'
+const FOUR_PER_EM_SPACE = '\u{2005}'
+const SIX_PER_EM_SPACE = '\u{2006}'
+const THIN_SPACE = '\u{2009}'
+const HAIR_SPACE = '\u{200A}'
+
 describe('buildStringFormatter', () => {
   it("should ignore case when 'ignoreCase' is true", () => {
     let formatString = buildStringFormatter({
@@ -17,7 +23,9 @@ describe('buildStringFormatter', () => {
       ignoreCase: false,
     })
     expect(
-      formatString('a b\u{2005}c\u{200A}d\u{2006}e\u{2009}fg\u{2003}h'),
+      formatString(
+        `a b${FOUR_PER_EM_SPACE}c${HAIR_SPACE}d${SIX_PER_EM_SPACE}e${THIN_SPACE}fg${EM_SPACE}h`,
+      ),
     ).toBe('abcdefgh')
   })
 

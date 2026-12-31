@@ -8,14 +8,14 @@ export type Options = Partial<
      */
     useConfigurationIf: {
       /**
-       * Regular expression pattern to match against all attribute key names.
-       * The rule is only applied when all names match this pattern.
+       * Regular expression pattern to match against all attribute key names. The
+       * rule is only applied when all names match this pattern.
        */
       allNamesMatchPattern?: RegexOption
 
       /**
-       * AST selector to match against ImportDeclaration or
-       * ExportNamedDeclaration nodes.
+       * AST selector to match against ImportDeclaration or ExportNamedDeclaration
+       * nodes.
        */
       matchesAstSelector?: string
     }

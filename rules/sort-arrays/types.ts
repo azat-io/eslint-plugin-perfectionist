@@ -15,8 +15,8 @@ export type Options = Partial<
      */
     useConfigurationIf: {
       /**
-       * Regular expression pattern to match against all array element names.
-       * The rule is only applied when all names match this pattern.
+       * Regular expression pattern to match against all array element names. The
+       * rule is only applied when all names match this pattern.
        */
       allNamesMatchPattern?: RegexOption
 

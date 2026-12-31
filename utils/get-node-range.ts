@@ -67,8 +67,8 @@ interface GetNodeRangeParameters {
  *
  * The function intelligently determines which comments should be included by:
  *
- * - Including comments directly above the node or before it on the same line (no
- *   empty lines between)
+ * - Including comments directly above the node or before it on the same line
+ *   (no empty lines between)
  * - Stopping at partition comments (used to separate sections)
  * - Stopping at ESLint disable/enable comments
  * - Optionally excluding the highest block comment (e.g., file headers).

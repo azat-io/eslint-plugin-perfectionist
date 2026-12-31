@@ -13,8 +13,8 @@ export type Options = [
   Partial<
     {
       /**
-       * Determines how many newlines should be placed between overload
-       * signatures of the same function.
+       * Determines how many newlines should be placed between overload signatures
+       * of the same function.
        */
       newlinesBetweenOverloadSignatures: NewlinesBetweenOption
 
@@ -24,15 +24,14 @@ export type Options = [
       useExperimentalDependencyDetection: boolean
 
       /**
-       * Node types to analyze as module blocks, in addition to the built-in
-       * ones. Lets parsers that wrap top-level code in a custom node be
-       * supported.
+       * Node types to analyze as module blocks, in addition to the built-in ones.
+       * Lets parsers that wrap top-level code in a custom node be supported.
        */
       additionalModuleBlockTypes: string[]
 
       /**
-       * Enables sorting of arrow functions declared with `const`. They are
-       * sorted as functions with the `arrow` modifier.
+       * Enables sorting of arrow functions declared with `const`. They are sorted
+       * as functions with the `arrow` modifier.
        */
       sortArrowFunctions: boolean
 

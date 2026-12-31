@@ -31,9 +31,8 @@
   $: playgroundHref = getPlaygroundHref(rule, selected)
 
   /**
-   * Links to the same example in the Playground. The Playground knows the
-   * example of every rule, so the link carries only the rule and the sorting
-   * type.
+   * Links to the same example in the Playground. The Playground knows the example
+   * of every rule, so the link carries only the rule and the sorting type.
    *
    * @param ruleId - Rule of the example, if any.
    * @param type - Selected variant.

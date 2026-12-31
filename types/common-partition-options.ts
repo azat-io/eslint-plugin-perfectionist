@@ -42,8 +42,8 @@ import type { RegexOption } from './common-options'
 export type PartitionByCommentOption =
   | {
       /**
-       * Pattern(s) for block comments that create partitions. Block comments
-       * are multi-line comments.
+       * Pattern(s) for block comments that create partitions. Block comments are
+       * multi-line comments.
        */
       block?: RegexOption | boolean
 

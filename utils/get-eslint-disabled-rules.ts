@@ -158,7 +158,7 @@ function getEslintDisabledRulesByType(
   return disableRulesMatchValue
     .split(',')
     .map(rule => rule.trim())
-    .filter(rule => !!rule)
+    .filter(Boolean)
 }
 
 /**

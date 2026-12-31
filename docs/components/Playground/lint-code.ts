@@ -84,16 +84,16 @@ export interface AppliedConfig {
  * Outcome of one lint request, with the rule setup it used. The setup is `null`
  * when the Options field could not be read.
  *
- * - `result`: the code parsed and the rules ran. `output` is the code after every
- *   autofix pass; `remaining` counts plugin problems autofix left. `jsx` tells
- *   whether the code has JSX.
+ * - `result`: the code parsed and the rules ran. `output` is the code after
+ *   every autofix pass; `remaining` counts plugin problems autofix left. `jsx`
+ *   tells whether the code has JSX.
  * - `parse-error`: the code is not valid TSX.
- * - `options-error`: the Options field could not be read. The position is in the
- *   field.
+ * - `options-error`: the Options field could not be read. The position is in
+ *   the field.
  * - `config-error`: ESLint rejected the options.
  * - `crash`: a rule threw on valid code and settings, which is a plugin bug.
- * - `internal`: ESLint reported a problem with no rule, for example the filename
- *   matched no config. This is a playground bug.
+ * - `internal`: ESLint reported a problem with no rule, for example the
+ *   filename matched no config. This is a playground bug.
  */
 export type LintResult = (
   | {

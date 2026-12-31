@@ -16,6 +16,11 @@ interface Position {
 }
 
 /**
+ * Separates token texts in a line signature. Real code hardly ever contains it.
+ */
+const NULL_CHARACTER = '\u{0}'
+
+/**
  * Gives tokens of the target frame the keys of their counterparts in the source
  * frame, so the renderer moves them instead of fading one out and another in.
  *
@@ -24,11 +29,11 @@ interface Position {
  * coarse to fine:
  *
  * 1. Lines that appear once in both frames keep all their tokens.
- * 2. Repeated identical lines pair up in order of displacement, so blocks move as
- *    a whole.
+ * 2. Repeated identical lines pair up in order of displacement, so blocks move
+ *    as a whole.
  * 3. Remaining tokens whose text is unique on both sides pair up.
- * 4. The rest pair by text, preferring the source line most tokens of the target
- *    line came from, then the nearest line and column.
+ * 4. The rest pair by text, preferring the source line most tokens of the
+ *    target line came from, then the nearest line and column.
  *
  * Tokens left without a pair fade out or in.
  *
@@ -230,5 +235,5 @@ function splitLines(tokens: KeyedToken[]): KeyedToken[][] {
  * @returns Line signature.
  */
 function getSignature(line: KeyedToken[]): string {
-  return line.map(token => token.content).join('\u{0}')
+  return line.map(token => token.content).join(NULL_CHARACTER)
 }

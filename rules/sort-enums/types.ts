@@ -40,8 +40,7 @@ export type Options = Partial<
 
     /**
      * Whether to sort enum members by their values instead of names. When
-     * "always", compares enum values; when "never", compares enum member
-     * names.
+     * "always", compares enum values; when "never", compares enum member names.
      *
      * @default ifNumericEnum
      */

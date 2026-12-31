@@ -47,9 +47,9 @@ interface MergeFixesParameters {
  *   `lastPosition === end` after the loop, which makes that trailing slice
  *   provably empty. ESLint's `fixes.length === 1` shortcut is subsumed by the
  *   `length < 2` early return.
- * - Overlapping fixes fall back to the original array instead of throwing. ESLint
- *   raises `Fix objects must not be overlapped in a report.` from its own
- *   `mergeFixes`, and oxlint has no overlap check at all, so returning the
+ * - Overlapping fixes fall back to the original array instead of throwing.
+ *   ESLint raises `Fix objects must not be overlapped in a report.` from its
+ *   own `mergeFixes`, and oxlint has no overlap check at all, so returning the
  *   unmerged array leaves both hosts behaving exactly as they do today. The
  *   cost is that a future fixer which starts overlapping quietly keeps the
  *   O(n²) path instead of announcing itself.

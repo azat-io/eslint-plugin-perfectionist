@@ -13,8 +13,8 @@ export type Options = Partial<
      */
     useConfigurationIf: {
       /**
-       * Regular expression pattern to match against all member names. The rule
-       * is only applied when all member names match this pattern.
+       * Regular expression pattern to match against all member names. The rule is
+       * only applied when all member names match this pattern.
        */
       allNamesMatchPattern?: RegexOption
 

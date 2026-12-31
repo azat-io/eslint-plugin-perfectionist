@@ -16,8 +16,8 @@ export type Options = Partial<
      */
     useConfigurationIf: {
       /**
-       * Regular expression pattern to match against the comment declaration.
-       * The rule is only applied to declaration comments with matching names.
+       * Regular expression pattern to match against the comment declaration. The
+       * rule is only applied to declaration comments with matching names.
        */
       declarationCommentMatchesPattern?: ScopedRegexOption
 
@@ -28,14 +28,13 @@ export type Options = Partial<
       declarationMatchesPattern?: ScopedRegexOption
 
       /**
-       * Regular expression pattern to match against all member names. The rule
-       * is only applied when all member names match this pattern.
+       * Regular expression pattern to match against all member names. The rule is
+       * only applied when all member names match this pattern.
        */
       allNamesMatchPattern?: RegexOption
 
       /**
-       * Specifies whether to only match types that have exclusively numeric
-       * keys.
+       * Specifies whether to only match types that have exclusively numeric keys.
        */
       hasNumericKeysOnly?: boolean
 

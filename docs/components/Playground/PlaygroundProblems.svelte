@@ -56,16 +56,15 @@
   let section = $state<HTMLElement>()
 
   /**
-   * The list scrolls in the column next to the editor and has more rows above
-   * or below the visible ones. Lines on those edges tell so.
+   * The list scrolls in the column next to the editor and has more rows above or
+   * below the visible ones. Lines on those edges tell so.
    */
   let hidden = $state({ above: false, below: false })
 
   let shown = $derived(expanded ? problems : problems.slice(0, VISIBLE_LIMIT))
 
   /**
-   * Height of the list when Sort started, measured before the result changes
-   * it.
+   * Height of the list when Sort started, measured before the result changes it.
    */
   let heldSize = $derived(
     settling ? untrack(() => section?.offsetHeight ?? 0) : 0,

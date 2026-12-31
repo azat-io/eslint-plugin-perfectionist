@@ -22,6 +22,8 @@ interface SearchIndexItem {
   slug: string
 }
 
+const NO_BREAK_SPACE = '\u{A0}'
+
 let slugPrefix: Record<SearchCollection, string> = {
   configs: '/configs',
   guide: '/guide',
@@ -114,5 +116,5 @@ function getHeadings(tree: MdastRoot): string[] {
 }
 
 function normalizeWhitespace(value: string): string {
-  return value.replaceAll('\u{A0}', ' ').replaceAll(/\s+/gu, ' ').trim()
+  return value.replaceAll(NO_BREAK_SPACE, ' ').replaceAll(/\s+/gu, ' ').trim()
 }

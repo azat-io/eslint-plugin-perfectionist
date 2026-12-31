@@ -73,9 +73,9 @@
   })
 
   /**
-   * Puts the tooltip under the code, or above it when there is no room below,
-   * and keeps it inside the viewport. It is measured at the viewport's left
-   * edge, so the space left of its previous position does not narrow it.
+   * Puts the tooltip under the code, or above it when there is no room below, and
+   * keeps it inside the viewport. It is measured at the viewport's left edge, so
+   * the space left of its previous position does not narrow it.
    *
    * @param element - Tooltip element, already shown.
    * @param box - Box of the hovered code.

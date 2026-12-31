@@ -7,7 +7,8 @@ import type { RegexOption } from '../types/common-options'
  *
  * - String: Treated as a regex pattern (e.g., "^foo$")
  * - Array: Matches if any pattern in the array matches (OR logic)
- * - Object: Pattern with optional flags (e.g., { pattern: "^foo$", flags: "i" }).
+ * - Object: Pattern with optional flags (e.g., { pattern: "^foo$", flags: "i"
+ *   }).
  *
  * The function recursively processes arrays of patterns and includes error
  * handling for invalid regex configurations (e.g., passing RegExp objects
