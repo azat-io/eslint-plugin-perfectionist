@@ -1,5 +1,60 @@
 # Changelog
 
+## v5.15.0
+
+[compare changes](https://github.com/azat-io/eslint-plugin-perfectionist/compare/v5.14.0...v5.15.0)
+
+### 🚀 Features
+
+- Support typescript 7.1
+  ([712d99b9](https://github.com/azat-io/eslint-plugin-perfectionist/commit/712d99b9))
+
+### 🏎 Performance Improvements
+
+- Shrink npm package
+  ([6cc60989](https://github.com/azat-io/eslint-plugin-perfectionist/commit/6cc60989))
+
+### 🐞 Bug Fixes
+
+- Keep non-latin letters when trimming or removing special characters
+  ([8360d480](https://github.com/azat-io/eslint-plugin-perfectionist/commit/8360d480))
+- **sort-modules:** Prevent crash with decorators before export
+  ([1bed215c](https://github.com/azat-io/eslint-plugin-perfectionist/commit/1bed215c))
+- **sort-modules:** Detect partition comments above exported decorators
+  ([d8f57ee3](https://github.com/azat-io/eslint-plugin-perfectionist/commit/d8f57ee3))
+- Prevent crash with circular dependencies sharing a name
+  ([3ce36781](https://github.com/azat-io/eslint-plugin-perfectionist/commit/3ce36781))
+- **sort-modules:** Keep merged enums in their statement blocks
+  ([dd6be755](https://github.com/azat-io/eslint-plugin-perfectionist/commit/dd6be755))
+- **sort-enums:** Detect dependencies on quoted members
+  ([da1a5d1d](https://github.com/azat-io/eslint-plugin-perfectionist/commit/da1a5d1d))
+- **sort-objects:** Detect dependencies between assigned variables
+  ([3399a7da](https://github.com/azat-io/eslint-plugin-perfectionist/commit/3399a7da))
+- **sort-classes:** Detect dependencies behind type assertions and destructuring
+  ([8eabc7e4](https://github.com/azat-io/eslint-plugin-perfectionist/commit/8eabc7e4))
+- **sort-classes:** Detect dependencies of called methods and getters
+  ([f9d4bc29](https://github.com/azat-io/eslint-plugin-perfectionist/commit/f9d4bc29))
+- Move comments with union and intersection type member
+  ([134ffc42](https://github.com/azat-io/eslint-plugin-perfectionist/commit/134ffc42))
+- Fix blank lines in comments not being taken into account
+  ([a5bf678b](https://github.com/azat-io/eslint-plugin-perfectionist/commit/a5bf678b))
+- Move comments on the same line with their node
+  ([93cad4ee](https://github.com/azat-io/eslint-plugin-perfectionist/commit/93cad4ee))
+- **sort-object-types:** Use the name of quoted methods
+  ([ef96f148](https://github.com/azat-io/eslint-plugin-perfectionist/commit/ef96f148))
+
+### ❤️ Contributors
+
+- Azat S. ([@azat-io](https://github.com/azat-io))
+- Ahad Hossin ([@ahad-hossin](https://github.com/ahad-hossin))
+- Leoschifrin <leoschifrin@gmail.com>
+- Hugo ([@hugop95](https://github.com/hugop95))
+- Zach ([@Zacharon](https://github.com/Zacharon))
+- Aryan Katiyar ([@Kelpy2004](https://github.com/Kelpy2004))
+- Langning Zhang <zln1905391059@163.com>
+- Frodo233 <vladutfodor23@gmail.com>
+- Tony Jin ([@tonycoder-hub](https://github.com/tonycoder-hub))
+
 ## v5.14.0
 
 [compare changes](https://github.com/azat-io/eslint-plugin-perfectionist/compare/v5.13.0...v5.14.0)
