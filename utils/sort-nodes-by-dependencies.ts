@@ -3,7 +3,6 @@ import type { TSESTree } from '@typescript-eslint/types'
 import type { SortingNode } from '../types/sorting-node'
 
 import { computeNodesInCircularDependencies } from './compute-nodes-in-circular-dependencies'
-import { isNodeDependentOnOtherNode } from './is-node-dependent-on-other-node'
 
 /**
  * Sorting node enhanced with dependency information.
@@ -121,6 +120,21 @@ export function sortNodesByDependencies<
 >(nodes: T[], extraOptions: ExtraOptions): T[] {
   let nodesInCircularDependencies = computeNodesInCircularDependencies(nodes)
 
+  let nodeIndexesByDependencyName = new Map<string, number[]>()
+  for (let [index, node] of nodes.entries()) {
+    if (
+      nodesInCircularDependencies.has(node) ||
+      (extraOptions.ignoreEslintDisabledNodes && node.isEslintDisabled)
+    ) {
+      continue
+    }
+    for (let dependencyName of node.dependencyNames) {
+      let nodeIndexes = nodeIndexesByDependencyName.get(dependencyName) ?? []
+      nodeIndexes.push(index)
+      nodeIndexesByDependencyName.set(dependencyName, nodeIndexes)
+    }
+  }
+
   let result: T[] = []
   let visitedNodes = new Set<T>()
 
@@ -137,16 +151,13 @@ export function sortNodesByDependencies<
       return
     }
 
-    let dependentNodes = nodes
-      .filter(node => !nodesInCircularDependencies.has(node))
-      .filter(node => isNodeDependentOnOtherNode(node, sortingNode))
-
-    for (let dependentNode of dependentNodes) {
-      if (
-        !extraOptions.ignoreEslintDisabledNodes ||
-        !dependentNode.isEslintDisabled
-      ) {
-        visitNode(dependentNode)
+    let dependencyIndexes = sortingNode.dependencies
+      .flatMap(dependency => nodeIndexesByDependencyName.get(dependency) ?? [])
+      .toSorted((a, b) => a - b)
+    for (let index of dependencyIndexes) {
+      let dependencyNode = nodes[index]!
+      if (dependencyNode !== sortingNode) {
+        visitNode(dependencyNode)
       }
     }
     visitedNodes.add(sortingNode)

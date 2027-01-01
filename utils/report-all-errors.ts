@@ -8,7 +8,6 @@ import type { SortingNode } from '../types/sorting-node'
 
 import { computeNodesInCircularDependencies } from './compute-nodes-in-circular-dependencies'
 import { getCommentAboveThatShouldExist } from './get-comment-above-that-should-exist'
-import { isNodeDependentOnOtherNode } from './is-node-dependent-on-other-node'
 import { getNewlinesBetweenErrors } from './get-newlines-between-errors'
 import { createNodeIndexMap } from './create-node-index-map'
 import { createFixProvider } from './create-fix-provider'
@@ -249,10 +248,10 @@ export function reportAllErrors<
    */
   let nodesWithDependencies = nodes as (SortingNodeWithDependencies & T)[]
 
-  let nodesInCircularDependencies =
+  let firstUnorderedDependentNodeByNode =
     availableMessageIds.unexpectedDependencyOrder ?
-      computeNodesInCircularDependencies(nodesWithDependencies)
-    : new Set<SortingNodeWithDependencies & T>()
+      computeFirstUnorderedDependentNodeByNode(nodesWithDependencies)
+    : new Map<T, T>()
 
   let getFix = createFixProvider({
     sortedNodes: sortedNodesExcludingEslintDisabled,
@@ -281,14 +280,8 @@ export function reportAllErrors<
 
     let messageIds: MessageIds[] = []
 
-    let firstUnorderedNodeDependentOnRight: undefined | T
-    if (availableMessageIds.unexpectedDependencyOrder) {
-      firstUnorderedNodeDependentOnRight = getFirstUnorderedNodeDependentOn({
-        node: right as SortingNodeWithDependencies & T,
-        nodes: nodesWithDependencies,
-        nodesInCircularDependencies,
-      })
-    }
+    let firstUnorderedNodeDependentOnRight =
+      firstUnorderedDependentNodeByNode.get(right)
 
     if (
       leftInfo &&
@@ -362,7 +355,7 @@ export function reportAllErrors<
 }
 
 /**
- * Finds the first node that depends on the given node but appears before it.
+ * Maps each node to the first node that depends on it but appears before it.
  *
  * Detects dependency violations where a dependent element appears before its
  * dependency in the current order. This is important for maintaining logical
@@ -384,38 +377,39 @@ export function reportAllErrors<
  *   id: string
  *   name: string
  * }
- * // Returns: AdminUser node (appears before its dependency).
+ * // Returns: User -> AdminUser (appears before its dependency).
  * ```
  *
  * @template T - Type of sorting node with dependencies.
- * @param params - Parameters for finding dependent nodes.
- * @param params.nodesInCircularDependencies - Set of nodes in circular
- *   dependencies.
- * @param params.nodes - All nodes in current order.
- * @param params.node - The node to check for dependents.
- * @returns First dependent node appearing before its dependency, or undefined.
+ * @param nodes - All nodes in current order.
+ * @returns First dependent node appearing before its dependency, by dependency.
  */
-function getFirstUnorderedNodeDependentOn<
+function computeFirstUnorderedDependentNodeByNode<
   T extends SortingNodeWithDependencies,
->({
-  nodesInCircularDependencies,
-  nodes,
-  node,
-}: {
-  nodesInCircularDependencies: Set<T>
-  nodes: T[]
-  node: T
-}): undefined | T {
-  let nodesDependentOnNode = nodes.filter(
-    currentlyOrderedNode =>
-      !nodesInCircularDependencies.has(currentlyOrderedNode) &&
-      isNodeDependentOnOtherNode(node, currentlyOrderedNode),
-  )
-  return nodesDependentOnNode.find(firstNodeDependentOnNode => {
-    let currentIndexOfNode = nodes.indexOf(node)
-    let currentIndexOfFirstNodeDependentOnNode = nodes.indexOf(
-      firstNodeDependentOnNode,
+>(nodes: T[]): Map<T, T> {
+  let nodesInCircularDependencies = computeNodesInCircularDependencies(nodes)
+  let firstDependentNodeIndexByDependency = new Map<string, number>()
+  let firstUnorderedDependentNodeByNode = new Map<T, T>()
+  for (let [index, node] of nodes.entries()) {
+    let firstDependentNodeIndex = Math.min(
+      ...node.dependencyNames.map(
+        name => firstDependentNodeIndexByDependency.get(name) ?? index,
+      ),
     )
-    return currentIndexOfFirstNodeDependentOnNode < currentIndexOfNode
-  })
+    if (firstDependentNodeIndex < index) {
+      firstUnorderedDependentNodeByNode.set(
+        node,
+        nodes[firstDependentNodeIndex]!,
+      )
+    }
+    if (nodesInCircularDependencies.has(node)) {
+      continue
+    }
+    for (let dependency of node.dependencies) {
+      if (!firstDependentNodeIndexByDependency.has(dependency)) {
+        firstDependentNodeIndexByDependency.set(dependency, index)
+      }
+    }
+  }
+  return firstUnorderedDependentNodeByNode
 }
