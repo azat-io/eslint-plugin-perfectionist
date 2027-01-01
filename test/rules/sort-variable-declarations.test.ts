@@ -939,6 +939,21 @@ describe('sort-variable-declarations', () => {
         })
       })
 
+      it('detects dependencies inside functions passed to constructors', async () => {
+        await valid({
+          options: [
+            {
+              ...options,
+              useExperimentalDependencyDetection: true,
+            },
+          ],
+          code: dedent`
+            let b = 1,
+                a = new Promise(resolve => setTimeout(resolve, b));
+          `,
+        })
+      })
+
       it('ignores dependencies inside simple deferred callbacks', async () => {
         await invalid({
           options: [

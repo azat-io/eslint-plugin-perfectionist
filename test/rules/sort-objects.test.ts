@@ -1722,6 +1722,23 @@ describe('sort-objects', () => {
         })
       })
 
+      it('detects dependencies inside functions passed to constructors', async () => {
+        await valid({
+          code: dedent`
+            let {
+              b = 1,
+              a = new Promise(resolve => setTimeout(resolve, b)),
+            } = obj;
+          `,
+          options: [
+            {
+              ...options,
+              useExperimentalDependencyDetection: true,
+            },
+          ],
+        })
+      })
+
       it('ignores dependencies inside simple deferred callbacks', async () => {
         await invalid({
           options: [

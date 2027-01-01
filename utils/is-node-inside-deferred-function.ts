@@ -66,7 +66,7 @@ function matchesIgnoreCallbackDependencyPattern({
   node: TSESTree.Node
 }): boolean {
   let callExpressionParents = computeParentNodesWithTypes({
-    allowedTypes: [AST_NODE_TYPES.CallExpression],
+    allowedTypes: [AST_NODE_TYPES.CallExpression, AST_NODE_TYPES.NewExpression],
     consecutiveOnly: false,
     maxParent,
     node,
@@ -77,7 +77,7 @@ function matchesIgnoreCallbackDependencyPattern({
   )
 
   function callExpressionMatchesCallbackDependencyPattern(
-    callExpression: TSESTree.CallExpression,
+    callExpression: TSESTree.CallExpression | TSESTree.NewExpression,
   ): boolean {
     return (
       'name' in callExpression.callee &&
@@ -95,5 +95,8 @@ function isFunctionDeferred(
     return false
   }
 
-  return parent.type !== AST_NODE_TYPES.CallExpression
+  return (
+    parent.type !== AST_NODE_TYPES.CallExpression &&
+    parent.type !== AST_NODE_TYPES.NewExpression
+  )
 }

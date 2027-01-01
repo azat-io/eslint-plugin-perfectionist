@@ -4273,6 +4273,34 @@ describe('sort-classes', () => {
     })
 
     describe('experimental detection specific', () => {
+      it('detects dependencies inside functions passed to constructors', async () => {
+        await valid({
+          code: dedent`
+            class Class {
+              b = 1
+              a = new Promise(resolve => {
+                setTimeout(resolve, this.b)
+              })
+            }
+          `,
+          options: [options],
+        })
+      })
+
+      it('ignores dependencies inside configured constructors', async () => {
+        await valid({
+          code: dedent`
+            class Class {
+              a = new Computed(() => this.b)
+              b = 1
+            }
+          `,
+          options: [
+            { ...options, ignoreCallbackDependenciesPatterns: ['^Computed$'] },
+          ],
+        })
+      })
+
       it('detects dependencies of called methods', async () => {
         await valid({
           code: dedent`
