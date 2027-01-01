@@ -32,17 +32,6 @@ export function isNodeInsideDeferredFunction({
   maxParent: TSESTree.Node
   node: TSESTree.Node
 }): boolean {
-  if (
-    ignoreCallbackDependenciesPatterns &&
-    matchesIgnoreCallbackDependencyPattern({
-      ignoreCallbackDependenciesPatterns,
-      maxParent,
-      node,
-    })
-  ) {
-    return true
-  }
-
   let functionParentNodes = computeParentNodesWithTypes({
     allowedTypes: [
       AST_NODE_TYPES.FunctionExpression,
@@ -53,64 +42,14 @@ export function isNodeInsideDeferredFunction({
     node,
   })
 
-  return functionParentNodes.some(isFunctionDeferred)
-}
-
-function matchesIgnoreCallbackDependencyPattern({
-  ignoreCallbackDependenciesPatterns,
-  maxParent,
-  node,
-}: {
-  ignoreCallbackDependenciesPatterns: RegexOption
-  maxParent: TSESTree.Node
-  node: TSESTree.Node
-}): boolean {
-  let callExpressionParents = computeParentNodesWithTypes({
-    allowedTypes: [AST_NODE_TYPES.CallExpression, AST_NODE_TYPES.NewExpression],
-    consecutiveOnly: false,
-    maxParent,
-    node,
-  })
-
-  return callExpressionParents.some(
-    callExpression =>
-      callExpressionMatchesCallbackDependencyPattern(callExpression) &&
-      (callExpression.type === AST_NODE_TYPES.CallExpression ||
-        isInsideCallbackOf(callExpression)),
+  return functionParentNodes.some(functionNode =>
+    isFunctionDeferred(functionNode, ignoreCallbackDependenciesPatterns),
   )
-
-  /**
-   * Arguments of a constructor that are not inside a callback, such as `b` in
-   * `new Computed(b)` or `new Computed((() => b)())`, are evaluated
-   * immediately.
-   *
-   * @param newExpression - The constructor call to stop the search at.
-   * @returns Whether a callback sits between the node and the constructor call.
-   */
-  function isInsideCallbackOf(newExpression: TSESTree.NewExpression): boolean {
-    return computeParentNodesWithTypes({
-      allowedTypes: [
-        AST_NODE_TYPES.FunctionExpression,
-        AST_NODE_TYPES.ArrowFunctionExpression,
-      ],
-      maxParent: newExpression,
-      consecutiveOnly: false,
-      node,
-    }).some(functionNode => !isNodeImmediatelyCalled(functionNode))
-  }
-
-  function callExpressionMatchesCallbackDependencyPattern(
-    callExpression: TSESTree.CallExpression | TSESTree.NewExpression,
-  ): boolean {
-    return (
-      'name' in callExpression.callee &&
-      matches(callExpression.callee.name, ignoreCallbackDependenciesPatterns)
-    )
-  }
 }
 
 function isFunctionDeferred(
   functionNode: TSESTree.ArrowFunctionExpression | TSESTree.FunctionExpression,
+  ignoreCallbackDependenciesPatterns: RegexOption,
 ): boolean {
   let { parent } = functionNode
 
@@ -118,8 +57,14 @@ function isFunctionDeferred(
     return false
   }
 
-  return (
-    parent.type !== AST_NODE_TYPES.CallExpression &&
-    parent.type !== AST_NODE_TYPES.NewExpression
-  )
+  switch (parent.type) {
+    case AST_NODE_TYPES.CallExpression:
+    case AST_NODE_TYPES.NewExpression:
+      return (
+        'name' in parent.callee &&
+        matches(parent.callee.name, ignoreCallbackDependenciesPatterns)
+      )
+    default:
+      return true
+  }
 }

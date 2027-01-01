@@ -923,24 +923,35 @@ describe('sort-variable-declarations', () => {
         })
       })
 
-      it.each(['b', '(() => b)()'])(
-        'detects immediately evaluated argument `%s` of configured constructors',
-        async argument => {
-          await valid({
-            options: [
-              {
-                ...options,
-                ignoreCallbackDependenciesPatterns: ['^Computed$'],
-                useExperimentalDependencyDetection: true,
-              },
-            ],
-            code: dedent`
-              let b = 1,
-                  a = new Computed(${argument});
-            `,
-          })
-        },
-      )
+      it('detects immediately evaluated arguments of configured functions and constructors', async () => {
+        await valid({
+          options: [
+            {
+              ...options,
+              ignoreCallbackDependenciesPatterns: ['^computed$'],
+              useExperimentalDependencyDetection: true,
+            },
+          ],
+          code: dedent`
+            let b = 1,
+                a = computed(b);
+          `,
+        })
+
+        await valid({
+          options: [
+            {
+              ...options,
+              ignoreCallbackDependenciesPatterns: ['^Computed$'],
+              useExperimentalDependencyDetection: true,
+            },
+          ],
+          code: dedent`
+            let b = 1,
+                a = new Computed(b);
+          `,
+        })
+      })
 
       it('ignores dependencies inside configured functions passed as arguments', async () => {
         await valid({
@@ -968,7 +979,23 @@ describe('sort-variable-declarations', () => {
           ],
           code: dedent`
             let b = 1,
-                a = new Promise(resolve => setTimeout(resolve, b));
+                a = new Promise(() => b);
+          `,
+        })
+      })
+
+      it('ignores dependencies inside configured constructors', async () => {
+        await valid({
+          options: [
+            {
+              ...options,
+              ignoreCallbackDependenciesPatterns: ['^Computed$'],
+              useExperimentalDependencyDetection: true,
+            },
+          ],
+          code: dedent`
+            let a = new Computed(() => b),
+                b = 1;
           `,
         })
       })

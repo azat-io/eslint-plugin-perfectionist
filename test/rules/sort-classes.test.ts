@@ -4278,9 +4278,7 @@ describe('sort-classes', () => {
           code: dedent`
             class Class {
               b = 1
-              a = new Promise(resolve => {
-                setTimeout(resolve, this.b)
-              })
+              a = new Promise(() => this.b)
             }
           `,
           options: [options],
@@ -4293,6 +4291,32 @@ describe('sort-classes', () => {
             class Class {
               a = new Computed(() => this.b)
               b = 1
+            }
+          `,
+          options: [
+            { ...options, ignoreCallbackDependenciesPatterns: ['^Computed$'] },
+          ],
+        })
+      })
+
+      it('detects immediately evaluated arguments of configured functions and constructors', async () => {
+        await valid({
+          code: dedent`
+            class Class {
+              b = 1
+              a = computed(this.b)
+            }
+          `,
+          options: [
+            { ...options, ignoreCallbackDependenciesPatterns: ['^computed$'] },
+          ],
+        })
+
+        await valid({
+          code: dedent`
+            class Class {
+              b = 1
+              a = new Computed(this.b)
             }
           `,
           options: [
