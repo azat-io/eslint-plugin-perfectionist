@@ -923,21 +923,24 @@ describe('sort-variable-declarations', () => {
         })
       })
 
-      it('detects immediately evaluated arguments of configured constructors', async () => {
-        await valid({
-          options: [
-            {
-              ...options,
-              ignoreCallbackDependenciesPatterns: ['^Computed$'],
-              useExperimentalDependencyDetection: true,
-            },
-          ],
-          code: dedent`
-            let b = 1,
-                a = new Computed(b);
-          `,
-        })
-      })
+      it.each(['b', '(() => b)()'])(
+        'detects immediately evaluated argument `%s` of configured constructors',
+        async argument => {
+          await valid({
+            options: [
+              {
+                ...options,
+                ignoreCallbackDependenciesPatterns: ['^Computed$'],
+                useExperimentalDependencyDetection: true,
+              },
+            ],
+            code: dedent`
+              let b = 1,
+                  a = new Computed(${argument});
+            `,
+          })
+        },
+      )
 
       it('ignores dependencies inside configured functions passed as arguments', async () => {
         await valid({

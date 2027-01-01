@@ -76,28 +76,27 @@ function matchesIgnoreCallbackDependencyPattern({
     callExpression =>
       callExpressionMatchesCallbackDependencyPattern(callExpression) &&
       (callExpression.type === AST_NODE_TYPES.CallExpression ||
-        isInsideFunctionOf(callExpression)),
+        isInsideCallbackOf(callExpression)),
   )
 
   /**
-   * Arguments of a constructor that are not inside a function, such as `b` in
-   * `new Computed(b)`, are evaluated immediately.
+   * Arguments of a constructor that are not inside a callback, such as `b` in
+   * `new Computed(b)` or `new Computed((() => b)())`, are evaluated
+   * immediately.
    *
    * @param newExpression - The constructor call to stop the search at.
-   * @returns Whether a function sits between the node and the constructor call.
+   * @returns Whether a callback sits between the node and the constructor call.
    */
-  function isInsideFunctionOf(newExpression: TSESTree.NewExpression): boolean {
-    return (
-      computeParentNodesWithTypes({
-        allowedTypes: [
-          AST_NODE_TYPES.FunctionExpression,
-          AST_NODE_TYPES.ArrowFunctionExpression,
-        ],
-        maxParent: newExpression,
-        consecutiveOnly: false,
-        node,
-      }).length > 0
-    )
+  function isInsideCallbackOf(newExpression: TSESTree.NewExpression): boolean {
+    return computeParentNodesWithTypes({
+      allowedTypes: [
+        AST_NODE_TYPES.FunctionExpression,
+        AST_NODE_TYPES.ArrowFunctionExpression,
+      ],
+      maxParent: newExpression,
+      consecutiveOnly: false,
+      node,
+    }).some(functionNode => !isNodeImmediatelyCalled(functionNode))
   }
 
   function callExpressionMatchesCallbackDependencyPattern(
