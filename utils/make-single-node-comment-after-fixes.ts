@@ -119,6 +119,8 @@ function computeNodeToInsertAfter({
     switch (punctuatorToken.value) {
       case ',':
       case ':':
+      case '|':
+      case '&':
         return true
       default:
         return false
@@ -159,7 +161,7 @@ function computeCommentTextToInsertAfter({
  *
  * - Appears after the given node
  * - Is on the same line as the node's end
- * - Skips over punctuation like commas, semicolons, and colons.
+ * - Skips over punctuation like commas, semicolons, colons, `|` and `&`.
  *
  * This helps identify inline trailing comments that should move with the node
  * during sorting operations.
@@ -174,7 +176,7 @@ function getCommentAfter(
 ): TSESTree.Comment | null {
   let token = source.getTokenAfter(node, {
     filter: ({ value, type }) =>
-      type !== 'Punctuator' || ![',', ';', ':'].includes(value),
+      type !== 'Punctuator' || ![',', ';', ':', '|', '&'].includes(value),
     includeComments: true,
   })
 

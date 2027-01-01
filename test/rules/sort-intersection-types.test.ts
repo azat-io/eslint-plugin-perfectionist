@@ -264,6 +264,34 @@ describe('sort-intersection-types', () => {
       })
     })
 
+    it('moves trailing comments placed after an operator', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedIntersectionTypesOrder',
+            data: { right: 'B', left: 'C' },
+          },
+          {
+            messageId: 'unexpectedIntersectionTypesOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        output: dedent`
+          type Type =
+            A & // a
+            B & /* b */
+            C // c
+        `,
+        code: dedent`
+          type Type =
+            C & // c
+            B & /* b */
+            A // a
+        `,
+        options: [options],
+      })
+    })
+
     describe('comments above operators', () => {
       it('moves comments to a first member without operator', async () => {
         await invalid({
