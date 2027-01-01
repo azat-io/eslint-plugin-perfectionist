@@ -391,16 +391,16 @@ function computeFirstUnorderedDependentNodeByNode<
   let firstDependentNodeIndexByDependency = new Map<string, number>()
   let firstUnorderedDependentNodeByNode = new Map<T, T>()
   for (let [index, node] of nodes.entries()) {
-    let firstDependentNodeIndex = Math.min(
-      ...node.dependencyNames.map(
-        name => firstDependentNodeIndexByDependency.get(name) ?? index,
-      ),
-    )
-    if (firstDependentNodeIndex < index) {
-      firstUnorderedDependentNodeByNode.set(
-        node,
-        nodes[firstDependentNodeIndex]!,
+    let firstDependentNodeIndex = Infinity
+    for (let dependencyName of node.dependencyNames) {
+      firstDependentNodeIndex = Math.min(
+        firstDependentNodeIndex,
+        firstDependentNodeIndexByDependency.get(dependencyName) ?? Infinity,
       )
+    }
+    let firstDependentNode = nodes[firstDependentNodeIndex]
+    if (firstDependentNode) {
+      firstUnorderedDependentNodeByNode.set(node, firstDependentNode)
     }
     if (nodesInCircularDependencies.has(node)) {
       continue
