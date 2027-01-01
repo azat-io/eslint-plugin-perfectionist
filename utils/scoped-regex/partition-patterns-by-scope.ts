@@ -46,12 +46,9 @@ export function partitionPatternsByScope(
 }
 
 function isDeepScopedPattern(pattern: SingleRegexOption): boolean {
-  if (typeof pattern !== 'object') {
-    return false
-  }
-  if (!('scope' in pattern)) {
-    return false
-  }
-
-  return pattern.scope === 'deep'
+  return (
+    typeof pattern === 'object' &&
+    'scope' in pattern &&
+    pattern.scope === 'deep'
+  )
 }

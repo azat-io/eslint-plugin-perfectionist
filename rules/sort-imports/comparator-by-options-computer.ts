@@ -60,10 +60,7 @@ function compareTypeImportFirst(
   b: SortImportsSortingNode,
   options: Pick<CommonOptions, 'order'>,
 ): number {
-  if (a.isTypeImport && b.isTypeImport) {
-    return 0
-  }
-  if (!a.isTypeImport && !b.isTypeImport) {
+  if (a.isTypeImport === b.isTypeImport) {
     return 0
   }
 
