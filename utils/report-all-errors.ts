@@ -275,9 +275,6 @@ export function reportAllErrors<
     let rightGroupIndex = getGroupIndex(options.groups, right)
     let rightIndex = nodeIndexMap.get(right)!
 
-    let indexOfRightExcludingEslintDisabled =
-      sortedNodesExcludingEslintDisabled.indexOf(right)
-
     let messageIds: MessageIds[] = []
 
     let firstUnorderedNodeDependentOnRight =
@@ -288,7 +285,7 @@ export function reportAllErrors<
       (firstUnorderedNodeDependentOnRight ||
         leftInfo.index > rightIndex ||
         (left?.isEslintDisabled &&
-          leftInfo.index >= indexOfRightExcludingEslintDisabled))
+          leftInfo.index >= sortedNodesExcludingEslintDisabled.indexOf(right)))
     ) {
       if (firstUnorderedNodeDependentOnRight) {
         messageIds.push(availableMessageIds.unexpectedDependencyOrder!)

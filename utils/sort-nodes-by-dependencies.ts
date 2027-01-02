@@ -128,7 +128,8 @@ export function sortNodesByDependencies<
     ) {
       continue
     }
-    for (let dependencyName of node.dependencyNames) {
+    let dependencyNames = new Set(node.dependencyNames)
+    for (let dependencyName of dependencyNames) {
       let nodeIndexes = nodeIndexesByDependencyName.get(dependencyName) ?? []
       nodeIndexes.push(index)
       nodeIndexesByDependencyName.set(dependencyName, nodeIndexes)
