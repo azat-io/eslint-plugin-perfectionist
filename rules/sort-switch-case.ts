@@ -151,7 +151,7 @@ export default createEslintRule<Options, MessageId>({
               rangeToDiff(caseNode.test, sourceCode)
             : 'default'.length,
           name: getCaseName(sourceCode, caseNode),
-          addSafetySemicolonWhenInline: true,
+          addSafetySemicolonWhenInline: caseNode.consequent.length > 0,
           isDefaultClause: !caseNode.test,
           isEslintDisabled: false,
           group: 'unknown',

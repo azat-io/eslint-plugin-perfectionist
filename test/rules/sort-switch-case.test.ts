@@ -867,6 +867,28 @@ describe('sort-switch-case', () => {
       })
     })
 
+    it('does not add a semicolon after inline case labels', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedSwitchCaseOrder',
+            data: { right: 'b', left: 'c' },
+          },
+          {
+            messageId: 'unexpectedSwitchCaseOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          switch (x) { case 'a': case 'b': break; case 'c': break; }
+        `,
+        code: dedent`
+          switch (x) { case 'c': break; case 'b': case 'a': break }
+        `,
+        options: [options],
+      })
+    })
+
     it('handles comments', async () => {
       await invalid({
         output: dedent`
