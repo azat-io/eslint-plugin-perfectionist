@@ -13154,64 +13154,46 @@ describe('sort-modules', () => {
     it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
-          // Ignore this comment
-
-          // B2
-          /**
-            * B1
-            */
-          function b() {}
-
-          // C2
-          // C1
-          function c() {}
-
-          // Above a partition comment ignore me
-          // PartitionComment: 1
-          function a() {}
-
-          /**
-            * D2
-            */
-          // D1
+          // Part: A
+          // Not partition comment
+          function bbb() {}
+          function cc() {}
           function d() {}
+          // Part: B
+          function aaaa() {}
+          function e() {}
+          // Part: C
+          // Not partition comment
+          function fff() {}
+          function gg() {}
         `,
         code: dedent`
-          // Ignore this comment
-
-          // C2
-          // C1
-          function c() {}
-
-          // B2
-          /**
-            * B1
-            */
-          function b() {}
-
-          // Above a partition comment ignore me
-          // PartitionComment: 1
-          /**
-            * D2
-            */
-          // D1
+          // Part: A
+          function cc() {}
           function d() {}
-
-          function a() {}
+          // Not partition comment
+          function bbb() {}
+          // Part: B
+          function aaaa() {}
+          function e() {}
+          // Part: C
+          function gg() {}
+          // Not partition comment
+          function fff() {}
         `,
         errors: [
           {
             messageId: 'unexpectedModulesOrder',
-            data: { right: 'b', left: 'c' },
+            data: { right: 'bbb', left: 'd' },
           },
           {
             messageId: 'unexpectedModulesOrder',
-            data: { right: 'a', left: 'd' },
+            data: { right: 'fff', left: 'gg' },
           },
         ],
         options: [
           {
-            partitionByComment: 'PartitionComment:',
+            partitionByComment: '^Part',
             type: 'alphabetical',
           },
         ],
