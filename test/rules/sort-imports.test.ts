@@ -1385,6 +1385,85 @@ describe('sort-imports', () => {
       })
     })
 
+    it('adds newlines after a block comment that starts next to an import', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenImports',
+            data: { right: './b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          import { a } from 'a' /* docs
+           * more
+           */
+
+          import { b } from './b'
+        `,
+        code: dedent`
+          import { a } from 'a' /* docs
+           * more
+           */
+          import { b } from './b'
+        `,
+        options: [{ ...options, newlinesBetween: 1 }],
+      })
+    })
+
+    it('keeps blank lines inside block comments when removing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenImports',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          import { a } from 'a'
+          /* docs
+
+           * more
+           */
+          import { b } from 'b'
+        `,
+        code: dedent`
+          import { a } from 'a'
+          /* docs
+
+           * more
+           */
+
+          import { b } from 'b'
+        `,
+        options: [options],
+      })
+    })
+
+    it('ignores block comment markers inside line comments when removing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenImports',
+            data: { right: './b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          import { a } from 'a' // See /* docs
+
+          /* docs */
+          import { b } from './b'
+        `,
+        code: dedent`
+          import { a } from 'a' // See /* docs
+
+          /* docs */
+
+          import { b } from './b'
+        `,
+        options: [options],
+      })
+    })
+
     it.each([['removes newlines with 0 option', 0]])(
       '%s',
       async (_description, newlinesBetween) => {
