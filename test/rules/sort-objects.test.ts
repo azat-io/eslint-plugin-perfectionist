@@ -1773,6 +1773,75 @@ describe('sort-objects', () => {
         })
       })
 
+      it('detects immediately evaluated arguments of configured functions and constructors', async () => {
+        await valid({
+          options: [
+            {
+              ...options,
+              ignoreCallbackDependenciesPatterns: ['^computed$'],
+              useExperimentalDependencyDetection: true,
+            },
+          ],
+          code: dedent`
+            let {
+              b = 1,
+              a = computed(b),
+            } = obj;
+          `,
+        })
+
+        await valid({
+          options: [
+            {
+              ...options,
+              ignoreCallbackDependenciesPatterns: ['^Computed$'],
+              useExperimentalDependencyDetection: true,
+            },
+          ],
+          code: dedent`
+            let {
+              b = 1,
+              a = new Computed(b),
+            } = obj;
+          `,
+        })
+      })
+
+      it('detects dependencies inside functions passed to constructors', async () => {
+        await valid({
+          options: [
+            {
+              ...options,
+              useExperimentalDependencyDetection: true,
+            },
+          ],
+          code: dedent`
+            let {
+              b = 1,
+              a = new Promise(() => b),
+            } = obj;
+          `,
+        })
+      })
+
+      it('ignores dependencies inside configured constructors', async () => {
+        await valid({
+          options: [
+            {
+              ...options,
+              ignoreCallbackDependenciesPatterns: ['^Computed$'],
+              useExperimentalDependencyDetection: true,
+            },
+          ],
+          code: dedent`
+            let {
+              a = new Computed(() => b),
+              b = 1,
+            } = obj;
+          `,
+        })
+      })
+
       it('ignores dependencies inside simple deferred callbacks', async () => {
         await invalid({
           options: [

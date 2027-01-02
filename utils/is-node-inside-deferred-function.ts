@@ -32,17 +32,6 @@ export function isNodeInsideDeferredFunction({
   maxParent: TSESTree.Node
   node: TSESTree.Node
 }): boolean {
-  if (
-    ignoreCallbackDependenciesPatterns &&
-    matchesIgnoreCallbackDependencyPattern({
-      ignoreCallbackDependenciesPatterns,
-      maxParent,
-      node,
-    })
-  ) {
-    return true
-  }
-
   let functionParentNodes = computeParentNodesWithTypes({
     allowedTypes: [
       AST_NODE_TYPES.FunctionExpression,
@@ -53,41 +42,14 @@ export function isNodeInsideDeferredFunction({
     node,
   })
 
-  return functionParentNodes.some(isFunctionDeferred)
-}
-
-function matchesIgnoreCallbackDependencyPattern({
-  ignoreCallbackDependenciesPatterns,
-  maxParent,
-  node,
-}: {
-  ignoreCallbackDependenciesPatterns: RegexOption
-  maxParent: TSESTree.Node
-  node: TSESTree.Node
-}): boolean {
-  let callExpressionParents = computeParentNodesWithTypes({
-    allowedTypes: [AST_NODE_TYPES.CallExpression],
-    consecutiveOnly: false,
-    maxParent,
-    node,
-  })
-
-  return callExpressionParents.some(
-    callExpressionMatchesCallbackDependencyPattern,
+  return functionParentNodes.some(functionNode =>
+    isFunctionDeferred(functionNode, ignoreCallbackDependenciesPatterns),
   )
-
-  function callExpressionMatchesCallbackDependencyPattern(
-    callExpression: TSESTree.CallExpression,
-  ): boolean {
-    return (
-      'name' in callExpression.callee &&
-      matches(callExpression.callee.name, ignoreCallbackDependenciesPatterns)
-    )
-  }
 }
 
 function isFunctionDeferred(
   functionNode: TSESTree.ArrowFunctionExpression | TSESTree.FunctionExpression,
+  ignoreCallbackDependenciesPatterns: RegexOption,
 ): boolean {
   let { parent } = functionNode
 
@@ -95,5 +57,14 @@ function isFunctionDeferred(
     return false
   }
 
-  return parent.type !== AST_NODE_TYPES.CallExpression
+  switch (parent.type) {
+    case AST_NODE_TYPES.CallExpression:
+    case AST_NODE_TYPES.NewExpression:
+      return (
+        'name' in parent.callee &&
+        matches(parent.callee.name, ignoreCallbackDependenciesPatterns)
+      )
+    default:
+      return true
+  }
 }
