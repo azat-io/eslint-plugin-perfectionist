@@ -195,7 +195,7 @@ describe('sort-union-types', () => {
       })
     })
 
-    it('preserves inline comments at the end of union', async () => {
+    it('preserves inline comments at the end', async () => {
       await invalid({
         errors: [
           {
@@ -2588,7 +2588,7 @@ describe('sort-union-types', () => {
       })
     })
 
-    it('preserves inline comments at the end of union', async () => {
+    it('preserves inline comments at the end', async () => {
       await invalid({
         errors: [
           {
@@ -4209,7 +4209,7 @@ describe('sort-union-types', () => {
       })
     })
 
-    it('preserves inline comments at the end of union', async () => {
+    it('preserves inline comments at the end', async () => {
       await invalid({
         errors: [
           {

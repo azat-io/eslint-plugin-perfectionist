@@ -2911,7 +2911,7 @@ describe('sort-modules', () => {
           })
         })
 
-        it('prioritizes dependencies over partition by comment', async () => {
+        it('prioritizes dependencies over partition comments', async () => {
           await invalid({
             errors: [
               {
@@ -8069,7 +8069,7 @@ describe('sort-modules', () => {
       })
     })
 
-    it('prioritizes dependencies over partition by comment', async () => {
+    it('prioritizes dependencies over partition comments', async () => {
       await invalid({
         errors: [
           {
@@ -10559,7 +10559,7 @@ describe('sort-modules', () => {
       })
     })
 
-    it('prioritizes dependencies over partition by comment', async () => {
+    it('prioritizes dependencies over partition comments', async () => {
       await invalid({
         errors: [
           {
@@ -12999,7 +12999,7 @@ describe('sort-modules', () => {
       })
     })
 
-    it('preserves comments attached to their respective nodes', async () => {
+    it('preserves comments with their associated nodes', async () => {
       await invalid({
         output: dedent`
           // Ignore this comment

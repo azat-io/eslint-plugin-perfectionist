@@ -3623,7 +3623,7 @@ describe('sort-classes', () => {
           })
         })
 
-        it('prioritizes dependencies over partitionByComment', async () => {
+        it('prioritizes dependencies over partition comments', async () => {
           await invalid({
             errors: [
               {
@@ -9903,7 +9903,7 @@ describe('sort-classes', () => {
       })
     })
 
-    it('prioritizes dependencies over partitionByComment', async () => {
+    it('prioritizes dependencies over partition comments', async () => {
       await invalid({
         errors: [
           {
@@ -14406,7 +14406,7 @@ describe('sort-classes', () => {
       })
     })
 
-    it('prioritizes dependencies over partitionByComment', async () => {
+    it('prioritizes dependencies over partition comments', async () => {
       await invalid({
         errors: [
           {
@@ -17351,7 +17351,7 @@ describe('sort-classes', () => {
       })
     })
 
-    it('keeps comments associated to their node', async () => {
+    it('preserves comments with their associated nodes', async () => {
       await invalid({
         output: dedent`
           class Class {

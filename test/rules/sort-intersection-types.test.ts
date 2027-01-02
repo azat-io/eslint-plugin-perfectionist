@@ -199,7 +199,7 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('sorts intersections with comment at the end', async () => {
+    it('preserves inline comments at the end', async () => {
       await invalid({
         errors: [
           {
@@ -2724,7 +2724,7 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('sorts intersections with comment at the end', async () => {
+    it('preserves inline comments at the end', async () => {
       await invalid({
         errors: [
           {
@@ -4300,7 +4300,7 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('sorts intersections with comment at the end', async () => {
+    it('preserves inline comments at the end', async () => {
       await invalid({
         errors: [
           {

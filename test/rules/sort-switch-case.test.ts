@@ -867,7 +867,7 @@ describe('sort-switch-case', () => {
       })
     })
 
-    it('handles comments', async () => {
+    it('keeps trailing comments attached when elements are reordered', async () => {
       await invalid({
         output: dedent`
           switch (value) {
@@ -1921,7 +1921,7 @@ describe('sort-switch-case', () => {
       })
     })
 
-    it('handles comments', async () => {
+    it('keeps trailing comments attached when elements are reordered', async () => {
       await invalid({
         output: dedent`
           switch (value) {
@@ -2943,7 +2943,7 @@ describe('sort-switch-case', () => {
       })
     })
 
-    it('handles comments', async () => {
+    it('keeps trailing comments attached when elements are reordered', async () => {
       await invalid({
         output: dedent`
           switch (value) {

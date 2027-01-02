@@ -12271,7 +12271,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('preserves comments with their associated properties', async () => {
+    it('preserves comments with their associated nodes', async () => {
       await invalid({
         output: dedent`
           let obj = {

@@ -3285,7 +3285,7 @@ describe('sort-imports', () => {
           })
         })
 
-        it('prioritizes dependencies over comment-based partitions', async () => {
+        it('prioritizes dependencies over partition comments', async () => {
           await invalid({
             errors: [
               {
@@ -6656,7 +6656,7 @@ describe('sort-imports', () => {
       })
     })
 
-    it('prioritizes dependencies over comment-based partitions', async () => {
+    it('prioritizes dependencies over partition comments', async () => {
       await invalid({
         errors: [
           {
@@ -10087,7 +10087,7 @@ describe('sort-imports', () => {
       })
     })
 
-    it('prioritizes dependencies over comment-based partitions', async () => {
+    it('prioritizes dependencies over partition comments', async () => {
       await invalid({
         errors: [
           {
