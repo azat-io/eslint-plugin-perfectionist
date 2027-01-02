@@ -3187,6 +3187,217 @@ describe('sort-modules', () => {
         })
       })
 
+      it('detects dependencies of called functions', async () => {
+        await valid({
+          code: dedent`
+            class B {}
+
+            class A {
+              static a = f()
+            }
+
+            function f() {
+              return new B()
+            }
+          `,
+          options: [{ ...options, groups: ['unknown'] }],
+        })
+      })
+
+      it('detects dependencies of functions called by other functions', async () => {
+        await valid({
+          code: dedent`
+            class B {}
+
+            class A {
+              static a = f()
+            }
+
+            function f() {
+              return g()
+            }
+
+            function g() {
+              return new B()
+            }
+          `,
+          options: [{ ...options, groups: ['unknown'] }],
+        })
+      })
+
+      it('detects dependencies of functions that call themselves', async () => {
+        await valid({
+          code: dedent`
+            class B {}
+
+            class A {
+              static a = f()
+            }
+
+            function f() {
+              f()
+              return new B()
+            }
+          `,
+          options: [{ ...options, groups: ['unknown'] }],
+        })
+      })
+
+      it('detects dependencies of called function variables', async () => {
+        await valid({
+          code: dedent`
+            const f = () => new B()
+
+            class B {}
+
+            class A {
+              static a = f()
+            }
+          `,
+          options: [{ ...options, groups: ['unknown'] }],
+        })
+      })
+
+      it('detects dependencies of functions called in decorators before export', async () => {
+        await valid({
+          code: dedent`
+            class B {}
+
+            @Decorator(f())
+            export class A {}
+
+            function f() {
+              return new B()
+            }
+          `,
+          options: [{ ...options, groups: ['unknown'] }],
+        })
+      })
+
+      it('ignores dependencies of used functions declared after the class', async () => {
+        await valid({
+          code: dedent`
+            class A {
+              static a = f
+            }
+
+            class B {}
+
+            function f() {
+              return new B()
+            }
+          `,
+          options: [{ ...options, groups: ['unknown'] }],
+        })
+      })
+
+      it('ignores the order of called functions', async () => {
+        await invalid({
+          errors: [
+            {
+              messageId: 'unexpectedModulesOrder',
+              data: { right: 'A', left: 'f' },
+            },
+          ],
+          output: dedent`
+            class A {
+              static a = f()
+            }
+
+            function f() {}
+          `,
+          code: dedent`
+            function f() {}
+
+            class A {
+              static a = f()
+            }
+          `,
+          options: [{ ...options, groups: ['unknown'] }],
+        })
+      })
+
+      it('detects dependencies of classes merged with an interface', async () => {
+        await valid({
+          code: dedent`
+            interface B {}
+
+            class B {}
+
+            class A extends B {}
+          `,
+          options: [{ ...options, groups: ['unknown'] }],
+        })
+      })
+
+      it('ignores dependencies of functions called in methods', async () => {
+        await invalid({
+          output: dedent`
+            class A {
+              a() {
+                return f()
+              }
+            }
+
+            class B {}
+
+            function f() {
+              return new B()
+            }
+          `,
+          code: dedent`
+            class B {}
+
+            class A {
+              a() {
+                return f()
+              }
+            }
+
+            function f() {
+              return new B()
+            }
+          `,
+          errors: [
+            {
+              messageId: 'unexpectedModulesOrder',
+              data: { right: 'A', left: 'B' },
+            },
+          ],
+          options: [{ ...options, groups: ['unknown'] }],
+        })
+      })
+
+      it('ignores types used in called functions', async () => {
+        await invalid({
+          output: dedent`
+            class A {
+              static a = f()
+            }
+
+            class B {}
+
+            function f(b?: B) {}
+          `,
+          code: dedent`
+            class B {}
+
+            class A {
+              static a = f()
+            }
+
+            function f(b?: B) {}
+          `,
+          errors: [
+            {
+              messageId: 'unexpectedModulesOrder',
+              data: { right: 'A', left: 'B' },
+            },
+          ],
+          options: [{ ...options, groups: ['unknown'] }],
+        })
+      })
+
       it('detects dependencies in decorators and computed keys of arrow function properties', async () => {
         await invalid({
           errors: [

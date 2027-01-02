@@ -17,6 +17,7 @@ import {
 import { computeDependenciesBySortingNode as baseComputeDependenciesBySortingNode } from '../../../utils/compute-dependencies-by-sorting-node'
 import { doesSortingNodeHaveOneOfDependencyNames } from '../../../utils/does-sorting-node-have-one-of-dependency-names'
 import { computeParentNodesWithTypes } from '../../../utils/compute-parent-nodes-with-types'
+import { computeDeepScopeReferences } from '../../../utils/compute-deep-scope-references'
 import { UnreachableCaseError } from '../../../utils/unreachable-case-error'
 import { isPropertyOrAccessorNode } from '../is-property-or-accessor-node'
 import { rangeContainsRange } from '../../../utils/range-contains-range'
@@ -47,19 +48,146 @@ export function computeDependenciesBySortingNode({
   SortModulesSortingNodeWithoutDependencies,
   SortModulesSortingNodeWithoutDependencies[]
 > {
+  let shouldIgnoreIdentifierComputer = buildShouldIgnoreIdentifierComputer({
+    emitDecoratorMetadata,
+    dependencyDetection,
+    sortingNodes,
+  })
+
   return baseComputeDependenciesBySortingNode({
-    shouldIgnoreIdentifierComputer: buildShouldIgnoreIdentifierComputer({
-      emitDecoratorMetadata,
-      dependencyDetection,
-      sortingNodes,
-    }),
     additionalIdentifierDependenciesComputer:
-      buildAdditionalIdentifierDependenciesComputer({ sortingNodes }),
+      buildAdditionalIdentifierDependenciesComputer({
+        shouldIgnoreIdentifierComputer,
+        dependencyDetection,
+        sortingNodes,
+        sourceCode,
+      }),
     shouldIgnoreSortingNodeComputer:
       buildShouldIgnoreSortingNodeComputer(dependencyDetection),
+    shouldIgnoreIdentifierComputer,
     sortingNodes,
     sourceCode,
   })
+}
+
+function buildAdditionalIdentifierDependenciesComputer({
+  shouldIgnoreIdentifierComputer,
+  dependencyDetection,
+  sortingNodes,
+  sourceCode,
+}: {
+  shouldIgnoreIdentifierComputer: ShouldIgnoreIdentifierComputer<SortModulesSortingNodeWithoutDependencies>
+  sortingNodes: SortModulesSortingNodeWithoutDependencies[]
+  dependencyDetection: DependencyDetection
+  sourceCode: TSESLint.SourceCode
+}): AdditionalIdentifierDependenciesComputer<SortModulesSortingNodeWithoutDependencies> {
+  let valueReferencesByVariable = new Map<
+    TSESLint.Scope.Variable,
+    TSESLint.Scope.Reference[]
+  >()
+
+  return ({ referencingSortingNode, reference }) => {
+    let relatedIdentifiers = [
+      ...computeMemberExpressionIdentifiers(),
+      ...computeQualifiedNameIdentifiers(),
+    ]
+    return [
+      ...sortingNodes.filter(sortingNode =>
+        doesSortingNodeHaveOneOfDependencyNames(
+          sortingNode,
+          relatedIdentifiers,
+        ),
+      ),
+      ...computeUsedFunctionDependencies(),
+    ]
+
+    /**
+     * A used function is not necessarily called, so only earlier sorting nodes
+     * are dependencies, which keeps the existing order.
+     *
+     * @returns The sorting nodes needed by the used functions.
+     */
+    function computeUsedFunctionDependencies(): SortModulesSortingNodeWithoutDependencies[] {
+      if (dependencyDetection === 'soft') {
+        return []
+      }
+
+      let isIdentifierIgnored = shouldIgnoreIdentifierComputer({
+        identifier: reference.identifier,
+        referencingSortingNode,
+      })
+      if (isIdentifierIgnored) {
+        return []
+      }
+
+      let usedVariables = new Set<TSESLint.Scope.Variable>()
+      visitReferences([reference])
+
+      let usedIdentifiers = [...usedVariables].flatMap(
+        ({ identifiers }) => identifiers,
+      )
+      let [referencingStart] = referencingSortingNode.node.range
+      let earlierSortingNodes = sortingNodes
+        .filter(sortingNode => sortingNode.dependencyDetection === 'hard')
+        .filter(({ node }) => node.range[0] < referencingStart)
+
+      return earlierSortingNodes.filter(({ node }) =>
+        usedIdentifiers.some(({ range }) =>
+          rangeContainsRange(node.range, range),
+        ),
+      )
+
+      function visitReferences(references: TSESLint.Scope.Reference[]): void {
+        let variables = references
+          .map(({ resolved }) => resolved)
+          .filter(variable => variable !== null)
+        for (let variable of variables) {
+          if (usedVariables.has(variable)) {
+            continue
+          }
+          usedVariables.add(variable)
+
+          let declarations = variable.defs
+            .map(({ node }) => node)
+            .filter(
+              ({ type }) =>
+                type === AST_NODE_TYPES.FunctionDeclaration ||
+                type === AST_NODE_TYPES.VariableDeclarator,
+            )
+          let valueReferences =
+            valueReferencesByVariable.get(variable) ??
+            computeDeepScopeReferences(declarations, sourceCode).filter(
+              ({ identifier }) =>
+                identifier.parent.type !== AST_NODE_TYPES.TSTypeReference,
+            )
+          valueReferencesByVariable.set(variable, valueReferences)
+
+          visitReferences(valueReferences)
+        }
+      }
+    }
+
+    function computeMemberExpressionIdentifiers(): string[] {
+      return computeParentNodesWithTypes({
+        allowedTypes: [AST_NODE_TYPES.MemberExpression],
+        maxParent: referencingSortingNode.node,
+        node: reference.identifier,
+        consecutiveOnly: true,
+      })
+        .map(node => node.property)
+        .filter(property => property.type === AST_NODE_TYPES.Identifier)
+        .map(property => property.name)
+    }
+
+    function computeQualifiedNameIdentifiers(): string[] {
+      return computeParentNodesWithTypes({
+        allowedTypes: [AST_NODE_TYPES.TSQualifiedName],
+        maxParent: referencingSortingNode.node,
+        node: reference.identifier,
+        consecutiveOnly: true,
+      }).map(node => node.right.name)
+    }
+  }
 }
 
 function buildShouldIgnoreIdentifierComputer({
@@ -168,43 +296,6 @@ function buildShouldIgnoreIdentifierComputer({
         ...getNodeDecorators(classElement),
         classElement.key,
       ].some(node => rangeContainsRange(node.range, identifier.range))
-    }
-  }
-}
-
-function buildAdditionalIdentifierDependenciesComputer({
-  sortingNodes,
-}: {
-  sortingNodes: SortModulesSortingNodeWithoutDependencies[]
-}): AdditionalIdentifierDependenciesComputer<SortModulesSortingNodeWithoutDependencies> {
-  return ({ referencingSortingNode, reference }) => {
-    let relatedIdentifiers = [
-      ...computeMemberExpressionIdentifiers(),
-      ...computeQualifiedNameIdentifiers(),
-    ]
-    return sortingNodes.filter(sortingNode =>
-      doesSortingNodeHaveOneOfDependencyNames(sortingNode, relatedIdentifiers),
-    )
-
-    function computeMemberExpressionIdentifiers(): string[] {
-      return computeParentNodesWithTypes({
-        allowedTypes: [AST_NODE_TYPES.MemberExpression],
-        maxParent: referencingSortingNode.node,
-        node: reference.identifier,
-        consecutiveOnly: true,
-      })
-        .map(node => node.property)
-        .filter(property => property.type === AST_NODE_TYPES.Identifier)
-        .map(property => property.name)
-    }
-
-    function computeQualifiedNameIdentifiers(): string[] {
-      return computeParentNodesWithTypes({
-        allowedTypes: [AST_NODE_TYPES.TSQualifiedName],
-        maxParent: referencingSortingNode.node,
-        node: reference.identifier,
-        consecutiveOnly: true,
-      }).map(node => node.right.name)
     }
   }
 }
