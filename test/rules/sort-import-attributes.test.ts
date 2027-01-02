@@ -373,6 +373,49 @@ describe('sort-import-attributes', () => {
       })
     })
 
+    it('keeps trailing comments attached when elements are reordered', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedImportAttributesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          import x from 'm' with {
+            a: 'y', /* a */
+            b: 'x' /* b */ }
+        `,
+        code: dedent`
+          import x from 'm' with {
+            b: 'x', /* b */
+            a: 'y' /* a */ }
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedImportAttributesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          import x from 'module' with {
+            a: 'y',
+            b: 'x' // b
+           }
+        `,
+        code: dedent`
+          import x from 'module' with {
+            b: 'x', // b
+            a: 'y' }
+        `,
+        options: [options],
+      })
+    })
+
     it('creates partitions based on matching comments', async () => {
       await invalid({
         errors: [
@@ -752,49 +795,6 @@ describe('sort-import-attributes', () => {
             import data from 'module' with { b: 'b', a: 'a' }
           `,
         })
-      })
-    })
-
-    it('keeps trailing comments attached when elements are reordered', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedImportAttributesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          import x from 'm' with {
-            a: 'y', /* a */
-            b: 'x' /* b */ }
-        `,
-        code: dedent`
-          import x from 'm' with {
-            b: 'x', /* b */
-            a: 'y' /* a */ }
-        `,
-        options: [options],
-      })
-
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedImportAttributesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          import x from 'module' with {
-            a: 'y',
-            b: 'x' // b
-           }
-        `,
-        code: dedent`
-          import x from 'module' with {
-            b: 'x', // b
-            a: 'y' }
-        `,
-        options: [options],
       })
     })
   })

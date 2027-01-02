@@ -2202,6 +2202,208 @@ describe('sort-classes', () => {
       })
     })
 
+    it('supports regex patterns for partition comments', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            e
+            f
+            // I am a partition comment because I don't have f o o
+            a
+            b
+          }
+        `,
+        options: [
+          {
+            partitionByComment: ['^(?!.*foo).*$'],
+            type: 'alphabetical',
+          },
+        ],
+      })
+    })
+
+    it('ignores block comments when line comments are specified', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedClassesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          class Class {
+            /* Comment */
+            a() {}
+            b() {}
+          }
+        `,
+        code: dedent`
+          class Class {
+            b() {}
+            /* Comment */
+            a() {}
+          }
+        `,
+        options: [
+          {
+            partitionByComment: {
+              line: true,
+            },
+          },
+        ],
+      })
+    })
+
+    it('uses line comments as partition boundaries', async () => {
+      await valid({
+        options: [
+          {
+            partitionByComment: {
+              line: true,
+            },
+          },
+        ],
+        code: dedent`
+          class Class {
+            b() {}
+            // Comment
+            a() {}
+          }
+        `,
+      })
+    })
+
+    it('matches specific line comment patterns', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            c() {}
+            // b
+            b() {}
+            // a
+            a() {}
+          }
+        `,
+        options: [
+          {
+            partitionByComment: {
+              line: ['a', 'b'],
+            },
+          },
+        ],
+      })
+    })
+
+    it('supports regex patterns for line comments', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            b() {}
+            // I am a partition comment because I don't have f o o
+            a() {}
+          }
+        `,
+        options: [
+          {
+            partitionByComment: {
+              line: ['^(?!.*foo).*$'],
+            },
+          },
+        ],
+      })
+    })
+
+    it('ignores line comments when block comments are specified', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedClassesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          class Class {
+            // Comment
+            a() {}
+            b() {}
+          }
+        `,
+        options: [
+          {
+            partitionByComment: {
+              block: true,
+            },
+          },
+        ],
+        code: dedent`
+          class Class {
+            b() {}
+            // Comment
+            a() {}
+          }
+        `,
+      })
+    })
+
+    it('uses block comments as partition boundaries', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            b() {}
+            /* Comment */
+            a() {}
+          }
+        `,
+        options: [
+          {
+            partitionByComment: {
+              block: true,
+            },
+          },
+        ],
+      })
+    })
+
+    it('matches specific block comment patterns', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            c() {}
+            /* b */
+            b() {}
+            /* a */
+            a() {}
+          }
+        `,
+        options: [
+          {
+            partitionByComment: {
+              block: ['a', 'b'],
+            },
+          },
+        ],
+      })
+    })
+
+    it('supports regex patterns for block comments', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            b() {}
+            /* I am a partition comment because I don't have f o o */
+            a() {}
+          }
+        `,
+        options: [
+          {
+            partitionByComment: {
+              block: ['^(?!.*foo).*$'],
+            },
+          },
+        ],
+      })
+    })
+
     function testDependencyDetection(
       useExperimentalDependencyDetection: boolean,
     ): void {
@@ -17426,208 +17628,6 @@ describe('sort-classes', () => {
           {
             partitionByComment: 'PartitionComment:',
             type: 'alphabetical',
-          },
-        ],
-      })
-    })
-
-    it('supports regex patterns for partition comments', async () => {
-      await valid({
-        code: dedent`
-          class Class {
-            e
-            f
-            // I am a partition comment because I don't have f o o
-            a
-            b
-          }
-        `,
-        options: [
-          {
-            partitionByComment: ['^(?!.*foo).*$'],
-            type: 'alphabetical',
-          },
-        ],
-      })
-    })
-
-    it('ignores block comments when line comments are specified', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedClassesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          class Class {
-            /* Comment */
-            a() {}
-            b() {}
-          }
-        `,
-        code: dedent`
-          class Class {
-            b() {}
-            /* Comment */
-            a() {}
-          }
-        `,
-        options: [
-          {
-            partitionByComment: {
-              line: true,
-            },
-          },
-        ],
-      })
-    })
-
-    it('uses line comments as partition boundaries', async () => {
-      await valid({
-        options: [
-          {
-            partitionByComment: {
-              line: true,
-            },
-          },
-        ],
-        code: dedent`
-          class Class {
-            b() {}
-            // Comment
-            a() {}
-          }
-        `,
-      })
-    })
-
-    it('matches specific line comment patterns', async () => {
-      await valid({
-        code: dedent`
-          class Class {
-            c() {}
-            // b
-            b() {}
-            // a
-            a() {}
-          }
-        `,
-        options: [
-          {
-            partitionByComment: {
-              line: ['a', 'b'],
-            },
-          },
-        ],
-      })
-    })
-
-    it('supports regex patterns for line comments', async () => {
-      await valid({
-        code: dedent`
-          class Class {
-            b() {}
-            // I am a partition comment because I don't have f o o
-            a() {}
-          }
-        `,
-        options: [
-          {
-            partitionByComment: {
-              line: ['^(?!.*foo).*$'],
-            },
-          },
-        ],
-      })
-    })
-
-    it('ignores line comments when block comments are specified', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedClassesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          class Class {
-            // Comment
-            a() {}
-            b() {}
-          }
-        `,
-        options: [
-          {
-            partitionByComment: {
-              block: true,
-            },
-          },
-        ],
-        code: dedent`
-          class Class {
-            b() {}
-            // Comment
-            a() {}
-          }
-        `,
-      })
-    })
-
-    it('uses block comments as partition boundaries', async () => {
-      await valid({
-        code: dedent`
-          class Class {
-            b() {}
-            /* Comment */
-            a() {}
-          }
-        `,
-        options: [
-          {
-            partitionByComment: {
-              block: true,
-            },
-          },
-        ],
-      })
-    })
-
-    it('matches specific block comment patterns', async () => {
-      await valid({
-        code: dedent`
-          class Class {
-            c() {}
-            /* b */
-            b() {}
-            /* a */
-            a() {}
-          }
-        `,
-        options: [
-          {
-            partitionByComment: {
-              block: ['a', 'b'],
-            },
-          },
-        ],
-      })
-    })
-
-    it('supports regex patterns for block comments', async () => {
-      await valid({
-        code: dedent`
-          class Class {
-            b() {}
-            /* I am a partition comment because I don't have f o o */
-            a() {}
-          }
-        `,
-        options: [
-          {
-            partitionByComment: {
-              block: ['^(?!.*foo).*$'],
-            },
           },
         ],
       })

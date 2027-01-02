@@ -478,6 +478,26 @@ describe('sort-arrays', () => {
       })
     })
 
+    it('supports regex patterns for partition comments', async () => {
+      await valid({
+        code: dedent`
+          [
+            'e',
+            'f',
+            // I am a partition comment because I don't have f o o
+            'a',
+            'b',
+          ]
+        `,
+        options: [
+          {
+            ...options,
+            partitionByComment: ['^(?!.*foo).*$'],
+          },
+        ],
+      })
+    })
+
     it('applies grouping within comment-defined partitions', async () => {
       let partitionWithGroupOptions = [
         {
@@ -727,26 +747,6 @@ describe('sort-arrays', () => {
             'a'
           ]
         `,
-      })
-    })
-
-    it('supports regex patterns for partition comments', async () => {
-      await valid({
-        code: dedent`
-          [
-            'e',
-            'f',
-            // I am a partition comment because I don't have f o o
-            'a',
-            'b',
-          ]
-        `,
-        options: [
-          {
-            ...options,
-            partitionByComment: ['^(?!.*foo).*$'],
-          },
-        ],
       })
     })
 
@@ -2798,6 +2798,26 @@ describe('sort-arrays', () => {
       })
     })
 
+    it('supports regex patterns for partition comments', async () => {
+      await valid({
+        code: dedent`
+          [
+            'e',
+            'f',
+            // I am a partition comment because I don't have f o o
+            'a',
+            'b',
+          ]
+        `,
+        options: [
+          {
+            ...options,
+            partitionByComment: ['^(?!.*foo).*$'],
+          },
+        ],
+      })
+    })
+
     it('applies grouping within comment-defined partitions', async () => {
       let partitionWithGroupOptions = [
         {
@@ -3047,26 +3067,6 @@ describe('sort-arrays', () => {
             'a'
           ]
         `,
-      })
-    })
-
-    it('supports regex patterns for partition comments', async () => {
-      await valid({
-        code: dedent`
-          [
-            'e',
-            'f',
-            // I am a partition comment because I don't have f o o
-            'a',
-            'b',
-          ]
-        `,
-        options: [
-          {
-            ...options,
-            partitionByComment: ['^(?!.*foo).*$'],
-          },
-        ],
       })
     })
 
@@ -4501,6 +4501,26 @@ describe('sort-arrays', () => {
       })
     })
 
+    it('supports regex patterns for partition comments', async () => {
+      await valid({
+        code: dedent`
+          [
+            'e',
+            'f',
+            // I am a partition comment because I don't have f o o
+            'a',
+            'b',
+          ]
+        `,
+        options: [
+          {
+            ...options,
+            partitionByComment: ['^(?!.*foo).*$'],
+          },
+        ],
+      })
+    })
+
     it('applies grouping within comment-defined partitions', async () => {
       let partitionWithGroupOptions = [
         {
@@ -4750,26 +4770,6 @@ describe('sort-arrays', () => {
             'a'
           ]
         `,
-      })
-    })
-
-    it('supports regex patterns for partition comments', async () => {
-      await valid({
-        code: dedent`
-          [
-            'e',
-            'f',
-            // I am a partition comment because I don't have f o o
-            'a',
-            'b',
-          ]
-        `,
-        options: [
-          {
-            ...options,
-            partitionByComment: ['^(?!.*foo).*$'],
-          },
-        ],
       })
     })
 

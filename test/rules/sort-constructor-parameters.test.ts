@@ -610,6 +610,28 @@ describe('sort-constructor-parameters', () => {
       })
     })
 
+    it('supports regex patterns for partition comments', async () => {
+      await valid({
+        code: dedent`
+          class Foo {
+            constructor(
+              e,
+              f,
+              // I am a partition comment because I don't have f o o
+              a,
+              b,
+            ) {}
+          }
+        `,
+        options: [
+          {
+            ...options,
+            partitionByComment: ['^(?!.*foo).*$'],
+          },
+        ],
+      })
+    })
+
     it('applies grouping within comment-defined partitions', async () => {
       let partitionWithGroupOptions = [
         {
@@ -881,28 +903,6 @@ describe('sort-constructor-parameters', () => {
             partitionByComment: {
               block: ['^(?!.*foo).*$'],
             },
-          },
-        ],
-      })
-    })
-
-    it('supports regex patterns for partition comments', async () => {
-      await valid({
-        code: dedent`
-          class Foo {
-            constructor(
-              e,
-              f,
-              // I am a partition comment because I don't have f o o
-              a,
-              b,
-            ) {}
-          }
-        `,
-        options: [
-          {
-            ...options,
-            partitionByComment: ['^(?!.*foo).*$'],
           },
         ],
       })
@@ -3938,6 +3938,28 @@ describe('sort-constructor-parameters', () => {
       })
     })
 
+    it('supports regex patterns for partition comments', async () => {
+      await valid({
+        code: dedent`
+          class Foo {
+            constructor(
+              e,
+              f,
+              // I am a partition comment because I don't have f o o
+              a,
+              b,
+            ) {}
+          }
+        `,
+        options: [
+          {
+            ...options,
+            partitionByComment: ['^(?!.*foo).*$'],
+          },
+        ],
+      })
+    })
+
     it('applies grouping within comment-defined partitions', async () => {
       let partitionWithGroupOptions = [
         {
@@ -4209,28 +4231,6 @@ describe('sort-constructor-parameters', () => {
             partitionByComment: {
               block: ['^(?!.*foo).*$'],
             },
-          },
-        ],
-      })
-    })
-
-    it('supports regex patterns for partition comments', async () => {
-      await valid({
-        code: dedent`
-          class Foo {
-            constructor(
-              e,
-              f,
-              // I am a partition comment because I don't have f o o
-              a,
-              b,
-            ) {}
-          }
-        `,
-        options: [
-          {
-            ...options,
-            partitionByComment: ['^(?!.*foo).*$'],
           },
         ],
       })
@@ -5831,6 +5831,28 @@ describe('sort-constructor-parameters', () => {
       })
     })
 
+    it('supports regex patterns for partition comments', async () => {
+      await valid({
+        code: dedent`
+          class Foo {
+            constructor(
+              e,
+              f,
+              // I am a partition comment because I don't have f o o
+              a,
+              b,
+            ) {}
+          }
+        `,
+        options: [
+          {
+            ...options,
+            partitionByComment: ['^(?!.*foo).*$'],
+          },
+        ],
+      })
+    })
+
     it('applies grouping within comment-defined partitions', async () => {
       let partitionWithGroupOptions = [
         {
@@ -6102,28 +6124,6 @@ describe('sort-constructor-parameters', () => {
             partitionByComment: {
               block: ['^(?!.*foo).*$'],
             },
-          },
-        ],
-      })
-    })
-
-    it('supports regex patterns for partition comments', async () => {
-      await valid({
-        code: dedent`
-          class Foo {
-            constructor(
-              e,
-              f,
-              // I am a partition comment because I don't have f o o
-              a,
-              b,
-            ) {}
-          }
-        `,
-        options: [
-          {
-            ...options,
-            partitionByComment: ['^(?!.*foo).*$'],
           },
         ],
       })

@@ -383,28 +383,6 @@ describe('sort-exports', () => {
       })
     })
 
-    it('keeps multiline trailing block comments anchored when sorting', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedExportsOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          export { a } from 'a' /* comment
-          */
-          export { b } from 'b'
-        `,
-        code: dedent`
-          export { b } from 'b' /* comment
-          */
-          export { a } from 'a'
-        `,
-        options: [options],
-      })
-    })
-
     it('allows to trim special characters', async () => {
       await valid({
         code: dedent`
@@ -1441,6 +1419,28 @@ describe('sort-exports', () => {
         })
       },
     )
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedExportsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          export { a } from 'a' /* comment
+          */
+          export { b } from 'b'
+        `,
+        code: dedent`
+          export { b } from 'b' /* comment
+          */
+          export { a } from 'a'
+        `,
+        options: [options],
+      })
+    })
 
     it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({

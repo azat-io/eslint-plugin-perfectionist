@@ -379,73 +379,6 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('moves comments before an element on the same line', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedInterfacePropertiesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          interface Interface {
-            /* a */ a: string
-            /* b */ b: string
-          }
-        `,
-        code: dedent`
-          interface Interface {
-            /* b */ b: string
-            /* a */ a: string
-          }
-        `,
-        options: [options],
-      })
-    })
-
-    it('keeps trailing comments attached when elements are reordered', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedInterfacePropertiesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          interface Interface {
-            a: string /* a */
-            b: string; /* b */ }
-        `,
-        code: dedent`
-          interface Interface {
-            b: string; /* b */
-            a: string /* a */ }
-        `,
-        options: [options],
-      })
-
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedInterfacePropertiesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          interface Interface {
-            a: string
-            b: string; // b
-           }
-        `,
-        code: dedent`
-          interface Interface {
-            b: string; // b
-            a: string }
-        `,
-        options: [options],
-      })
-    })
-
     it('sorts interfaces with semi and comments on the same line', async () => {
       await invalid({
         errors: [
@@ -1652,6 +1585,30 @@ describe('sort-interfaces', () => {
       })
     })
 
+    it('moves comments before an element on the same line', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedInterfacePropertiesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          interface Interface {
+            /* a */ a: string
+            /* b */ b: string
+          }
+        `,
+        code: dedent`
+          interface Interface {
+            /* b */ b: string
+            /* a */ a: string
+          }
+        `,
+        options: [options],
+      })
+    })
+
     it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
@@ -2549,6 +2506,49 @@ describe('sort-interfaces', () => {
             newlinesInside: 0,
           },
         ],
+      })
+    })
+
+    it('keeps trailing comments attached when elements are reordered', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedInterfacePropertiesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          interface Interface {
+            a: string /* a */
+            b: string; /* b */ }
+        `,
+        code: dedent`
+          interface Interface {
+            b: string; /* b */
+            a: string /* a */ }
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedInterfacePropertiesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          interface Interface {
+            a: string
+            b: string; // b
+           }
+        `,
+        code: dedent`
+          interface Interface {
+            b: string; // b
+            a: string }
+        `,
+        options: [options],
       })
     })
 

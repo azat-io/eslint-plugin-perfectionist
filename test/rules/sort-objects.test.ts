@@ -312,49 +312,6 @@ describe('sort-objects', () => {
       })
     })
 
-    it('keeps trailing comments attached when elements are reordered', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedObjectsOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          let obj = {
-            a: 2, /* a */
-            b: 1 /* b */ }
-        `,
-        code: dedent`
-          let obj = {
-            b: 1, /* b */
-            a: 2 /* a */ }
-        `,
-        options: [options],
-      })
-
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedObjectsOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          let obj = {
-            a: 2,
-            b: 1 // b
-           }
-        `,
-        code: dedent`
-          let obj = {
-            b: 1, // b
-            a: 2 }
-        `,
-        options: [options],
-      })
-    })
-
     it('does not put a line comment in front of a multiline comment', async () => {
       await invalid({
         output: dedent`
@@ -3088,6 +3045,49 @@ describe('sort-objects', () => {
             c() {},
           };
         `,
+      })
+    })
+
+    it('keeps trailing comments attached when elements are reordered', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedObjectsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          let obj = {
+            a: 2, /* a */
+            b: 1 /* b */ }
+        `,
+        code: dedent`
+          let obj = {
+            b: 1, /* b */
+            a: 2 /* a */ }
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedObjectsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          let obj = {
+            a: 2,
+            b: 1 // b
+           }
+        `,
+        code: dedent`
+          let obj = {
+            b: 1, // b
+            a: 2 }
+        `,
+        options: [options],
       })
     })
 

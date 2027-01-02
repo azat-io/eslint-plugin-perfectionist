@@ -451,28 +451,6 @@ describe('sort-imports', () => {
       })
     })
 
-    it('keeps multiline trailing block comments anchored when sorting', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedImportsOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          import a from 'a' /* comment
-          */
-          import b from 'b'
-        `,
-        code: dedent`
-          import b from 'b' /* comment
-          */
-          import a from 'a'
-        `,
-        options: [options],
-      })
-    })
-
     it('ignores comments when calculating spacing between imports', async () => {
       await valid({
         code: dedent`
@@ -1752,6 +1730,28 @@ describe('sort-imports', () => {
             newlinesBetween: 1,
           },
         ],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedImportsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          import a from 'a' /* comment
+          */
+          import b from 'b'
+        `,
+        code: dedent`
+          import b from 'b' /* comment
+          */
+          import a from 'a'
+        `,
+        options: [options],
       })
     })
 

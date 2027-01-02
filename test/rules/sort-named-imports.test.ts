@@ -1668,6 +1668,32 @@ describe('sort-named-imports', () => {
       })
     })
 
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedNamedImportsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          import {
+            a, /* comment
+           */
+            b
+          } from 'm'
+        `,
+        code: dedent`
+          import {
+            b, /* comment
+           */
+            a
+          } from 'm'
+        `,
+        options: [options],
+      })
+    })
+
     it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
@@ -1710,32 +1736,6 @@ describe('sort-named-imports', () => {
             data: { right: 'b', left: 'c' },
           },
         ],
-      })
-    })
-
-    it('keeps multiline trailing block comments anchored when sorting', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedNamedImportsOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          import {
-            a, /* comment
-           */
-            b
-          } from 'm'
-        `,
-        code: dedent`
-          import {
-            b, /* comment
-           */
-            a
-          } from 'm'
-        `,
-        options: [options],
       })
     })
 

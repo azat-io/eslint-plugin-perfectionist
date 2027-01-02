@@ -213,49 +213,6 @@ describe('sort-union-types', () => {
       })
     })
 
-    it('keeps trailing comments attached when elements are reordered', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedUnionTypesOrder',
-            data: { right: 'A', left: 'B' },
-          },
-        ],
-        output: dedent`
-          type Type = (
-            | A /* a */
-            | B /* b */ )
-        `,
-        code: dedent`
-          type Type = (
-            | B /* b */
-            | A /* a */ )
-        `,
-        options: [options],
-      })
-
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedUnionTypesOrder',
-            data: { right: 'A', left: 'B' },
-          },
-        ],
-        output: dedent`
-          type Type = (
-            | A
-            | B // b
-           )
-        `,
-        code: dedent`
-          type Type = (
-            | B // b
-            | A )
-        `,
-        options: [options],
-      })
-    })
-
     it('keeps a semicolon in place when a trailing comment is moved', async () => {
       await invalid({
         errors: [
@@ -512,57 +469,6 @@ describe('sort-union-types', () => {
           ],
           options: [{ ...options, newlinesInside: 0 }],
         })
-      })
-    })
-
-    it('keeps multiline trailing block comments anchored when sorting', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedUnionTypesOrder',
-            data: { right: 'A', left: 'B' },
-          },
-        ],
-        output: dedent`
-          type T =
-            | A /* comment
-          */
-            | B
-        `,
-        code: dedent`
-          type T =
-            | B /* comment
-          */
-            | A
-        `,
-        options: [options],
-      })
-
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedUnionTypesOrder',
-            data: { right: 'A', left: 'B' },
-          },
-        ],
-        options: [
-          {
-            ...options,
-            partitionByComment: true,
-          },
-        ],
-        output: dedent`
-          type T =
-            | A /* comment
-          */
-            | B
-        `,
-        code: dedent`
-          type T =
-            | B /* comment
-          */
-            | A
-        `,
       })
     })
 
@@ -1627,6 +1533,100 @@ describe('sort-union-types', () => {
             | 'a' // Comment after
 
             | C
+        `,
+      })
+    })
+
+    it('keeps trailing comments attached when elements are reordered', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedUnionTypesOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        output: dedent`
+          type Type = (
+            | A /* a */
+            | B /* b */ )
+        `,
+        code: dedent`
+          type Type = (
+            | B /* b */
+            | A /* a */ )
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedUnionTypesOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        output: dedent`
+          type Type = (
+            | A
+            | B // b
+           )
+        `,
+        code: dedent`
+          type Type = (
+            | B // b
+            | A )
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedUnionTypesOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        output: dedent`
+          type T =
+            | A /* comment
+          */
+            | B
+        `,
+        code: dedent`
+          type T =
+            | B /* comment
+          */
+            | A
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedUnionTypesOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        options: [
+          {
+            ...options,
+            partitionByComment: true,
+          },
+        ],
+        output: dedent`
+          type T =
+            | A /* comment
+          */
+            | B
+        `,
+        code: dedent`
+          type T =
+            | B /* comment
+          */
+            | A
         `,
       })
     })

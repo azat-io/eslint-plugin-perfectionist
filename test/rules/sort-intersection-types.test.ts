@@ -217,49 +217,6 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('keeps trailing comments attached when elements are reordered', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedIntersectionTypesOrder',
-            data: { right: 'A', left: 'B' },
-          },
-        ],
-        output: dedent`
-          type Type = (
-            & A /* a */
-            & B /* b */ )
-        `,
-        code: dedent`
-          type Type = (
-            & B /* b */
-            & A /* a */ )
-        `,
-        options: [options],
-      })
-
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedIntersectionTypesOrder',
-            data: { right: 'A', left: 'B' },
-          },
-        ],
-        output: dedent`
-          type Type = (
-            & A
-            & B // b
-           )
-        `,
-        code: dedent`
-          type Type = (
-            & B // b
-            & A )
-        `,
-        options: [options],
-      })
-    })
-
     it('keeps a semicolon in place when a trailing comment is moved', async () => {
       await invalid({
         errors: [
@@ -1588,6 +1545,49 @@ describe('sort-intersection-types', () => {
 
             & C
         `,
+      })
+    })
+
+    it('keeps trailing comments attached when elements are reordered', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedIntersectionTypesOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        output: dedent`
+          type Type = (
+            & A /* a */
+            & B /* b */ )
+        `,
+        code: dedent`
+          type Type = (
+            & B /* b */
+            & A /* a */ )
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedIntersectionTypesOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        output: dedent`
+          type Type = (
+            & A
+            & B // b
+           )
+        `,
+        code: dedent`
+          type Type = (
+            & B // b
+            & A )
+        `,
+        options: [options],
       })
     })
 
