@@ -121,6 +121,7 @@ function computeNodeToInsertAfter({
   ): boolean {
     switch (punctuatorToken.value) {
       case ',':
+      case ';':
       case ':':
       case '|':
       case '&':
@@ -148,7 +149,10 @@ function computeCommentTextToInsertAfter({
     return commentText
   }
 
-  let tokenAfterInsertion = sourceCode.getTokenAfter(nodeToInsertAfter)
+  let tokenAfterInsertion = sourceCode.getTokenAfter(nodeToInsertAfter, {
+    filter: token => !isSingleLineComment(token),
+    includeComments: true,
+  })
   if (tokenAfterInsertion?.loc.start.line !== nodeToInsertAfter.loc.end.line) {
     return commentText
   }
@@ -206,4 +210,17 @@ function getNodeEnd(
   sourceCode: TSESLint.SourceCode,
 ): TSESTree.Token | TSESTree.Node {
   return getEnclosingParentheses({ sourceCode, node })?.closing ?? node
+}
+
+/**
+ * Checks if a token is a comment on one line. Unlike a multiline comment, it is
+ * moved together with its node.
+ *
+ * @param token - The token or comment to check.
+ * @returns True if the token is a single-line comment.
+ */
+function isSingleLineComment({ type, loc }: TSESTree.Token): boolean {
+  return (
+    (type === 'Block' || type === 'Line') && loc.start.line === loc.end.line
+  )
 }

@@ -260,6 +260,28 @@ describe('sort-union-types', () => {
       })
     })
 
+    it('keeps a semicolon in place when a trailing comment is moved', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedUnionTypesOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        output: dedent`
+          type Type =
+            | A // a
+            | B; // b
+        `,
+        code: dedent`
+          type Type =
+            | B // b
+            | A; // a
+        `,
+        options: [options],
+      })
+    })
+
     it('moves trailing comments placed after an operator', async () => {
       await invalid({
         errors: [
