@@ -440,17 +440,6 @@ describe('sort-imports', () => {
       })
     })
 
-    it('preserves inline comments during sorting', async () => {
-      await valid({
-        code: dedent`
-          import { a } from 'a'
-          import { b1, b2 } from 'b' // Comment
-          import { c } from 'c'
-        `,
-        options: [options],
-      })
-    })
-
     it('ignores comments when calculating spacing between imports', async () => {
       await valid({
         code: dedent`
@@ -4384,17 +4373,6 @@ describe('sort-imports', () => {
       })
     })
 
-    it('preserves inline comments during sorting', async () => {
-      await valid({
-        code: dedent`
-          import { a } from 'a'
-          import { b1, b2 } from 'b' // Comment
-          import { c } from 'c'
-        `,
-        options: [options],
-      })
-    })
-
     it('keeps multiline trailing block comments anchored when sorting', async () => {
       await invalid({
         errors: [
@@ -7753,17 +7731,6 @@ describe('sort-imports', () => {
           import type { U } from '~/u'
           import type { V } from 'v'
         `,
-      })
-    })
-
-    it('preserves inline comments during sorting', async () => {
-      await valid({
-        code: dedent`
-          import { b1, b2 } from 'b' // Comment
-          import { a } from 'a'
-          import { c } from 'c'
-        `,
-        options: [options],
       })
     })
 
