@@ -993,6 +993,66 @@ describe('sort-jsx-props', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenJSXPropsMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          <Component
+            a /* docs
+             * more
+             */
+
+            b
+          />
+        `,
+        code: dedent`
+          <Component
+            a /* docs
+             * more
+             */
+            b
+          />
+        `,
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenJSXPropsMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          <Component
+            a
+            /* docs
+
+             * more
+             */
+            b
+          />
+        `,
+        code: dedent`
+          <Component
+            a
+            /* docs
+
+             * more
+             */
+
+            b
+          />
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         options: [

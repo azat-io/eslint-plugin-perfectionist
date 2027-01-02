@@ -2610,6 +2610,74 @@ describe('sort-constructor-parameters', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        output: dedent`
+          class Foo {
+            constructor(
+              a, /* docs
+               * more
+               */
+
+              b,
+            ) {}
+          }
+        `,
+        code: dedent`
+          class Foo {
+            constructor(
+              a, /* docs
+               * more
+               */
+              b,
+            ) {}
+          }
+        `,
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenConstructorParametersMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        output: dedent`
+          class Foo {
+            constructor(
+              a,
+              /* docs
+
+               * more
+               */
+              b,
+            ) {}
+          }
+        `,
+        code: dedent`
+          class Foo {
+            constructor(
+              a,
+              /* docs
+
+               * more
+               */
+
+              b,
+            ) {}
+          }
+        `,
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenConstructorParametersMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       let newlinesOptions = [
         {

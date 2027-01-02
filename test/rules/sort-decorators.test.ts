@@ -1053,6 +1053,62 @@ describe('sort-decorators', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenDecorators',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          @a /* docs
+           * more
+           */
+
+          @b
+          class Class {}
+        `,
+        code: dedent`
+          @a /* docs
+           * more
+           */
+          @b
+          class Class {}
+        `,
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenDecorators',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          @a
+          /* docs
+
+           * more
+           */
+          @b
+          class Class {}
+        `,
+        code: dedent`
+          @a
+          /* docs
+
+           * more
+           */
+
+          @b
+          class Class {}
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         options: [

@@ -2717,6 +2717,66 @@ describe('sort-objects', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenObjectMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          let obj = {
+            a: 1, /* docs
+             * more
+             */
+
+            b: 1,
+          }
+        `,
+        code: dedent`
+          let obj = {
+            a: 1, /* docs
+             * more
+             */
+            b: 1,
+          }
+        `,
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        output: dedent`
+          let obj = {
+            a: 1,
+            /* docs
+
+             * more
+             */
+            b: 1,
+          }
+        `,
+        code: dedent`
+          let obj = {
+            a: 1,
+            /* docs
+
+             * more
+             */
+
+            b: 1,
+          }
+        `,
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenObjectMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         errors: [

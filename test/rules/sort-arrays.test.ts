@@ -1798,6 +1798,66 @@ describe('sort-arrays', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenArraysMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          [
+            'a', /* docs
+             * more
+             */
+
+            'b',
+          ]
+        `,
+        code: dedent`
+          [
+            'a', /* docs
+             * more
+             */
+            'b',
+          ]
+        `,
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenArraysMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          [
+            'a',
+            /* docs
+
+             * more
+             */
+            'b',
+          ]
+        `,
+        code: dedent`
+          [
+            'a',
+            /* docs
+
+             * more
+             */
+
+            'b',
+          ]
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       let newlinesOptions = [
         {

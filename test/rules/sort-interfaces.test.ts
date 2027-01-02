@@ -2189,6 +2189,66 @@ describe('sort-interfaces', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        output: dedent`
+          interface Interface {
+            a: string /* docs
+             * more
+             */
+
+            b: string
+          }
+        `,
+        code: dedent`
+          interface Interface {
+            a: string /* docs
+             * more
+             */
+            b: string
+          }
+        `,
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenInterfaceMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        output: dedent`
+          interface Interface {
+            a: string
+            /* docs
+
+             * more
+             */
+            b: string
+          }
+        `,
+        code: dedent`
+          interface Interface {
+            a: string
+            /* docs
+
+             * more
+             */
+
+            b: string
+          }
+        `,
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenInterfaceMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         errors: [

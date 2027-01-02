@@ -713,6 +713,66 @@ describe('sort-heritage-clauses', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenHeritageClauses',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          class Class implements
+            a, /* docs
+             * more
+             */
+
+            b
+          {}
+        `,
+        code: dedent`
+          class Class implements
+            a, /* docs
+             * more
+             */
+            b
+          {}
+        `,
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        output: dedent`
+          class Class implements
+            a,
+            /* docs
+
+             * more
+             */
+            b
+          {}
+        `,
+        code: dedent`
+          class Class implements
+            a,
+            /* docs
+
+             * more
+             */
+
+            b
+          {}
+        `,
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenHeritageClauses',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         options: [

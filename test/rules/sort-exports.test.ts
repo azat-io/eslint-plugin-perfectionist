@@ -1109,6 +1109,58 @@ describe('sort-exports', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenExports',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          export { a } from 'a' /* docs
+           * more
+           */
+
+          export { b } from 'b'
+        `,
+        code: dedent`
+          export { a } from 'a' /* docs
+           * more
+           */
+          export { b } from 'b'
+        `,
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenExports',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          export { a } from 'a'
+          /* docs
+
+           * more
+           */
+          export { b } from 'b'
+        `,
+        code: dedent`
+          export { a } from 'a'
+          /* docs
+
+           * more
+           */
+
+          export { b } from 'b'
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         options: [

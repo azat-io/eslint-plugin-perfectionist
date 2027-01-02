@@ -4692,6 +4692,58 @@ describe('sort-modules', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenModulesMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          function a() {} /* docs
+           * more
+           */
+
+          function b() {}
+        `,
+        code: dedent`
+          function a() {} /* docs
+           * more
+           */
+          function b() {}
+        `,
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenModulesMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          function a() {}
+          /* docs
+
+           * more
+           */
+          function b() {}
+        `,
+        code: dedent`
+          function a() {}
+          /* docs
+
+           * more
+           */
+
+          function b() {}
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         errors: [

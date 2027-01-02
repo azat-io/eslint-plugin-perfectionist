@@ -313,6 +313,66 @@ describe('sort-export-attributes', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        output: dedent`
+          export { data } from 'module' with {
+            a: 'a', /* docs
+             * more
+             */
+
+            b: 'b',
+          }
+        `,
+        code: dedent`
+          export { data } from 'module' with {
+            a: 'a', /* docs
+             * more
+             */
+            b: 'b',
+          }
+        `,
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenExportAttributes',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        output: dedent`
+          export { data } from 'module' with {
+            a: 'a',
+            /* docs
+
+             * more
+             */
+            b: 'b',
+          }
+        `,
+        code: dedent`
+          export { data } from 'module' with {
+            a: 'a',
+            /* docs
+
+             * more
+             */
+
+            b: 'b',
+          }
+        `,
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenExportAttributes',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('allows partitioning by comment patterns', async () => {
       await invalid({
         errors: [

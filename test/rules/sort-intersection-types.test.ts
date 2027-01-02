@@ -1262,6 +1262,62 @@ describe('sort-intersection-types', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenIntersectionTypes',
+            data: { right: 'B', left: 'A' },
+          },
+        ],
+        output: dedent`
+          type Type =
+            & A /* docs
+             * more
+             */
+
+            & B
+        `,
+        code: dedent`
+          type Type =
+            & A /* docs
+             * more
+             */
+            & B
+        `,
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenIntersectionTypes',
+            data: { right: 'B', left: 'A' },
+          },
+        ],
+        output: dedent`
+          type Type =
+            & A
+            /* docs
+
+             * more
+             */
+            & B
+        `,
+        code: dedent`
+          type Type =
+            & A
+            /* docs
+
+             * more
+             */
+
+            & B
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         errors: [

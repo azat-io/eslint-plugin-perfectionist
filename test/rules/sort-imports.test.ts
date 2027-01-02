@@ -1385,12 +1385,12 @@ describe('sort-imports', () => {
       })
     })
 
-    it('adds newlines after a block comment that starts next to an import', async () => {
+    it('does not change block comments when fixing newlines', async () => {
       await invalid({
         errors: [
           {
             messageId: 'missedSpacingBetweenImports',
-            data: { right: './b', left: 'a' },
+            data: { right: 'b', left: 'a' },
           },
         ],
         output: dedent`
@@ -1398,19 +1398,17 @@ describe('sort-imports', () => {
            * more
            */
 
-          import { b } from './b'
+          import { b } from 'b'
         `,
         code: dedent`
           import { a } from 'a' /* docs
            * more
            */
-          import { b } from './b'
+          import { b } from 'b'
         `,
-        options: [{ ...options, newlinesBetween: 1 }],
+        options: [{ ...options, newlinesInside: 1 }],
       })
-    })
 
-    it('keeps blank lines inside block comments when removing newlines', async () => {
       await invalid({
         errors: [
           {
@@ -1435,7 +1433,7 @@ describe('sort-imports', () => {
 
           import { b } from 'b'
         `,
-        options: [options],
+        options: [{ ...options, newlinesInside: 0 }],
       })
     })
 

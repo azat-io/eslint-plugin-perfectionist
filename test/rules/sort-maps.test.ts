@@ -1138,6 +1138,66 @@ describe('sort-maps', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenMapElementsMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          new Map([
+            [a, null], /* docs
+             * more
+             */
+
+            [b, null],
+          ])
+        `,
+        code: dedent`
+          new Map([
+            [a, null], /* docs
+             * more
+             */
+            [b, null],
+          ])
+        `,
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        output: dedent`
+          new Map([
+            [a, null],
+            /* docs
+
+             * more
+             */
+            [b, null],
+          ])
+        `,
+        code: dedent`
+          new Map([
+            [a, null],
+            /* docs
+
+             * more
+             */
+
+            [b, null],
+          ])
+        `,
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenMapElementsMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('removes extra newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         options: [

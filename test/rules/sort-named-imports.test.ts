@@ -1242,6 +1242,66 @@ describe('sort-named-imports', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenNamedImports',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          import {
+            a, /* docs
+             * more
+             */
+
+            b,
+          } from 'module'
+        `,
+        code: dedent`
+          import {
+            a, /* docs
+             * more
+             */
+            b,
+          } from 'module'
+        `,
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        output: dedent`
+          import {
+            a,
+            /* docs
+
+             * more
+             */
+            b,
+          } from 'module'
+        `,
+        code: dedent`
+          import {
+            a,
+            /* docs
+
+             * more
+             */
+
+            b,
+          } from 'module'
+        `,
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenNamedImports',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         options: [

@@ -1660,6 +1660,66 @@ describe('sort-enums', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenEnumsMembers',
+            data: { right: 'B', left: 'A' },
+          },
+        ],
+        output: dedent`
+          enum Enum {
+            A = 'A', /* docs
+             * more
+             */
+
+            B = 'B',
+          }
+        `,
+        code: dedent`
+          enum Enum {
+            A = 'A', /* docs
+             * more
+             */
+            B = 'B',
+          }
+        `,
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        output: dedent`
+          enum Enum {
+            A = 'A',
+            /* docs
+
+             * more
+             */
+            B = 'B',
+          }
+        `,
+        code: dedent`
+          enum Enum {
+            A = 'A',
+            /* docs
+
+             * more
+             */
+
+            B = 'B',
+          }
+        `,
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenEnumsMembers',
+            data: { right: 'B', left: 'A' },
+          },
+        ],
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         options: [

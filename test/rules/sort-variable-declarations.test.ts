@@ -1965,6 +1965,62 @@ describe('sort-variable-declarations', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenVariableDeclarationsMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          let
+            a, /* docs
+             * more
+             */
+
+            b
+        `,
+        code: dedent`
+          let
+            a, /* docs
+             * more
+             */
+            b
+        `,
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenVariableDeclarationsMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          let
+            a,
+            /* docs
+
+             * more
+             */
+            b
+        `,
+        code: dedent`
+          let
+            a,
+            /* docs
+
+             * more
+             */
+
+            b
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('adds newlines between groups when newlinesBetween is 1', async () => {
       await invalid({
         errors: [

@@ -1974,6 +1974,66 @@ describe('sort-object-types', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenObjectTypeMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          type Type = {
+            a: string /* docs
+             * more
+             */
+
+            b: string
+          }
+        `,
+        code: dedent`
+          type Type = {
+            a: string /* docs
+             * more
+             */
+            b: string
+          }
+        `,
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        output: dedent`
+          type Type = {
+            a: string
+            /* docs
+
+             * more
+             */
+            b: string
+          }
+        `,
+        code: dedent`
+          type Type = {
+            a: string
+            /* docs
+
+             * more
+             */
+
+            b: string
+          }
+        `,
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenObjectTypeMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         errors: [
