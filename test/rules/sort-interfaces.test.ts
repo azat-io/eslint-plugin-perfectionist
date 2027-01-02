@@ -2560,7 +2560,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('ignores newline fixes between different partitions when newlinesBetween is 0', async () => {
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {
@@ -5419,7 +5419,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('ignores newline fixes between different partitions when newlinesBetween is 0', async () => {
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {
@@ -7821,7 +7821,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('ignores newline fixes between different partitions when newlinesBetween is 0', async () => {
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {

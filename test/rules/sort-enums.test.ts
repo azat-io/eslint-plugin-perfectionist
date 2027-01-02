@@ -2077,7 +2077,7 @@ describe('sort-enums', () => {
       },
     )
 
-    it('preserves partition boundaries regardless of newlinesBetween setting (0)', async () => {
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {
@@ -3498,7 +3498,7 @@ describe('sort-enums', () => {
       },
     )
 
-    it('preserves partition boundaries regardless of newlinesBetween setting (0)', async () => {
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {
@@ -4893,7 +4893,7 @@ describe('sort-enums', () => {
       },
     )
 
-    it('preserves partition boundaries regardless of newlinesBetween setting (0)', async () => {
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {

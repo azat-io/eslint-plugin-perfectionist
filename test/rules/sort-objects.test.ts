@@ -3087,7 +3087,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('preserves newlines between different partitions when newlinesBetween is 0', async () => {
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {
@@ -7776,7 +7776,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('preserves newlines between different partitions when newlinesBetween is 0', async () => {
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {
@@ -10628,7 +10628,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('preserves newlines between different partitions when newlinesBetween is 0', async () => {
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {

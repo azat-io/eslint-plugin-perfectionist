@@ -2393,7 +2393,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('ignores newline fixes between different partitions with newlinesBetween: 0', async () => {
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {
@@ -5985,7 +5985,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('ignores newline fixes between different partitions with newlinesBetween: 0', async () => {
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {
@@ -8346,7 +8346,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('ignores newline fixes between different partitions with newlinesBetween: 0', async () => {
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {

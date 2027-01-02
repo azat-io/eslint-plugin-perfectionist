@@ -1756,7 +1756,7 @@ describe('sort-imports', () => {
     })
 
     it.each([
-      ['ignores newline fixes between different partitions with 0 option', 0],
+      ['preserves partition boundaries regardless of newlinesBetween 0', 0],
     ])('%s', async (_description, newlinesBetween) => {
       await invalid({
         options: [
@@ -5359,7 +5359,7 @@ describe('sort-imports', () => {
     })
 
     it.each([
-      ['ignores newline fixes between different partitions with 0 option', 0],
+      ['preserves partition boundaries regardless of newlinesBetween 0', 0],
     ])('%s', async (_description, newlinesBetween) => {
       await invalid({
         options: [
@@ -8785,7 +8785,7 @@ describe('sort-imports', () => {
     })
 
     it.each([
-      ['ignores newline fixes between different partitions with 0 option', 0],
+      ['preserves partition boundaries regardless of newlinesBetween 0', 0],
     ])('%s', async (_description, newlinesBetween) => {
       await invalid({
         options: [

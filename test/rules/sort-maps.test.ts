@@ -1569,7 +1569,7 @@ describe('sort-maps', () => {
       })
     })
 
-    it('preserves partition boundaries when newlinesBetween is 0', async () => {
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {
@@ -3211,7 +3211,7 @@ describe('sort-maps', () => {
       })
     })
 
-    it('preserves partition boundaries when newlinesBetween is 0', async () => {
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {
@@ -4556,7 +4556,7 @@ describe('sort-maps', () => {
       })
     })
 
-    it('preserves partition boundaries when newlinesBetween is 0', async () => {
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {
