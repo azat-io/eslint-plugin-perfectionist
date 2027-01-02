@@ -3048,7 +3048,7 @@ describe('sort-objects', () => {
       },
     )
 
-    it('preserves comments and handles newlines after fixes', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         errors: [
           {
@@ -7737,7 +7737,7 @@ describe('sort-objects', () => {
       },
     )
 
-    it('preserves comments and handles newlines after fixes', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         errors: [
           {
@@ -10589,7 +10589,7 @@ describe('sort-objects', () => {
       },
     )
 
-    it('preserves comments and handles newlines after fixes', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         errors: [
           {

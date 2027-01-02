@@ -1350,7 +1350,7 @@ describe('sort-jsx-props', () => {
       },
     )
 
-    it('preserves inline comments when reordering props', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         options: [
           {
@@ -2974,7 +2974,7 @@ describe('sort-jsx-props', () => {
       },
     )
 
-    it('preserves inline comments when reordering props', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         options: [
           {
@@ -4228,7 +4228,7 @@ describe('sort-jsx-props', () => {
       },
     )
 
-    it('preserves inline comments when reordering props', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         options: [
           {

@@ -1580,7 +1580,7 @@ describe('sort-named-imports', () => {
       },
     )
 
-    it('preserves inline comments when reordering elements with newlines', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         options: [
           {
@@ -3420,7 +3420,7 @@ describe('sort-named-imports', () => {
       },
     )
 
-    it('preserves inline comments when reordering elements with newlines', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         options: [
           {
@@ -4850,7 +4850,7 @@ describe('sort-named-imports', () => {
       },
     )
 
-    it('preserves inline comments when reordering elements with newlines', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         options: [
           {
