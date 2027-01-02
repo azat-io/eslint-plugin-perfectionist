@@ -2332,6 +2332,56 @@ describe('sort-arrays', () => {
         `,
         options: [options],
       })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedArraysOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        output: dedent`
+          [
+            'a', // a
+            'b', // b
+            'c' // c
+          ]
+        `,
+        code: dedent`
+          [
+            'a', // a
+            'c', // c
+            'b' // b
+          ]
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedArraysOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          [
+            'a', /* comment
+             */
+            'b'
+          ]
+        `,
+        code: dedent`
+          [
+            'b', /* comment
+             */
+            'a'
+          ]
+        `,
+        options: [options],
+      })
     })
 
     it('preserves partition boundaries regardless of newlinesBetween 0', async () => {

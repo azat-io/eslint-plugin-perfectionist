@@ -1474,6 +1474,93 @@ describe('sort-decorators', () => {
       })
     })
 
+    it('keeps trailing comments attached when elements are reordered', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedDecoratorsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          @a /* a */
+          @b /* b */
+          class Class {}
+        `,
+        code: dedent`
+          @b /* b */
+          @a /* a */
+          class Class {}
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedDecoratorsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          @a
+          @b // b
+           class Class {}
+        `,
+        code: dedent`
+          @b // b
+          @a class Class {}
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedDecoratorsOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        output: dedent`
+          @a // a
+          @b // b
+          @c // c
+          class Class {}
+        `,
+        code: dedent`
+          @a // a
+          @c // c
+          @b // b
+          class Class {}
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedDecoratorsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          @a /* comment
+           */
+          @b
+          class Class {}
+        `,
+        code: dedent`
+          @b /* comment
+           */
+          @a
+          class Class {}
+        `,
+        options: [options],
+      })
+    })
+
     it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [

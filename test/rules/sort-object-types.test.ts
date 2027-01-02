@@ -2423,6 +2423,56 @@ describe('sort-object-types', () => {
         `,
         options: [options],
       })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedObjectTypesOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        output: dedent`
+          type Type = {
+            a: string // a
+            b: string // b
+            c: string // c
+          }
+        `,
+        code: dedent`
+          type Type = {
+            a: string // a
+            c: string // c
+            b: string // b
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedObjectTypesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          type Type = {
+            a: string /* comment
+             */
+            b: string
+          }
+        `,
+        code: dedent`
+          type Type = {
+            b: string /* comment
+             */
+            a: string
+          }
+        `,
+        options: [options],
+      })
     })
 
     it('preserves partition boundaries regardless of newlinesBetween 0', async () => {

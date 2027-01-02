@@ -2066,6 +2066,46 @@ describe('sort-enums', () => {
       },
     )
 
+    it('preserves inline comments when reordering elements', async () => {
+      await invalid({
+        errors: [
+          {
+            data: {
+              rightGroup: 'unknown',
+              leftGroup: 'B|C',
+              right: 'A',
+              left: 'B',
+            },
+            messageId: 'unexpectedEnumsGroupOrder',
+          },
+        ],
+        options: [
+          {
+            customGroups: [{ elementNamePattern: 'B|C', groupName: 'B|C' }],
+            groups: ['unknown', 'B|C'],
+            newlinesBetween: 1,
+            newlinesInside: 0,
+          },
+        ],
+        output: dedent`
+          enum Enum {
+            A = 'A', // Comment after
+
+            B = 'B',
+            C = 'C'
+          }
+        `,
+        code: dedent`
+          enum Enum {
+            B = 'B',
+            A = 'A', // Comment after
+
+            C = 'C'
+          }
+        `,
+      })
+    })
+
     it('keeps trailing comments attached when elements are reordered', async () => {
       await invalid({
         errors: [
@@ -2104,6 +2144,56 @@ describe('sort-enums', () => {
           enum Enum {
             B = 'b', // b
             A = 'a' }
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedEnumsOrder',
+            data: { right: 'B', left: 'C' },
+          },
+        ],
+        output: dedent`
+          enum Enum {
+            A = 'A', // a
+            B = 'B', // b
+            C = 'C' // c
+          }
+        `,
+        code: dedent`
+          enum Enum {
+            A = 'A', // a
+            C = 'C', // c
+            B = 'B' // b
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedEnumsOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        output: dedent`
+          enum Enum {
+            A = 'A', /* comment
+             */
+            B = 'B'
+          }
+        `,
+        code: dedent`
+          enum Enum {
+            B = 'B', /* comment
+             */
+            A = 'A'
+          }
         `,
         options: [options],
       })

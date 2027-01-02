@@ -1436,6 +1436,56 @@ describe('sort-jsx-props', () => {
         `,
         options: [options],
       })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedJSXPropsOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        output: dedent`
+          <Component
+            a // a
+            b // b
+            c // c
+          />
+        `,
+        code: dedent`
+          <Component
+            a // a
+            c // c
+            b // b
+          />
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedJSXPropsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          <Component
+            a /* comment
+             */
+            b
+          />
+        `,
+        code: dedent`
+          <Component
+            b /* comment
+             */
+            a
+          />
+        `,
+        options: [options],
+      })
     })
 
     describe('useConfigurationIf.allNamesMatchPattern', () => {

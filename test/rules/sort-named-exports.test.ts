@@ -1567,6 +1567,56 @@ describe('sort-named-exports', () => {
         `,
         options: [options],
       })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedNamedExportsOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        output: dedent`
+          export {
+            a, // a
+            b, // b
+            c // c
+          }
+        `,
+        code: dedent`
+          export {
+            a, // a
+            c, // c
+            b // b
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedNamedExportsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          export {
+            a, /* comment
+             */
+            b
+          }
+        `,
+        code: dedent`
+          export {
+            b, /* comment
+             */
+            a
+          }
+        `,
+        options: [options],
+      })
     })
 
     it('preserves partition boundaries regardless of newlinesBetween 0', async () => {

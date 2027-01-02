@@ -1621,6 +1621,30 @@ describe('sort-intersection-types', () => {
       })
     })
 
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedIntersectionTypesOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        output: dedent`
+          type Type =
+            & A /* comment
+             */
+            & B
+        `,
+        code: dedent`
+          type Type =
+            & B /* comment
+             */
+            & A
+        `,
+        options: [options],
+      })
+    })
+
     it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [

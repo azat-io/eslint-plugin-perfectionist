@@ -47,6 +47,24 @@ describe('sort-variable-declarations', () => {
       })
     })
 
+    it('preserves inline comments at the end', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedVariableDeclarationsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          let a, b; // Comment
+        `,
+        code: dedent`
+          let b, a; // Comment
+        `,
+        options: [options],
+      })
+    })
+
     it('keeps a semicolon in place when a trailing comment is moved', async () => {
       await invalid({
         errors: [
@@ -2366,6 +2384,72 @@ describe('sort-variable-declarations', () => {
 
             c
         `,
+      })
+    })
+
+    it('keeps trailing comments attached when elements are reordered', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedVariableDeclarationsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          let
+            a, /* a */
+            b /* b */
+        `,
+        code: dedent`
+          let
+            b, /* b */
+            a /* a */
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedVariableDeclarationsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          let
+            a,
+            b // b
+        `,
+        code: dedent`
+          let
+            b, // b
+            a
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedVariableDeclarationsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          let
+            a, /* comment
+             */
+            b
+        `,
+        code: dedent`
+          let
+            b, /* comment
+             */
+            a
+        `,
+        options: [options],
       })
     })
 

@@ -2198,6 +2198,50 @@ describe('sort-sets', () => {
         `,
         options: [options],
       })
+
+      await invalid({
+        output: dedent`
+          new Set([
+            'a', // a
+            'b', // b
+            'c' // c
+          ])
+        `,
+        code: dedent`
+          new Set([
+            'a', // a
+            'c', // c
+            'b' // b
+          ])
+        `,
+        errors: [
+          { messageId: 'unexpectedSetsOrder', data: { right: 'b', left: 'c' } },
+        ],
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        output: dedent`
+          new Set([
+            'a', /* comment
+             */
+            'b'
+          ])
+        `,
+        code: dedent`
+          new Set([
+            'b', /* comment
+             */
+            'a'
+          ])
+        `,
+        errors: [
+          { messageId: 'unexpectedSetsOrder', data: { right: 'a', left: 'b' } },
+        ],
+        options: [options],
+      })
     })
 
     it('preserves partition boundaries regardless of newlinesBetween 0', async () => {

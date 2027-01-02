@@ -5782,6 +5782,56 @@ describe('sort-classes', () => {
         `,
         options: [options],
       })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedClassesOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        output: dedent`
+          class Class {
+            a = 'a' // a
+            b = 'b' // b
+            c = 'c' // c
+          }
+        `,
+        code: dedent`
+          class Class {
+            a = 'a' // a
+            c = 'c' // c
+            b = 'b' // b
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedClassesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          class Class {
+            a = 'a' /* comment
+             */
+            b = 'b'
+          }
+        `,
+        code: dedent`
+          class Class {
+            b = 'b' /* comment
+             */
+            a = 'a'
+          }
+        `,
+        options: [options],
+      })
     })
 
     it('preserves partition boundaries regardless of newlinesBetween 0', async () => {

@@ -373,6 +373,46 @@ describe('sort-import-attributes', () => {
       })
     })
 
+    it('preserves inline comments when reordering elements', async () => {
+      await invalid({
+        errors: [
+          {
+            data: {
+              rightGroup: 'unknown',
+              leftGroup: 'b|c',
+              right: 'a',
+              left: 'b',
+            },
+            messageId: 'unexpectedImportAttributesGroupOrder',
+          },
+        ],
+        options: [
+          {
+            customGroups: [{ elementNamePattern: 'b|c', groupName: 'b|c' }],
+            groups: ['unknown', 'b|c'],
+            newlinesBetween: 1,
+            newlinesInside: 0,
+          },
+        ],
+        output: dedent`
+          import data from 'module' with {
+            a: 'a', // Comment after
+
+            b: 'b',
+            c: 'c'
+          }
+        `,
+        code: dedent`
+          import data from 'module' with {
+            b: 'b',
+            a: 'a', // Comment after
+
+            c: 'c'
+          }
+        `,
+      })
+    })
+
     it('keeps trailing comments attached when elements are reordered', async () => {
       await invalid({
         errors: [
@@ -413,6 +453,96 @@ describe('sort-import-attributes', () => {
             a: 'y' }
         `,
         options: [options],
+      })
+
+      await invalid({
+        output: dedent`
+          import data from 'module' with {
+            a: 'a', // a
+            b: 'b', // b
+            c: 'c' // c
+          }
+        `,
+        code: dedent`
+          import data from 'module' with {
+            a: 'a', // a
+            c: 'c', // c
+            b: 'b' // b
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedImportAttributesOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedImportAttributesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          import data from 'module' with {
+            a: 'a', /* comment
+             */
+            b: 'b'
+          }
+        `,
+        code: dedent`
+          import data from 'module' with {
+            b: 'b', /* comment
+             */
+            a: 'a'
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
+      await invalid({
+        options: [
+          {
+            ...options,
+            customGroups: [{ elementNamePattern: 'a', groupName: 'a' }],
+            groups: ['a', 'unknown'],
+            partitionByComment: true,
+            newlinesBetween: 0,
+          },
+        ],
+        output: dedent`
+          import data from 'module' with {
+            a: 'a',
+
+            // Partition comment
+
+            b: 'b',
+            c: 'c'
+          }
+        `,
+        code: dedent`
+          import data from 'module' with {
+            a: 'a',
+
+            // Partition comment
+
+            c: 'c',
+            b: 'b'
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedImportAttributesOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
       })
     })
 

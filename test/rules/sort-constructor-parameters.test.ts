@@ -3216,6 +3216,64 @@ describe('sort-constructor-parameters', () => {
         `,
         options: [options],
       })
+
+      await invalid({
+        output: dedent`
+          class Foo {
+            constructor(
+              a, // a
+              b, // b
+              c // c
+            ) {}
+          }
+        `,
+        code: dedent`
+          class Foo {
+            constructor(
+              a, // a
+              c, // c
+              b // b
+            ) {}
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedConstructorParametersOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        output: dedent`
+          class Foo {
+            constructor(
+              a, /* comment
+               */
+              b
+            ) {}
+          }
+        `,
+        code: dedent`
+          class Foo {
+            constructor(
+              b, /* comment
+               */
+              a
+            ) {}
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedConstructorParametersOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [options],
+      })
     })
 
     it('preserves partition boundaries regardless of newlinesBetween 0', async () => {

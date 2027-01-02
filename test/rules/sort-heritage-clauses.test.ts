@@ -1151,6 +1151,56 @@ describe('sort-heritage-clauses', () => {
         `,
         options: [options],
       })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedHeritageClausesOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        output: dedent`
+          class Class implements
+            a, // a
+            b, // b
+            c // c
+          {}
+        `,
+        code: dedent`
+          class Class implements
+            a, // a
+            c, // c
+            b // b
+          {}
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedHeritageClausesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          class Class implements
+            a, /* comment
+             */
+            b
+          {}
+        `,
+        code: dedent`
+          class Class implements
+            b, /* comment
+             */
+            a
+          {}
+        `,
+        options: [options],
+      })
     })
 
     it('preserves partition boundaries regardless of newlinesBetween 0', async () => {

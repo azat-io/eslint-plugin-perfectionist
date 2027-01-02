@@ -3121,6 +3121,56 @@ describe('sort-objects', () => {
         `,
         options: [options],
       })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedObjectsOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        output: dedent`
+          let obj = {
+            a: 1, // a
+            b: 1, // b
+            c: 1 // c
+          }
+        `,
+        code: dedent`
+          let obj = {
+            a: 1, // a
+            c: 1, // c
+            b: 1 // b
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedObjectsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          let obj = {
+            a: 1, /* comment
+             */
+            b: 1
+          }
+        `,
+        code: dedent`
+          let obj = {
+            b: 1, /* comment
+             */
+            a: 1
+          }
+        `,
+        options: [options],
+      })
     })
 
     it('preserves partition boundaries regardless of newlinesBetween 0', async () => {

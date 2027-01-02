@@ -5113,6 +5113,86 @@ describe('sort-modules', () => {
       })
     })
 
+    it('keeps trailing comments attached when elements are reordered', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedModulesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          function a() {} /* a */
+          function b() {} /* b */
+        `,
+        code: dedent`
+          function b() {} /* b */
+          function a() {} /* a */
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedModulesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          function a() {}
+          function b() {} // b
+        `,
+        code: dedent`
+          function b() {} // b
+          function a() {}
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedModulesOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        output: dedent`
+          function a() {} // a
+          function b() {} // b
+          function c() {} // c
+        `,
+        code: dedent`
+          function a() {} // a
+          function c() {} // c
+          function b() {} // b
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedModulesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          function a() {} /* comment
+           */
+          function b() {}
+        `,
+        code: dedent`
+          function b() {} /* comment
+           */
+          function a() {}
+        `,
+        options: [options],
+      })
+    })
+
     it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [

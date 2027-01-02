@@ -1713,6 +1713,30 @@ describe('sort-named-imports', () => {
         `,
         options: [options],
       })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedNamedImportsOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        output: dedent`
+          import {
+            a, // a
+            b, // b
+            c // c
+          } from 'module'
+        `,
+        code: dedent`
+          import {
+            a, // a
+            c, // c
+            b // b
+          } from 'module'
+        `,
+        options: [options],
+      })
     })
 
     it('keeps multiline trailing block comments anchored when sorting', async () => {

@@ -964,6 +964,34 @@ describe('sort-switch-case', () => {
       })
     })
 
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        output: dedent`
+          switch (x) {
+            case 'a': /* comment
+             */
+            case 'b':
+              break
+          }
+        `,
+        code: dedent`
+          switch (x) {
+            case 'b': /* comment
+             */
+            case 'a':
+              break
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedSwitchCaseOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
     it('moves comments above cases with the sorted cases', async () => {
       await invalid({
         output: dedent`

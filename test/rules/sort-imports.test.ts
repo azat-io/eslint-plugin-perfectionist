@@ -1733,6 +1733,64 @@ describe('sort-imports', () => {
       })
     })
 
+    it('keeps trailing comments attached when elements are reordered', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedImportsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          import { a } from 'a' /* a */
+          import { b } from 'b' /* b */
+        `,
+        code: dedent`
+          import { b } from 'b' /* b */
+          import { a } from 'a' /* a */
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedImportsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          import { a } from 'a'
+          import { b } from 'b' // b
+        `,
+        code: dedent`
+          import { b } from 'b' // b
+          import { a } from 'a'
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedImportsOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        output: dedent`
+          import { a } from 'a' // a
+          import { b } from 'b' // b
+          import { c } from 'c' // c
+        `,
+        code: dedent`
+          import { a } from 'a' // a
+          import { c } from 'c' // c
+          import { b } from 'b' // b
+        `,
+        options: [options],
+      })
+    })
+
     it('keeps multiline trailing block comments anchored when sorting', async () => {
       await invalid({
         errors: [

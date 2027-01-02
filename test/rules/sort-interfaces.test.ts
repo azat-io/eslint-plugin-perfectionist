@@ -2582,6 +2582,56 @@ describe('sort-interfaces', () => {
         `,
         options: [options],
       })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedInterfacePropertiesOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        output: dedent`
+          interface Interface {
+            a: string // a
+            b: string // b
+            c: string // c
+          }
+        `,
+        code: dedent`
+          interface Interface {
+            a: string // a
+            c: string // c
+            b: string // b
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedInterfacePropertiesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          interface Interface {
+            a: string /* comment
+             */
+            b: string
+          }
+        `,
+        code: dedent`
+          interface Interface {
+            b: string /* comment
+             */
+            a: string
+          }
+        `,
+        options: [options],
+      })
     })
 
     it('preserves partition boundaries regardless of newlinesBetween 0', async () => {

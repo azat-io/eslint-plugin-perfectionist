@@ -1507,6 +1507,100 @@ describe('sort-exports', () => {
       },
     )
 
+    it('preserves inline comments when reordering elements', async () => {
+      await invalid({
+        errors: [
+          {
+            data: {
+              rightGroup: 'unknown',
+              leftGroup: 'b|c',
+              right: 'a',
+              left: 'b',
+            },
+            messageId: 'unexpectedExportsGroupOrder',
+          },
+        ],
+        options: [
+          {
+            customGroups: [{ elementNamePattern: 'b|c', groupName: 'b|c' }],
+            groups: ['unknown', 'b|c'],
+            newlinesBetween: 1,
+            newlinesInside: 0,
+          },
+        ],
+        output: dedent`
+          export { a } from 'a' // Comment after
+
+          export { b } from 'b'
+          export { c } from 'c'
+        `,
+        code: dedent`
+          export { b } from 'b'
+          export { a } from 'a' // Comment after
+
+          export { c } from 'c'
+        `,
+      })
+    })
+
+    it('keeps trailing comments attached when elements are reordered', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedExportsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          export { a } from 'a' /* a */
+          export { b } from 'b' /* b */
+        `,
+        code: dedent`
+          export { b } from 'b' /* b */
+          export { a } from 'a' /* a */
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedExportsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          export { a } from 'a'
+          export { b } from 'b' // b
+        `,
+        code: dedent`
+          export { b } from 'b' // b
+          export { a } from 'a'
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedExportsOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        output: dedent`
+          export { a } from 'a' // a
+          export { b } from 'b' // b
+          export { c } from 'c' // c
+        `,
+        code: dedent`
+          export { a } from 'a' // a
+          export { c } from 'c' // c
+          export { b } from 'b' // b
+        `,
+        options: [options],
+      })
+    })
+
     it('keeps multiline trailing block comments anchored when sorting', async () => {
       await invalid({
         errors: [

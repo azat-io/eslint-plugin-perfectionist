@@ -1599,6 +1599,56 @@ describe('sort-maps', () => {
         `,
         options: [options],
       })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedMapElementsOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        output: dedent`
+          new Map([
+            [a, null], // a
+            [b, null], // b
+            [c, null] // c
+          ])
+        `,
+        code: dedent`
+          new Map([
+            [a, null], // a
+            [c, null], // c
+            [b, null] // b
+          ])
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedMapElementsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          new Map([
+            [a, null], /* comment
+             */
+            [b, null]
+          ])
+        `,
+        code: dedent`
+          new Map([
+            [b, null], /* comment
+             */
+            [a, null]
+          ])
+        `,
+        options: [options],
+      })
     })
 
     it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
