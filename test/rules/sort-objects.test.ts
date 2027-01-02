@@ -355,6 +355,57 @@ describe('sort-objects', () => {
       })
     })
 
+    it('does not put a line comment in front of a multiline comment', async () => {
+      await invalid({
+        output: dedent`
+          let obj = {
+            a: 1,
+            b: 2, // b
+           /* multi
+               line */
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedObjectsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        code: dedent`
+          let obj = {
+            b: 2, // b
+            a: 1, /* multi
+               line */
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('does not add a blank line when a line comment replaces a block comment', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedObjectsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          let obj = {
+            a: 1, /* a */
+            b: 2, // b
+          }
+        `,
+        code: dedent`
+          let obj = {
+            b: 2, // b
+            a: 1, /* a */
+          }
+        `,
+        options: [options],
+      })
+    })
+
     it('sorts objects without trailing comma when last element has a comment', async () => {
       await invalid({
         errors: [
