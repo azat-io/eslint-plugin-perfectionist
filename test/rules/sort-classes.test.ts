@@ -8846,16 +8846,16 @@ describe('sort-classes', () => {
         `,
         errors: [
           {
+            messageId: 'unexpectedClassesOrder',
             data: { right: 'e', left: 'h' },
-            messageId: 'unexpectedClassesOrder',
           },
           {
+            messageId: 'unexpectedClassesOrder',
             data: { right: 'd', left: 'e' },
-            messageId: 'unexpectedClassesOrder',
           },
           {
-            data: { right: 'f', left: 'g' },
             messageId: 'unexpectedClassesOrder',
+            data: { right: 'f', left: 'g' },
           },
         ],
         options: [
@@ -13300,12 +13300,12 @@ describe('sort-classes', () => {
             messageId: 'unexpectedClassesOrder',
           },
           {
-            data: { right: 'bb', left: 'a' },
             messageId: 'unexpectedClassesOrder',
+            data: { right: 'bb', left: 'a' },
           },
           {
-            data: { right: 'ggg', left: 'bb' },
             messageId: 'unexpectedClassesOrder',
+            data: { right: 'ggg', left: 'bb' },
           },
           {
             data: { right: 'fffff', left: 'ggg' },
