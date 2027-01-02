@@ -147,11 +147,11 @@ export function makeFixes<T extends SortingNode>({
   }
 
   let newlinesFixes = makeNewlinesBetweenFixes({
-    options,
     newlinesBetweenValueGetter,
     tokenValueToIgnoreBefore,
     sortedNodes,
     sourceCode,
+    options,
     fixer,
     nodes,
   })
@@ -176,9 +176,9 @@ export function makeFixes<T extends SortingNode>({
   }
 
   return makeCommentAboveFixes({
-    options,
     sortedNodes,
     sourceCode,
+    options,
     fixer,
   })
 }

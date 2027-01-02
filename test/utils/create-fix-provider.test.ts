@@ -2,11 +2,11 @@ import type { TSESLint } from '@typescript-eslint/utils'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { MakeFixesParameters } from '../../utils/make-fixes'
 import type { SortingNode } from '../../types/sorting-node'
 
 import { createFixProvider } from '../../utils/create-fix-provider'
 import { makeFixes } from '../../utils/make-fixes'
-import type { MakeFixesParameters } from '../../utils/make-fixes'
 
 vi.mock('../../utils/make-fixes', () => ({ makeFixes: vi.fn() }))
 
@@ -71,16 +71,16 @@ describe('createFixProvider', () => {
     let sourceCode: Partial<TSESLint.SourceCode> = { text: '0123456789' }
 
     return {
+      options: {
+        newlinesBetween: 'ignore',
+        partitionByComment: false,
+        newlinesInside: 'ignore',
+        customGroups: [],
+        groups: [],
+      },
       sourceCode: sourceCode as TSESLint.SourceCode,
       sortedNodes: [],
       nodes: [],
-      options: {
-        customGroups: [],
-        groups: [],
-        newlinesBetween: 'ignore',
-        newlinesInside: 'ignore',
-        partitionByComment: false,
-      },
     }
   }
 })
