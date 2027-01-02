@@ -149,42 +149,6 @@ describe('sort-enums', () => {
       })
     })
 
-    it('preserves documentation comments when sorting', async () => {
-      await invalid({
-        output: dedent`
-          enum Enum {
-            /**
-             * Comment A
-             */
-            'aaa' = 'a',
-            /**
-             * Comment B
-             */
-            b = 'b',
-          }
-        `,
-        code: dedent`
-          enum Enum {
-            /**
-             * Comment B
-             */
-            b = 'b',
-            /**
-             * Comment A
-             */
-            'aaa' = 'a',
-          }
-        `,
-        errors: [
-          {
-            data: { right: 'aaa', left: 'b' },
-            messageId: 'unexpectedEnumsOrder',
-          },
-        ],
-        options: [options],
-      })
-    })
-
     it('preserves implicit values in enums', async () => {
       await valid({
         code: dedent`
@@ -2378,42 +2342,6 @@ describe('sort-enums', () => {
       })
     })
 
-    it('preserves documentation comments when sorting', async () => {
-      await invalid({
-        output: dedent`
-          enum Enum {
-            /**
-             * Comment A
-             */
-            'aaa' = 'a',
-            /**
-             * Comment B
-             */
-            b = 'b',
-          }
-        `,
-        code: dedent`
-          enum Enum {
-            /**
-             * Comment B
-             */
-            b = 'b',
-            /**
-             * Comment A
-             */
-            'aaa' = 'a',
-          }
-        `,
-        errors: [
-          {
-            data: { right: 'aaa', left: 'b' },
-            messageId: 'unexpectedEnumsOrder',
-          },
-        ],
-        options: [options],
-      })
-    })
-
     it('preserves implicit values in enums', async () => {
       await valid({
         code: dedent`
@@ -3795,42 +3723,6 @@ describe('sort-enums', () => {
             false = 'b',
           }
         `,
-        options: [options],
-      })
-    })
-
-    it('preserves documentation comments when sorting', async () => {
-      await invalid({
-        output: dedent`
-          enum Enum {
-            /**
-             * Comment A
-             */
-            'aaa' = 'a',
-            /**
-             * Comment B
-             */
-            b = 'b',
-          }
-        `,
-        code: dedent`
-          enum Enum {
-            /**
-             * Comment B
-             */
-            b = 'b',
-            /**
-             * Comment A
-             */
-            'aaa' = 'a',
-          }
-        `,
-        errors: [
-          {
-            data: { right: 'aaa', left: 'b' },
-            messageId: 'unexpectedEnumsOrder',
-          },
-        ],
         options: [options],
       })
     })

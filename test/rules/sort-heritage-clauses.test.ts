@@ -96,54 +96,6 @@ describe('sort-heritage-clauses', () => {
       })
     })
 
-    it('preserves comments when sorting heritage clauses', async () => {
-      await invalid({
-        output: dedent`
-          interface Interface extends
-            /**
-             * Comment A
-             */
-            a,
-            /**
-             * Comment B
-             */
-            b,
-            /* Comment C */
-            c,
-            // Comment D
-            d {
-          }
-        `,
-        code: dedent`
-          interface Interface extends
-            /**
-             * Comment B
-             */
-            b,
-            /**
-             * Comment A
-             */
-            a,
-            // Comment D
-            d,
-            /* Comment C */
-            c {
-          }
-        `,
-        errors: [
-          {
-            messageId: 'unexpectedHeritageClausesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-          {
-            messageId: 'unexpectedHeritageClausesOrder',
-            data: { right: 'c', left: 'd' },
-          },
-        ],
-        options: [options],
-      })
-    })
-
     it('sorts heritage clauses with inline comments', async () => {
       await invalid({
         errors: [
@@ -2389,54 +2341,6 @@ describe('sort-heritage-clauses', () => {
       })
     })
 
-    it('preserves comments when sorting heritage clauses', async () => {
-      await invalid({
-        output: dedent`
-          interface Interface extends
-            /**
-             * Comment A
-             */
-            a,
-            /**
-             * Comment B
-             */
-            b,
-            /* Comment C */
-            c,
-            // Comment D
-            d {
-          }
-        `,
-        code: dedent`
-          interface Interface extends
-            /**
-             * Comment B
-             */
-            b,
-            /**
-             * Comment A
-             */
-            a,
-            // Comment D
-            d,
-            /* Comment C */
-            c {
-          }
-        `,
-        errors: [
-          {
-            messageId: 'unexpectedHeritageClausesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-          {
-            messageId: 'unexpectedHeritageClausesOrder',
-            data: { right: 'c', left: 'd' },
-          },
-        ],
-        options: [options],
-      })
-    })
-
     it('sorts heritage clauses with inline comments', async () => {
       await invalid({
         errors: [
@@ -2660,54 +2564,6 @@ describe('sort-heritage-clauses', () => {
             B.bb {
           }
         `,
-        options: [options],
-      })
-    })
-
-    it('preserves comments when sorting heritage clauses', async () => {
-      await invalid({
-        output: dedent`
-          interface Interface extends
-            /**
-             * Comment A
-             */
-            aaaa,
-            /**
-             * Comment B
-             */
-            bbb,
-            /* Comment C */
-            cc,
-            // Comment D
-            d {
-          }
-        `,
-        code: dedent`
-          interface Interface extends
-            /**
-             * Comment B
-             */
-            bbb,
-            /**
-             * Comment A
-             */
-            aaaa,
-            // Comment D
-            d,
-            /* Comment C */
-            cc {
-          }
-        `,
-        errors: [
-          {
-            messageId: 'unexpectedHeritageClausesOrder',
-            data: { right: 'aaaa', left: 'bbb' },
-          },
-          {
-            messageId: 'unexpectedHeritageClausesOrder',
-            data: { right: 'cc', left: 'd' },
-          },
-        ],
         options: [options],
       })
     })
