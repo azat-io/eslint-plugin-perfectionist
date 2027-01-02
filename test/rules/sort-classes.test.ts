@@ -4949,6 +4949,68 @@ describe('sort-classes', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenClassMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          class Class {
+            a = 'a' /* docs
+             * more
+             */
+
+            b() {}
+          }
+        `,
+        code: dedent`
+          class Class {
+            a = 'a' /* docs
+             * more
+             */
+            b() {}
+          }
+        `,
+        options: [
+          { ...options, groups: ['property', 'method'], newlinesBetween: 1 },
+        ],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenClassMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          class Class {
+            a = 'a' /* docs
+
+             * more
+             */
+            b() {}
+          }
+        `,
+        code: dedent`
+          class Class {
+            a = 'a' /* docs
+
+             * more
+             */
+
+            b() {}
+          }
+        `,
+        options: [
+          { ...options, groups: ['property', 'method'], newlinesBetween: 0 },
+        ],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         errors: [
