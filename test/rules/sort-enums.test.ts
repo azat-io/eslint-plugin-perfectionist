@@ -252,6 +252,38 @@ describe('sort-enums', () => {
       })
     })
 
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          enum Enum {
+            C = 'C',
+            // Comment A
+            // Part: A
+            A = 'A',
+            /** Comment B */
+            B = 'B'
+          }
+        `,
+        code: dedent`
+          enum Enum {
+            C = 'C',
+            // Comment A
+            // Part: A
+            /** Comment B */
+            B = 'B',
+            A = 'A'
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedEnumsOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        options: [{ ...options, partitionByComment: '^Part' }],
+      })
+    })
+
     it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`

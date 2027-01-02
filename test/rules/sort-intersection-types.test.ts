@@ -777,6 +777,36 @@ describe('sort-intersection-types', () => {
       })
     })
 
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          type Type =
+            & C
+            // Comment A
+            // Part: A
+            & A
+            /** Comment B */
+            & B
+        `,
+        code: dedent`
+          type Type =
+            & C
+            // Comment A
+            // Part: A
+            /** Comment B */
+            & B
+            & A
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedIntersectionTypesOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        options: [{ ...options, partitionByComment: '^Part' }],
+      })
+    })
+
     it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`

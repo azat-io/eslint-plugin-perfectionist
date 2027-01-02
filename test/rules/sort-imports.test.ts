@@ -1926,6 +1926,34 @@ describe('sort-imports', () => {
       })
     })
 
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          import { c } from 'c'
+          // Comment A
+          // Part: A
+          import { a } from 'a'
+          /** Comment B */
+          import { b } from 'b'
+        `,
+        code: dedent`
+          import { c } from 'c'
+          // Comment A
+          // Part: A
+          /** Comment B */
+          import { b } from 'b'
+          import { a } from 'a'
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedImportsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ ...options, partitionByComment: '^Part' }],
+      })
+    })
+
     it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`

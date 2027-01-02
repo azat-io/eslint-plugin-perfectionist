@@ -428,6 +428,35 @@ describe('sort-sets', () => {
       })
     })
 
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          new Set([
+            'c',
+            // Comment A
+            // Part: A
+            'a',
+            /** Comment B */
+            'b'
+          ])
+        `,
+        code: dedent`
+          new Set([
+            'c',
+            // Comment A
+            // Part: A
+            /** Comment B */
+            'b',
+            'a'
+          ])
+        `,
+        errors: [
+          { messageId: 'unexpectedSetsOrder', data: { right: 'a', left: 'b' } },
+        ],
+        options: [{ ...options, partitionByComment: '^Part' }],
+      })
+    })
+
     it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`

@@ -13118,6 +13118,34 @@ describe('sort-modules', () => {
       })
     })
 
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          function c() {}
+          // Comment A
+          // Part: A
+          function a() {}
+          /** Comment B */
+          function b() {}
+        `,
+        code: dedent`
+          function c() {}
+          // Comment A
+          // Part: A
+          /** Comment B */
+          function b() {}
+          function a() {}
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedModulesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ partitionByComment: '^Part', type: 'alphabetical' }],
+      })
+    })
+
     it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`

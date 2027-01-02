@@ -353,6 +353,38 @@ describe('sort-maps', () => {
       })
     })
 
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          new Map([
+            [c, null],
+            // Comment A
+            // Part: A
+            [a, null],
+            /** Comment B */
+            [b, null]
+          ])
+        `,
+        code: dedent`
+          new Map([
+            [c, null],
+            // Comment A
+            // Part: A
+            /** Comment B */
+            [b, null],
+            [a, null]
+          ])
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedMapElementsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ ...options, partitionByComment: '^Part' }],
+      })
+    })
+
     it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`

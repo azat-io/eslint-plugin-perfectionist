@@ -439,6 +439,38 @@ describe('sort-array-includes', () => {
       })
     })
 
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          [
+            'c',
+            // Comment A
+            // Part: A
+            'a',
+            /** Comment B */
+            'b'
+          ].includes(value)
+        `,
+        code: dedent`
+          [
+            'c',
+            // Comment A
+            // Part: A
+            /** Comment B */
+            'b',
+            'a'
+          ].includes(value)
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedArrayIncludesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ ...options, partitionByComment: '^Part' }],
+      })
+    })
+
     it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`

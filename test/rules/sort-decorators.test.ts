@@ -1866,6 +1866,36 @@ describe('sort-decorators', () => {
       })
     })
 
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          @c
+          // Comment A
+          // Part: A
+          @a
+          /** Comment B */
+          @b
+          class Class {}
+        `,
+        code: dedent`
+          @c
+          // Comment A
+          // Part: A
+          /** Comment B */
+          @b
+          @a
+          class Class {}
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedDecoratorsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ ...options, partitionByComment: '^Part' }],
+      })
+    })
+
     it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`

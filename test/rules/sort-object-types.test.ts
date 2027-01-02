@@ -1498,6 +1498,38 @@ describe('sort-object-types', () => {
       })
     })
 
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          type Type = {
+            c: string
+            // Comment A
+            // Part: A
+            a: string
+            /** Comment B */
+            b: string
+          }
+        `,
+        code: dedent`
+          type Type = {
+            c: string
+            // Comment A
+            // Part: A
+            /** Comment B */
+            b: string
+            a: string
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedObjectTypesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ ...options, partitionByComment: '^Part' }],
+      })
+    })
+
     it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`

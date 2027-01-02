@@ -1980,6 +1980,38 @@ describe('sort-objects', () => {
       })
     })
 
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          let obj = {
+            c: 1,
+            // Comment A
+            // Part: A
+            a: 1,
+            /** Comment B */
+            b: 1
+          }
+        `,
+        code: dedent`
+          let obj = {
+            c: 1,
+            // Comment A
+            // Part: A
+            /** Comment B */
+            b: 1,
+            a: 1
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedObjectsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ ...options, partitionByComment: '^Part' }],
+      })
+    })
+
     it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`

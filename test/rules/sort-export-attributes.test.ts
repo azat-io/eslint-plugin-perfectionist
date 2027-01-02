@@ -470,6 +470,38 @@ describe('sort-export-attributes', () => {
       })
     })
 
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          export { data } from 'module' with {
+            c: 'c',
+            // Comment A
+            // Part: A
+            a: 'a',
+            /** Comment B */
+            b: 'b'
+          }
+        `,
+        code: dedent`
+          export { data } from 'module' with {
+            c: 'c',
+            // Comment A
+            // Part: A
+            /** Comment B */
+            b: 'b',
+            a: 'a'
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedExportAttributesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ ...options, partitionByComment: '^Part' }],
+      })
+    })
+
     it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`

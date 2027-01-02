@@ -2202,6 +2202,38 @@ describe('sort-classes', () => {
       })
     })
 
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          class Class {
+            c = 'c'
+            // Comment A
+            // Part: A
+            a = 'a'
+            /** Comment B */
+            b = 'b'
+          }
+        `,
+        code: dedent`
+          class Class {
+            c = 'c'
+            // Comment A
+            // Part: A
+            /** Comment B */
+            b = 'b'
+            a = 'a'
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedClassesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ partitionByComment: '^Part', type: 'alphabetical' }],
+      })
+    })
+
     it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`

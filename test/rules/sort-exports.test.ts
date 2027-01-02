@@ -224,6 +224,34 @@ describe('sort-exports', () => {
       })
     })
 
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          export { c } from 'c'
+          // Comment A
+          // Part: A
+          export { a } from 'a'
+          /** Comment B */
+          export { b } from 'b'
+        `,
+        code: dedent`
+          export { c } from 'c'
+          // Comment A
+          // Part: A
+          /** Comment B */
+          export { b } from 'b'
+          export { a } from 'a'
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedExportsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ ...options, partitionByComment: '^Part' }],
+      })
+    })
+
     it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
