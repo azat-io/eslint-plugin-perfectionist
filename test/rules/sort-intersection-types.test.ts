@@ -286,6 +286,100 @@ describe('sort-intersection-types', () => {
       })
     })
 
+    it('moves trailing comments placed after an operator', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedIntersectionTypesOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        output: dedent`
+          type Type =
+            A & // a
+            B // b
+        `,
+        code: dedent`
+          type Type =
+            B & // b
+            A // a
+        `,
+        options: [options],
+      })
+    })
+
+    it('moves trailing comments of parenthesized members', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedIntersectionTypesOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        output: dedent`
+          type Type =
+            & A // a
+            & (B) // b
+        `,
+        code: dedent`
+          type Type =
+            & (B) // b
+            & A // a
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps a comment between an operator and a member on the same line', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedIntersectionTypesOrder',
+            data: { right: 'B', left: 'C' },
+          },
+          {
+            messageId: 'unexpectedIntersectionTypesOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        output: dedent`
+          type Type =
+            A & /* b */ B &
+            C
+        `,
+        code: dedent`
+          type Type =
+            C & /* b */ B &
+            A
+        `,
+        options: [options],
+      })
+    })
+
+    it('ignores a comment after the operator of an enclosing union', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedIntersectionTypesOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        output: dedent`
+          type Type =
+            A &
+            B | // A and B
+            C
+        `,
+        code: dedent`
+          type Type =
+            B &
+            A | // A and B
+            C
+        `,
+        options: [options],
+      })
+    })
+
     describe('comments above operators', () => {
       it('moves comments to a first member without operator', async () => {
         await invalid({

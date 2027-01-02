@@ -195,12 +195,14 @@ export default createEslintRule<Options, MessageId>({
                 sourceCode.getText(defaultCase.node),
               ),
               ...makeSingleNodeCommentAfterFixes({
+                tokenValueToIgnoreBefore: undefined,
                 sortedNode: punctuatorAfterLastCase,
                 node: defaultCase.node,
                 sourceCode,
                 fixer,
               }),
               ...makeSingleNodeCommentAfterFixes({
+                tokenValueToIgnoreBefore: undefined,
                 node: punctuatorAfterLastCase,
                 sortedNode: defaultCase.node,
                 sourceCode,

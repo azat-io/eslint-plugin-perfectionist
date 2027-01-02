@@ -2,8 +2,8 @@ import type { TSESTree } from '@typescript-eslint/types'
 import type { TSESLint } from '@typescript-eslint/utils'
 
 interface GetEnclosingParenthesesParameters {
+  node: TSESTree.Token | TSESTree.Node
   sourceCode: TSESLint.SourceCode
-  node: TSESTree.Node
 }
 
 interface EnclosingParentheses {
