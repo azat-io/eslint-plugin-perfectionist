@@ -11,6 +11,7 @@ import { computeParentNodesWithTypes } from '../../utils/compute-parent-nodes-wi
 import { computeDeepScopeReferences } from '../../utils/compute-deep-scope-references'
 import { computeIdentifierNameDetails } from './compute-identifier-name-details'
 import { UnreachableCaseError } from '../../utils/unreachable-case-error'
+import { rangeContainsRange } from '../../utils/range-contains-range'
 import { findVariable } from '../../utils/find-variable'
 
 interface AccessedMember {
@@ -43,6 +44,9 @@ type AccessNode = TSESTree.MemberExpression | TSESTree.Property
  * passed to a call can run synchronously unless the callback is explicitly
  * ignored.
  *
+ * Creating an instance of the class initializes its instance members and calls
+ * its constructor, so a static member that does it needs what they read.
+ *
  * @param params - The parameters object.
  * @param params.ignoreCallbackDependenciesPatterns - The callbacks to ignore.
  * @param params.sortingNodes - The sorting nodes of the class.
@@ -73,20 +77,36 @@ export function computeDependenciesBySortingNode({
     let dependencies: SortingNodeWithoutDependencies[] = []
 
     let visitedNodes = new Set<TSESTree.ClassElement | FunctionNode>()
-    visitExecutedNode(sortingNode.node)
+    visitExecutedNode(sortingNode.node, sortingNode.isStatic)
 
     return dependencies
 
     function visitExecutedNode(
       executedNode: TSESTree.ClassElement | FunctionNode,
+      isStaticContext: boolean,
     ): void {
       if (visitedNodes.has(executedNode)) {
         return
       }
       visitedNodes.add(executedNode)
 
-      let accessedMembers = computeReferences(executedNode).flatMap(reference =>
-        computeAccessedMembers(reference, sortingNode),
+      let references = computeReferences(executedNode)
+
+      /* In an instance context, `this` is the instance and not the class. */
+      let createsInstance = references.some(
+        reference =>
+          (isStaticContext ||
+            reference.type !== AST_NODE_TYPES.ThisExpression) &&
+          isInstantiated(reference),
+      )
+      if (createsInstance && sortingNode.isStatic) {
+        for (let initializedNode of computeInstanceInitializers(classBody)) {
+          visitExecutedNode(initializedNode, false)
+        }
+      }
+
+      let accessedMembers = references.flatMap(reference =>
+        computeAccessedMembers(reference, isStaticContext),
       )
       for (let accessedMember of accessedMembers) {
         let members = computeReferencedMembers(accessedMember, sortingNode)
@@ -106,8 +126,8 @@ export function computeDependenciesBySortingNode({
             member.node,
             accessedMember.accessNode,
           )
-          if (executedFunction && isSameKind) {
-            visitExecutedNode(executedFunction)
+          if (executedFunction && (isSameKind || !member.isStatic)) {
+            visitExecutedNode(executedFunction, member.isStatic)
           }
         }
       }
@@ -137,16 +157,16 @@ export function computeDependenciesBySortingNode({
    * with a member expression or with destructuring.
    *
    * @param reference - The `this` expression or the class identifier.
-   * @param sortingNode - The member whose dependencies are computed.
+   * @param isStaticContext - Whether `this` is the class itself.
    * @returns Each member that the reference reads, with its access node.
    */
   function computeAccessedMembers(
     reference:
       TSESTree.ThisExpression | TSESTree.JSXIdentifier | TSESTree.Identifier,
-    sortingNode: SortingNodeWithoutDependencies,
+    isStaticContext: boolean,
   ): AccessedMember[] {
     let isStatic =
-      reference.type !== AST_NODE_TYPES.ThisExpression || sortingNode.isStatic
+      reference.type !== AST_NODE_TYPES.ThisExpression || isStaticContext
 
     let parent = computeAssertedParent(reference)
 
@@ -210,6 +230,36 @@ export function computeDependenciesBySortingNode({
       )
       .map(({ identifier }) => identifier)
   }
+}
+
+/**
+ * Field initializers and the constructor body run for each `new` expression.
+ * Method bodies only run when called.
+ *
+ * @param classBody - Holds the instance members and the constructor.
+ * @returns The nodes to search for what creating an instance reads.
+ */
+function computeInstanceInitializers(
+  classBody: TSESTree.ClassBody,
+): (TSESTree.ClassElement | FunctionNode)[] {
+  return classBody.body.flatMap<TSESTree.ClassElement | FunctionNode>(
+    classElement => {
+      switch (classElement.type) {
+        case AST_NODE_TYPES.PropertyDefinition:
+        case AST_NODE_TYPES.AccessorProperty:
+          return classElement.static ? [] : [classElement]
+        case AST_NODE_TYPES.MethodDefinition:
+          return (
+              classElement.kind === 'constructor' &&
+                classElement.value.type === AST_NODE_TYPES.FunctionExpression
+            ) ?
+              [classElement.value]
+            : []
+        default:
+          return []
+      }
+    },
+  )
 }
 
 /**
@@ -314,6 +364,17 @@ function computeAssignedPattern(
     default:
       return null
   }
+}
+
+function isInstantiated(
+  reference:
+    TSESTree.ThisExpression | TSESTree.JSXIdentifier | TSESTree.Identifier,
+): boolean {
+  let parent = computeAssertedParent(reference)
+  return (
+    parent.type === AST_NODE_TYPES.NewExpression &&
+    rangeContainsRange(parent.callee.range, reference.range)
+  )
 }
 
 /**
