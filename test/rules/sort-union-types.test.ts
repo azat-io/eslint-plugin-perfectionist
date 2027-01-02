@@ -287,23 +287,17 @@ describe('sort-union-types', () => {
         errors: [
           {
             messageId: 'unexpectedUnionTypesOrder',
-            data: { right: 'B', left: 'C' },
-          },
-          {
-            messageId: 'unexpectedUnionTypesOrder',
             data: { right: 'A', left: 'B' },
           },
         ],
         output: dedent`
           type Type =
             A | // a
-            B | /* b */
-            C // c
+            B // b
         `,
         code: dedent`
           type Type =
-            C | // c
-            B | /* b */
+            B | // b
             A // a
         `,
         options: [options],
@@ -315,24 +309,18 @@ describe('sort-union-types', () => {
         errors: [
           {
             messageId: 'unexpectedUnionTypesOrder',
-            data: { right: 'B', left: 'C' },
-          },
-          {
-            messageId: 'unexpectedUnionTypesOrder',
             data: { right: 'A', left: 'B' },
           },
         ],
         output: dedent`
           type Type =
-            A | // a
-            (B) | // b
-            (C) // c
+            | A // a
+            | (B) // b
         `,
         code: dedent`
           type Type =
-            (C) | // c
-            (B) | // b
-            A // a
+            | (B) // b
+            | A // a
         `,
         options: [options],
       })

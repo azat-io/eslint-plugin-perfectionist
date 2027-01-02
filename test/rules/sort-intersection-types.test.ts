@@ -291,23 +291,17 @@ describe('sort-intersection-types', () => {
         errors: [
           {
             messageId: 'unexpectedIntersectionTypesOrder',
-            data: { right: 'B', left: 'C' },
-          },
-          {
-            messageId: 'unexpectedIntersectionTypesOrder',
             data: { right: 'A', left: 'B' },
           },
         ],
         output: dedent`
           type Type =
             A & // a
-            B & /* b */
-            C // c
+            B // b
         `,
         code: dedent`
           type Type =
-            C & // c
-            B & /* b */
+            B & // b
             A // a
         `,
         options: [options],
@@ -319,24 +313,18 @@ describe('sort-intersection-types', () => {
         errors: [
           {
             messageId: 'unexpectedIntersectionTypesOrder',
-            data: { right: 'B', left: 'C' },
-          },
-          {
-            messageId: 'unexpectedIntersectionTypesOrder',
             data: { right: 'A', left: 'B' },
           },
         ],
         output: dedent`
           type Type =
-            A & // a
-            (B) & // b
-            (C) // c
+            & A // a
+            & (B) // b
         `,
         code: dedent`
           type Type =
-            (C) & // c
-            (B) & // b
-            A // a
+            & (B) // b
+            & A // a
         `,
         options: [options],
       })

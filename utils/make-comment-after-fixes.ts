@@ -11,7 +11,7 @@ interface MakeCommentAfterFixesParameters {
   /**
    * Value of the token that separates the nodes, if they have one.
    */
-  tokenValueToIgnoreBefore?: string
+  tokenValueToIgnoreBefore: undefined | string
 
   /**
    * ESLint source code object for accessing comments and tokens.

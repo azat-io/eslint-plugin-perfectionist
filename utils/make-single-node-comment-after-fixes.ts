@@ -8,6 +8,12 @@ import { getEnclosingParentheses } from './get-enclosing-parentheses'
  */
 interface MakeSingleNodeCommentAfterFixesParameters {
   /**
+   * Value of the token that separates the nodes, such as `|` for a union. A
+   * comment after this token can belong to the node before it.
+   */
+  tokenValueToIgnoreBefore: undefined | string
+
+  /**
    * The node in its sorted position.
    */
   sortedNode: TSESTree.Token | TSESTree.Node
@@ -16,12 +22,6 @@ interface MakeSingleNodeCommentAfterFixesParameters {
    * The node in its original position.
    */
   node: TSESTree.Token | TSESTree.Node
-
-  /**
-   * Value of the token that separates the nodes, such as `|` for a union. A
-   * comment after this token can belong to the node before it.
-   */
-  tokenValueToIgnoreBefore?: string
 
   /**
    * ESLint source code object for accessing comments and tokens.
@@ -236,8 +236,8 @@ function isCommentOfNextNode(
 }
 
 /**
- * Returns what a node ends with when it is moved: its closing parenthesis if it
- * has one, as `getNodeRange` moves parentheses along with their node.
+ * Returns the last part of a node, including the parentheses around it, since
+ * they move together with the node.
  *
  * @param node - The node to get the end of.
  * @param sourceCode - ESLint source code object.
