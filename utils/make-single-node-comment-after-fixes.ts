@@ -1,6 +1,8 @@
 import type { TSESLint } from '@typescript-eslint/utils'
 import type { TSESTree } from '@typescript-eslint/types'
 
+import { getEnclosingParentheses } from './get-enclosing-parentheses'
+
 /**
  * Parameters for generating comment-after fixes for a single node.
  */
@@ -61,8 +63,9 @@ export function makeSingleNodeCommentAfterFixes({
   fixer,
   node,
 }: MakeSingleNodeCommentAfterFixesParameters): TSESLint.RuleFix[] {
-  let commentAfter = getCommentAfter(sortedNode, sourceCode)
-  let areNodesOnSameLine = node.loc.start.line === sortedNode.loc.end.line
+  let sortedNodeEnd = getNodeEnd(sortedNode, sourceCode)
+  let commentAfter = getCommentAfter(sortedNodeEnd, sourceCode)
+  let areNodesOnSameLine = node.loc.start.line === sortedNodeEnd.loc.end.line
   if (!commentAfter || areNodesOnSameLine) {
     return []
   }
@@ -78,8 +81,8 @@ export function makeSingleNodeCommentAfterFixes({
   fixes.push(fixer.replaceTextRange(range, ''))
 
   let nodeToInsertAfter = computeNodeToInsertAfter({
+    node: getNodeEnd(node, sourceCode),
     sourceCode,
-    node,
   })
   let commentText = computeCommentTextToInsertAfter({
     nodeToInsertAfter,
@@ -188,4 +191,19 @@ function getCommentAfter(
   }
 
   return null
+}
+
+/**
+ * Returns what a node ends with when it is moved: its closing parenthesis if it
+ * has one, as `getNodeRange` moves parentheses along with their node.
+ *
+ * @param node - The node to get the end of.
+ * @param sourceCode - ESLint source code object.
+ * @returns The closing parenthesis, or the node itself.
+ */
+function getNodeEnd(
+  node: TSESTree.Token | TSESTree.Node,
+  sourceCode: TSESLint.SourceCode,
+): TSESTree.Token | TSESTree.Node {
+  return getEnclosingParentheses({ sourceCode, node })?.closing ?? node
 }
