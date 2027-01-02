@@ -199,29 +199,7 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('sorts intersections with comment at the end', async () => {
-      await invalid({
-        errors: [
-          {
-            data: { right: '{ value3: 3 }', left: '{ value4: 4 }' },
-            messageId: 'unexpectedIntersectionTypesOrder',
-          },
-          {
-            data: { right: '{ value100: 100 }', left: '{ value5: 5 }' },
-            messageId: 'unexpectedIntersectionTypesOrder',
-          },
-        ],
-        output: dedent`
-          type Step =  { value1: 1 } & { value100: 100 } & { value2: 2 } & { value3: 3 } & { value4: 4 } & { value5: 5 }; // Comment
-        `,
-        code: dedent`
-          type Step =  { value1: 1 } & { value2: 2 } & { value4: 4 } & { value3: 3 } & { value5: 5 } & { value100: 100 }; // Comment
-        `,
-        options: [options],
-      })
-    })
-
-    it('keeps trailing comments attached when elements are reordered', async () => {
+    it('preserves inline comments at the end', async () => {
       await invalid({
         errors: [
           {
@@ -230,35 +208,10 @@ describe('sort-intersection-types', () => {
           },
         ],
         output: dedent`
-          type Type = (
-            & A /* a */
-            & B /* b */ )
+          type Step = A & B; // Comment
         `,
         code: dedent`
-          type Type = (
-            & B /* b */
-            & A /* a */ )
-        `,
-        options: [options],
-      })
-
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedIntersectionTypesOrder',
-            data: { right: 'A', left: 'B' },
-          },
-        ],
-        output: dedent`
-          type Type = (
-            & A
-            & B // b
-           )
-        `,
-        code: dedent`
-          type Type = (
-            & B // b
-            & A )
+          type Step = B & A; // Comment
         `,
         options: [options],
       })
@@ -428,6 +381,28 @@ describe('sort-intersection-types', () => {
               // A
               &
                 A
+          `,
+          options: [options],
+        })
+      })
+
+      it('moves comments before an operator on the same line', async () => {
+        await invalid({
+          errors: [
+            {
+              messageId: 'unexpectedIntersectionTypesOrder',
+              data: { right: 'A', left: 'B' },
+            },
+          ],
+          output: dedent`
+            type Type =
+              /* a */ & A
+              /* b */ & B
+          `,
+          code: dedent`
+            type Type =
+              /* b */ & B
+              /* a */ & A
           `,
           options: [options],
         })
@@ -724,7 +699,57 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('allows to use partition comments', async () => {
+    it('preserves comments with their associated nodes', async () => {
+      await invalid({
+        output: dedent`
+          type Type =
+            // Ignore this comment
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            & A
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // B1
+            & B
+        `,
+        code: dedent`
+          type Type =
+            // Ignore this comment
+
+            // B1
+            & B
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            & A
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedIntersectionTypesOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           type T =
@@ -824,7 +849,37 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('allows to use all comments as parts', async () => {
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          type Type =
+            & C
+            // Comment A
+            // Part: A
+            & A
+            /** Comment B */
+            & B
+        `,
+        code: dedent`
+          type Type =
+            & C
+            // Comment A
+            // Part: A
+            /** Comment B */
+            & B
+            & A
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedIntersectionTypesOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        options: [{ ...options, partitionByComment: '^Part' }],
+      })
+    })
+
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           type T =
@@ -842,7 +897,7 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('allows to use multiple partition comments', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           type T =
@@ -883,7 +938,7 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('allows to use regex for partition comments', async () => {
+    it('supports regex patterns for partition comments', async () => {
       await valid({
         code: dedent`
           type T =
@@ -1262,6 +1317,62 @@ describe('sort-intersection-types', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenIntersectionTypes',
+            data: { right: 'B', left: 'A' },
+          },
+        ],
+        output: dedent`
+          type Type =
+            & A /* docs
+             * more
+             */
+
+            & B
+        `,
+        code: dedent`
+          type Type =
+            & A /* docs
+             * more
+             */
+            & B
+        `,
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenIntersectionTypes',
+            data: { right: 'B', left: 'A' },
+          },
+        ],
+        output: dedent`
+          type Type =
+            & A
+            /* docs
+
+             * more
+             */
+            & B
+        `,
+        code: dedent`
+          type Type =
+            & A
+            /* docs
+
+             * more
+             */
+
+            & B
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         errors: [
@@ -1502,7 +1613,7 @@ describe('sort-intersection-types', () => {
       },
     )
 
-    it('handles newlines and comment after fixes', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         errors: [
           {
@@ -1536,6 +1647,73 @@ describe('sort-intersection-types', () => {
 
             & C
         `,
+      })
+    })
+
+    it('keeps trailing comments attached when elements are reordered', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedIntersectionTypesOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        output: dedent`
+          type Type = (
+            & A /* a */
+            & B /* b */ )
+        `,
+        code: dedent`
+          type Type = (
+            & B /* b */
+            & A /* a */ )
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedIntersectionTypesOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        output: dedent`
+          type Type = (
+            & A
+            & B // b
+           )
+        `,
+        code: dedent`
+          type Type = (
+            & B // b
+            & A )
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedIntersectionTypesOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        output: dedent`
+          type Type =
+            & A /* comment
+             */
+            & B
+        `,
+        code: dedent`
+          type Type =
+            & B /* comment
+             */
+            & A
+        `,
+        options: [options],
       })
     })
 
@@ -2668,19 +2846,19 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('sorts intersections with comment at the end', async () => {
+    it('preserves inline comments at the end', async () => {
       await invalid({
         errors: [
           {
-            data: { right: '{ value3: 3 }', left: '{ value4: 4 }' },
             messageId: 'unexpectedIntersectionTypesOrder',
+            data: { right: 'A', left: 'B' },
           },
         ],
         output: dedent`
-          type Step =  { value1: 1 } & { value2: 2 } & { value3: 3 } & { value4: 4 } & { value5: 5 } & { value100: 100 }; // Comment
+          type Step = A & B; // Comment
         `,
         code: dedent`
-          type Step =  { value1: 1 } & { value2: 2 } & { value4: 4 } & { value3: 3 } & { value5: 5 } & { value100: 100 }; // Comment
+          type Step = B & A; // Comment
         `,
         options: [options],
       })
@@ -2885,7 +3063,7 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('allows to use partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           type T =
@@ -2985,7 +3163,7 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('allows to use all comments as parts', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           type T =
@@ -3003,7 +3181,7 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('allows to use multiple partition comments', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           type T =
@@ -3044,7 +3222,7 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('allows to use regex for partition comments', async () => {
+    it('supports regex patterns for partition comments', async () => {
       await valid({
         code: dedent`
           type T =
@@ -3531,7 +3709,7 @@ describe('sort-intersection-types', () => {
       },
     )
 
-    it('handles newlines and comment after fixes', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         errors: [
           {
@@ -4244,19 +4422,19 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('sorts intersections with comment at the end', async () => {
+    it('preserves inline comments at the end', async () => {
       await invalid({
         errors: [
           {
-            data: { right: '{ value100: 100 }', left: '{ value5: 5 }' },
             messageId: 'unexpectedIntersectionTypesOrder',
+            data: { right: 'AA', left: 'B' },
           },
         ],
         output: dedent`
-          type Step =  { value100: 100 } & { value1: 1 } & { value2: 2 } & { value4: 4 } & { value3: 3 } & { value5: 5 }; // Comment
+          type Step = AA & B; // Comment
         `,
         code: dedent`
-          type Step =  { value1: 1 } & { value2: 2 } & { value4: 4 } & { value3: 3 } & { value5: 5 } & { value100: 100 }; // Comment
+          type Step = B & AA; // Comment
         `,
         options: [options],
       })
@@ -4461,7 +4639,7 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('allows to use partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           type T =
@@ -4561,7 +4739,7 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('allows to use all comments as parts', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           type T =
@@ -4579,7 +4757,7 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('allows to use multiple partition comments', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           type T =
@@ -4620,7 +4798,7 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('allows to use regex for partition comments', async () => {
+    it('supports regex patterns for partition comments', async () => {
       await valid({
         code: dedent`
           type T =
@@ -5107,7 +5285,7 @@ describe('sort-intersection-types', () => {
       },
     )
 
-    it('handles newlines and comment after fixes', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         errors: [
           {

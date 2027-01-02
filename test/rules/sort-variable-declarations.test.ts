@@ -47,6 +47,24 @@ describe('sort-variable-declarations', () => {
       })
     })
 
+    it('preserves inline comments at the end', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedVariableDeclarationsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          let a, b; // Comment
+        `,
+        code: dedent`
+          let b, a; // Comment
+        `,
+        options: [options],
+      })
+    })
+
     it('keeps a semicolon in place when a trailing comment is moved', async () => {
       await invalid({
         errors: [
@@ -1048,7 +1066,79 @@ describe('sort-variable-declarations', () => {
       })
     })
 
-    it('sorts within comment-defined partitions', async () => {
+    it('preserves comments with their associated nodes', async () => {
+      await invalid({
+        output: dedent`
+          let
+            // Ignore this comment
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            a,
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // B1
+            b
+        `,
+        code: dedent`
+          let
+            // Ignore this comment
+
+            // B1
+            b,
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            a
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedVariableDeclarationsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('moves comments before an element on the same line', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedVariableDeclarationsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          let
+            /* a */ a,
+            /* b */ b
+        `,
+        code: dedent`
+          let
+            /* b */ b,
+            /* a */ a
+        `,
+        options: [options],
+      })
+    })
+
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           const
@@ -1099,7 +1189,37 @@ describe('sort-variable-declarations', () => {
       })
     })
 
-    it('treats all comments as partition boundaries', async () => {
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          let
+            c,
+            // Comment A
+            // Part: A
+            a,
+            /** Comment B */
+            b
+        `,
+        code: dedent`
+          let
+            c,
+            // Comment A
+            // Part: A
+            /** Comment B */
+            b,
+            a
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedVariableDeclarationsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ ...options, partitionByComment: '^Part' }],
+      })
+    })
+
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           const
@@ -1177,7 +1297,7 @@ describe('sort-variable-declarations', () => {
       })
     })
 
-    it('ignores block comments when line comments are partition boundaries', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         errors: [
           {
@@ -1248,7 +1368,7 @@ describe('sort-variable-declarations', () => {
       })
     })
 
-    it('supports regex patterns for line comment partitions', async () => {
+    it('supports regex patterns for line comments', async () => {
       await valid({
         options: [
           {
@@ -1267,7 +1387,7 @@ describe('sort-variable-declarations', () => {
       })
     })
 
-    it('ignores line comments when block comments are partition boundaries', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         errors: [
           {
@@ -1338,7 +1458,7 @@ describe('sort-variable-declarations', () => {
       })
     })
 
-    it('supports regex patterns for block comment partitions', async () => {
+    it('supports regex patterns for block comments', async () => {
       await valid({
         options: [
           {
@@ -1965,6 +2085,62 @@ describe('sort-variable-declarations', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenVariableDeclarationsMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          let
+            a, /* docs
+             * more
+             */
+
+            b
+        `,
+        code: dedent`
+          let
+            a, /* docs
+             * more
+             */
+            b
+        `,
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenVariableDeclarationsMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          let
+            a,
+            /* docs
+
+             * more
+             */
+            b
+        `,
+        code: dedent`
+          let
+            a,
+            /* docs
+
+             * more
+             */
+
+            b
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('adds newlines between groups when newlinesBetween is 1', async () => {
       await invalid({
         errors: [
@@ -2280,6 +2456,72 @@ describe('sort-variable-declarations', () => {
 
             c
         `,
+      })
+    })
+
+    it('keeps trailing comments attached when elements are reordered', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedVariableDeclarationsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          let
+            a, /* a */
+            b /* b */
+        `,
+        code: dedent`
+          let
+            b, /* b */
+            a /* a */
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedVariableDeclarationsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          let
+            a,
+            b // b
+        `,
+        code: dedent`
+          let
+            b, // b
+            a
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedVariableDeclarationsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          let
+            a, /* comment
+             */
+            b
+        `,
+        code: dedent`
+          let
+            b, /* comment
+             */
+            a
+        `,
+        options: [options],
       })
     })
 
@@ -3200,7 +3442,7 @@ describe('sort-variable-declarations', () => {
       })
     })
 
-    it('sorts within comment-defined partitions', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           const
@@ -3251,7 +3493,7 @@ describe('sort-variable-declarations', () => {
       })
     })
 
-    it('treats all comments as partition boundaries', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           const
@@ -3329,7 +3571,7 @@ describe('sort-variable-declarations', () => {
       })
     })
 
-    it('ignores block comments when line comments are partition boundaries', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         errors: [
           {
@@ -3400,7 +3642,7 @@ describe('sort-variable-declarations', () => {
       })
     })
 
-    it('supports regex patterns for line comment partitions', async () => {
+    it('supports regex patterns for line comments', async () => {
       await valid({
         options: [
           {
@@ -3419,7 +3661,7 @@ describe('sort-variable-declarations', () => {
       })
     })
 
-    it('ignores line comments when block comments are partition boundaries', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         errors: [
           {
@@ -3490,7 +3732,7 @@ describe('sort-variable-declarations', () => {
       })
     })
 
-    it('supports regex patterns for block comment partitions', async () => {
+    it('supports regex patterns for block comments', async () => {
       await valid({
         options: [
           {
@@ -4927,7 +5169,7 @@ describe('sort-variable-declarations', () => {
       })
     })
 
-    it('sorts within comment-defined partitions', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           const
@@ -4978,7 +5220,7 @@ describe('sort-variable-declarations', () => {
       })
     })
 
-    it('treats all comments as partition boundaries', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           const
@@ -5056,7 +5298,7 @@ describe('sort-variable-declarations', () => {
       })
     })
 
-    it('ignores block comments when line comments are partition boundaries', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         errors: [
           {
@@ -5127,7 +5369,7 @@ describe('sort-variable-declarations', () => {
       })
     })
 
-    it('supports regex patterns for line comment partitions', async () => {
+    it('supports regex patterns for line comments', async () => {
       await valid({
         options: [
           {
@@ -5146,7 +5388,7 @@ describe('sort-variable-declarations', () => {
       })
     })
 
-    it('ignores line comments when block comments are partition boundaries', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         errors: [
           {
@@ -5217,7 +5459,7 @@ describe('sort-variable-declarations', () => {
       })
     })
 
-    it('supports regex patterns for block comment partitions', async () => {
+    it('supports regex patterns for block comments', async () => {
       await valid({
         options: [
           {

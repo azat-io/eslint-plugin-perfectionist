@@ -149,85 +149,6 @@ describe('sort-enums', () => {
       })
     })
 
-    it('preserves documentation comments when sorting', async () => {
-      await invalid({
-        output: dedent`
-          enum Enum {
-            /**
-             * Comment A
-             */
-            'aaa' = 'a',
-            /**
-             * Comment B
-             */
-            b = 'b',
-          }
-        `,
-        code: dedent`
-          enum Enum {
-            /**
-             * Comment B
-             */
-            b = 'b',
-            /**
-             * Comment A
-             */
-            'aaa' = 'a',
-          }
-        `,
-        errors: [
-          {
-            data: { right: 'aaa', left: 'b' },
-            messageId: 'unexpectedEnumsOrder',
-          },
-        ],
-        options: [options],
-      })
-    })
-
-    it('keeps trailing comments attached when elements are reordered', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedEnumsOrder',
-            data: { right: 'A', left: 'B' },
-          },
-        ],
-        output: dedent`
-          enum Enum {
-            A = 'a', /* a */
-            B = 'b' /* b */ }
-        `,
-        code: dedent`
-          enum Enum {
-            B = 'b', /* b */
-            A = 'a' /* a */ }
-        `,
-        options: [options],
-      })
-
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedEnumsOrder',
-            data: { right: 'A', left: 'B' },
-          },
-        ],
-        output: dedent`
-          enum Enum {
-            A = 'a',
-            B = 'b' // b
-           }
-        `,
-        code: dedent`
-          enum Enum {
-            B = 'b', // b
-            A = 'a' }
-        `,
-        options: [options],
-      })
-    })
-
     it('preserves implicit values in enums', async () => {
       await valid({
         code: dedent`
@@ -242,7 +163,7 @@ describe('sort-enums', () => {
       })
     })
 
-    it('sorts within partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           enum Enum {
@@ -295,7 +216,39 @@ describe('sort-enums', () => {
       })
     })
 
-    it('treats all comments as partition delimiters', async () => {
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          enum Enum {
+            C = 'C',
+            // Comment A
+            // Part: A
+            A = 'A',
+            /** Comment B */
+            B = 'B'
+          }
+        `,
+        code: dedent`
+          enum Enum {
+            C = 'C',
+            // Comment A
+            // Part: A
+            /** Comment B */
+            B = 'B',
+            A = 'A'
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedEnumsOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        options: [{ ...options, partitionByComment: '^Part' }],
+      })
+    })
+
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           enum Enum {
@@ -314,7 +267,7 @@ describe('sort-enums', () => {
       })
     })
 
-    it('handles multiple partition comment patterns', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           enum Enum {
@@ -377,7 +330,7 @@ describe('sort-enums', () => {
       })
     })
 
-    it('ignores block comments when line partition is enabled', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -410,7 +363,7 @@ describe('sort-enums', () => {
       })
     })
 
-    it('treats line comments as partition delimiters', async () => {
+    it('uses line comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -430,7 +383,7 @@ describe('sort-enums', () => {
       })
     })
 
-    it('handles multiple line comment patterns', async () => {
+    it('matches specific line comment patterns', async () => {
       await valid({
         code: dedent`
           enum Enum {
@@ -472,7 +425,7 @@ describe('sort-enums', () => {
       })
     })
 
-    it('ignores line comments when block partition is enabled', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -505,7 +458,7 @@ describe('sort-enums', () => {
       })
     })
 
-    it('treats block comments as partition delimiters', async () => {
+    it('uses block comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -525,7 +478,7 @@ describe('sort-enums', () => {
       })
     })
 
-    it('handles multiple block comment patterns', async () => {
+    it('matches specific block comment patterns', async () => {
       await valid({
         code: dedent`
           enum Enum {
@@ -1660,6 +1613,66 @@ describe('sort-enums', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenEnumsMembers',
+            data: { right: 'B', left: 'A' },
+          },
+        ],
+        output: dedent`
+          enum Enum {
+            A = 'A', /* docs
+             * more
+             */
+
+            B = 'B',
+          }
+        `,
+        code: dedent`
+          enum Enum {
+            A = 'A', /* docs
+             * more
+             */
+            B = 'B',
+          }
+        `,
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        output: dedent`
+          enum Enum {
+            A = 'A',
+            /* docs
+
+             * more
+             */
+            B = 'B',
+          }
+        `,
+        code: dedent`
+          enum Enum {
+            A = 'A',
+            /* docs
+
+             * more
+             */
+
+            B = 'B',
+          }
+        `,
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenEnumsMembers',
+            data: { right: 'B', left: 'A' },
+          },
+        ],
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         options: [
@@ -2017,7 +2030,140 @@ describe('sort-enums', () => {
       },
     )
 
-    it('preserves partition boundaries regardless of newlinesBetween setting (0)', async () => {
+    it('preserves inline comments when reordering elements', async () => {
+      await invalid({
+        errors: [
+          {
+            data: {
+              rightGroup: 'unknown',
+              leftGroup: 'B|C',
+              right: 'A',
+              left: 'B',
+            },
+            messageId: 'unexpectedEnumsGroupOrder',
+          },
+        ],
+        options: [
+          {
+            customGroups: [{ elementNamePattern: 'B|C', groupName: 'B|C' }],
+            groups: ['unknown', 'B|C'],
+            newlinesBetween: 1,
+            newlinesInside: 0,
+          },
+        ],
+        output: dedent`
+          enum Enum {
+            A = 'A', // Comment after
+
+            B = 'B',
+            C = 'C'
+          }
+        `,
+        code: dedent`
+          enum Enum {
+            B = 'B',
+            A = 'A', // Comment after
+
+            C = 'C'
+          }
+        `,
+      })
+    })
+
+    it('keeps trailing comments attached when elements are reordered', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedEnumsOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        output: dedent`
+          enum Enum {
+            A = 'a', /* a */
+            B = 'b' /* b */ }
+        `,
+        code: dedent`
+          enum Enum {
+            B = 'b', /* b */
+            A = 'a' /* a */ }
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedEnumsOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        output: dedent`
+          enum Enum {
+            A = 'a',
+            B = 'b' // b
+           }
+        `,
+        code: dedent`
+          enum Enum {
+            B = 'b', // b
+            A = 'a' }
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedEnumsOrder',
+            data: { right: 'B', left: 'C' },
+          },
+        ],
+        output: dedent`
+          enum Enum {
+            A = 'A', // a
+            B = 'B', // b
+            C = 'C' // c
+          }
+        `,
+        code: dedent`
+          enum Enum {
+            A = 'A', // a
+            C = 'C', // c
+            B = 'B' // b
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedEnumsOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        output: dedent`
+          enum Enum {
+            A = 'A', /* comment
+             */
+            B = 'B'
+          }
+        `,
+        code: dedent`
+          enum Enum {
+            B = 'B', /* comment
+             */
+            A = 'A'
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {
@@ -2196,42 +2342,6 @@ describe('sort-enums', () => {
       })
     })
 
-    it('preserves documentation comments when sorting', async () => {
-      await invalid({
-        output: dedent`
-          enum Enum {
-            /**
-             * Comment A
-             */
-            'aaa' = 'a',
-            /**
-             * Comment B
-             */
-            b = 'b',
-          }
-        `,
-        code: dedent`
-          enum Enum {
-            /**
-             * Comment B
-             */
-            b = 'b',
-            /**
-             * Comment A
-             */
-            'aaa' = 'a',
-          }
-        `,
-        errors: [
-          {
-            data: { right: 'aaa', left: 'b' },
-            messageId: 'unexpectedEnumsOrder',
-          },
-        ],
-        options: [options],
-      })
-    })
-
     it('preserves implicit values in enums', async () => {
       await valid({
         code: dedent`
@@ -2246,7 +2356,7 @@ describe('sort-enums', () => {
       })
     })
 
-    it('sorts within partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           enum Enum {
@@ -2299,7 +2409,7 @@ describe('sort-enums', () => {
       })
     })
 
-    it('treats all comments as partition delimiters', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           enum Enum {
@@ -2318,7 +2428,7 @@ describe('sort-enums', () => {
       })
     })
 
-    it('handles multiple partition comment patterns', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           enum Enum {
@@ -2381,7 +2491,7 @@ describe('sort-enums', () => {
       })
     })
 
-    it('ignores block comments when line partition is enabled', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -2414,7 +2524,7 @@ describe('sort-enums', () => {
       })
     })
 
-    it('treats line comments as partition delimiters', async () => {
+    it('uses line comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -2434,7 +2544,7 @@ describe('sort-enums', () => {
       })
     })
 
-    it('handles multiple line comment patterns', async () => {
+    it('matches specific line comment patterns', async () => {
       await valid({
         code: dedent`
           enum Enum {
@@ -2476,7 +2586,7 @@ describe('sort-enums', () => {
       })
     })
 
-    it('ignores line comments when block partition is enabled', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -2509,7 +2619,7 @@ describe('sort-enums', () => {
       })
     })
 
-    it('treats block comments as partition delimiters', async () => {
+    it('uses block comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -2529,7 +2639,7 @@ describe('sort-enums', () => {
       })
     })
 
-    it('handles multiple block comment patterns', async () => {
+    it('matches specific block comment patterns', async () => {
       await valid({
         code: dedent`
           enum Enum {
@@ -3438,7 +3548,7 @@ describe('sort-enums', () => {
       },
     )
 
-    it('preserves partition boundaries regardless of newlinesBetween setting (0)', async () => {
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {
@@ -3617,42 +3727,6 @@ describe('sort-enums', () => {
       })
     })
 
-    it('preserves documentation comments when sorting', async () => {
-      await invalid({
-        output: dedent`
-          enum Enum {
-            /**
-             * Comment A
-             */
-            'aaa' = 'a',
-            /**
-             * Comment B
-             */
-            b = 'b',
-          }
-        `,
-        code: dedent`
-          enum Enum {
-            /**
-             * Comment B
-             */
-            b = 'b',
-            /**
-             * Comment A
-             */
-            'aaa' = 'a',
-          }
-        `,
-        errors: [
-          {
-            data: { right: 'aaa', left: 'b' },
-            messageId: 'unexpectedEnumsOrder',
-          },
-        ],
-        options: [options],
-      })
-    })
-
     it('preserves implicit values in enums', async () => {
       await valid({
         code: dedent`
@@ -3667,7 +3741,7 @@ describe('sort-enums', () => {
       })
     })
 
-    it('sorts within partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           enum Enum {
@@ -3716,7 +3790,7 @@ describe('sort-enums', () => {
       })
     })
 
-    it('treats all comments as partition delimiters', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           enum Enum {
@@ -3735,7 +3809,7 @@ describe('sort-enums', () => {
       })
     })
 
-    it('handles multiple partition comment patterns', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           enum Enum {
@@ -3798,7 +3872,7 @@ describe('sort-enums', () => {
       })
     })
 
-    it('ignores block comments when line partition is enabled', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -3831,7 +3905,7 @@ describe('sort-enums', () => {
       })
     })
 
-    it('treats line comments as partition delimiters', async () => {
+    it('uses line comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -3851,7 +3925,7 @@ describe('sort-enums', () => {
       })
     })
 
-    it('handles multiple line comment patterns', async () => {
+    it('matches specific line comment patterns', async () => {
       await valid({
         code: dedent`
           enum Enum {
@@ -3893,7 +3967,7 @@ describe('sort-enums', () => {
       })
     })
 
-    it('ignores line comments when block partition is enabled', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -3926,7 +4000,7 @@ describe('sort-enums', () => {
       })
     })
 
-    it('treats block comments as partition delimiters', async () => {
+    it('uses block comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -3946,7 +4020,7 @@ describe('sort-enums', () => {
       })
     })
 
-    it('handles multiple block comment patterns', async () => {
+    it('matches specific block comment patterns', async () => {
       await valid({
         code: dedent`
           enum Enum {
@@ -4833,7 +4907,7 @@ describe('sort-enums', () => {
       },
     )
 
-    it('preserves partition boundaries regardless of newlinesBetween setting (0)', async () => {
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {
@@ -6283,74 +6357,27 @@ describe('sort-enums', () => {
       })
     })
 
-    it('handles partition comments correctly', async () => {
+    it('moves comments before an element on the same line', async () => {
       await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedEnumsOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
         output: dedent`
           enum Enum {
-            // Ignore this comment
-
-            // B2
-            /**
-              * B1
-              */
-            B = 'B',
-
-            // C2
-            // C1
-            C = 'C',
-
-            // Above a partition comment ignore me
-            // PartitionComment: 1
-            A = 'A',
-
-            /**
-              * D2
-              */
-            // D1
-            D = 'D',
+            /* a */ A = 'A',
+            /* b */ B = 'B'
           }
         `,
         code: dedent`
           enum Enum {
-            // Ignore this comment
-
-            // C2
-            // C1
-            C = 'C',
-
-            // B2
-            /**
-              * B1
-              */
-            B = 'B',
-
-            // Above a partition comment ignore me
-            // PartitionComment: 1
-            /**
-              * D2
-              */
-            // D1
-            D = 'D',
-
-            A = 'A',
+            /* b */ B = 'B',
+            /* a */ A = 'A'
           }
         `,
-        errors: [
-          {
-            messageId: 'unexpectedEnumsOrder',
-            data: { right: 'B', left: 'C' },
-          },
-          {
-            messageId: 'unexpectedEnumsOrder',
-            data: { right: 'A', left: 'D' },
-          },
-        ],
-        options: [
-          {
-            partitionByComment: 'PartitionComment:',
-            type: 'alphabetical',
-          },
-        ],
+        options: [{ type: 'alphabetical' }],
       })
     })
 

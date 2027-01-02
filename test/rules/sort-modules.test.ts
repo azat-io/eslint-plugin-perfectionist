@@ -2911,7 +2911,7 @@ describe('sort-modules', () => {
           })
         })
 
-        it('prioritizes dependencies over partition by comment', async () => {
+        it('prioritizes dependencies over partition comments', async () => {
           await invalid({
             errors: [
               {
@@ -4692,6 +4692,58 @@ describe('sort-modules', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenModulesMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          function a() {} /* docs
+           * more
+           */
+
+          function b() {}
+        `,
+        code: dedent`
+          function a() {} /* docs
+           * more
+           */
+          function b() {}
+        `,
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenModulesMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          function a() {}
+          /* docs
+
+           * more
+           */
+          function b() {}
+        `,
+        code: dedent`
+          function a() {}
+          /* docs
+
+           * more
+           */
+
+          function b() {}
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         errors: [
@@ -5026,7 +5078,7 @@ describe('sort-modules', () => {
       },
     )
 
-    it('handles newlines and comments after fixes', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         errors: [
           {
@@ -5058,6 +5110,86 @@ describe('sort-modules', () => {
 
           type C = string
         `,
+      })
+    })
+
+    it('keeps trailing comments attached when elements are reordered', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedModulesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          function a() {} /* a */
+          function b() {} /* b */
+        `,
+        code: dedent`
+          function b() {} /* b */
+          function a() {} /* a */
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedModulesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          function a() {}
+          function b() {} // b
+        `,
+        code: dedent`
+          function b() {} // b
+          function a() {}
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedModulesOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        output: dedent`
+          function a() {} // a
+          function b() {} // b
+          function c() {} // c
+        `,
+        code: dedent`
+          function a() {} // a
+          function c() {} // c
+          function b() {} // b
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedModulesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          function a() {} /* comment
+           */
+          function b() {}
+        `,
+        code: dedent`
+          function b() {} /* comment
+           */
+          function a() {}
+        `,
+        options: [options],
       })
     })
 
@@ -8017,7 +8149,7 @@ describe('sort-modules', () => {
       })
     })
 
-    it('prioritizes dependencies over partition by comment', async () => {
+    it('prioritizes dependencies over partition comments', async () => {
       await invalid({
         errors: [
           {
@@ -8491,7 +8623,7 @@ describe('sort-modules', () => {
       },
     )
 
-    it('handles newlines and comments after fixes', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         errors: [
           {
@@ -10507,7 +10639,7 @@ describe('sort-modules', () => {
       })
     })
 
-    it('prioritizes dependencies over partition by comment', async () => {
+    it('prioritizes dependencies over partition comments', async () => {
       await invalid({
         errors: [
           {
@@ -10943,7 +11075,7 @@ describe('sort-modules', () => {
       },
     )
 
-    it('handles newlines and comments after fixes', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         errors: [
           {
@@ -12947,7 +13079,7 @@ describe('sort-modules', () => {
       })
     })
 
-    it('preserves comments attached to their respective nodes', async () => {
+    it('preserves comments with their associated nodes', async () => {
       await invalid({
         output: dedent`
           // Ignore this comment
@@ -12999,68 +13131,149 @@ describe('sort-modules', () => {
       })
     })
 
-    it('handles partition comments correctly', async () => {
+    it('moves comments before an element on the same line', async () => {
       await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedModulesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
         output: dedent`
-          // Ignore this comment
-
-          // B2
-          /**
-            * B1
-            */
-          function b() {}
-
-          // C2
-          // C1
-          function c() {}
-
-          // Above a partition comment ignore me
-          // PartitionComment: 1
-          function a() {}
-
-          /**
-            * D2
-            */
-          // D1
-          function d() {}
+          /* a */ function a() {}
+          /* b */ function b() {}
         `,
         code: dedent`
-          // Ignore this comment
+          /* b */ function b() {}
+          /* a */ function a() {}
+        `,
+        options: [{ type: 'alphabetical' }],
+      })
+    })
 
-          // C2
-          // C1
-          function c() {}
-
-          // B2
-          /**
-            * B1
-            */
-          function b() {}
-
-          // Above a partition comment ignore me
-          // PartitionComment: 1
-          /**
-            * D2
-            */
-          // D1
+    it('creates partitions based on matching comments', async () => {
+      await invalid({
+        output: dedent`
+          // Part: A
+          // Not partition comment
+          function bbb() {}
+          function cc() {}
           function d() {}
+          // Part: B
+          function aaaa() {}
+          function e() {}
+          // Part: C
+          // Not partition comment
+          function fff() {}
+          function gg() {}
+        `,
+        code: dedent`
+          // Part: A
+          function cc() {}
+          function d() {}
+          // Not partition comment
+          function bbb() {}
+          // Part: B
+          function aaaa() {}
+          function e() {}
+          // Part: C
+          function gg() {}
+          // Not partition comment
+          function fff() {}
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedModulesOrder',
+            data: { right: 'bbb', left: 'd' },
+          },
+          {
+            messageId: 'unexpectedModulesOrder',
+            data: { right: 'fff', left: 'gg' },
+          },
+        ],
+        options: [
+          {
+            partitionByComment: '^Part',
+            type: 'alphabetical',
+          },
+        ],
+      })
+    })
 
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          function c() {}
+          // Comment A
+          // Part: A
+          function a() {}
+          /** Comment B */
+          function b() {}
+        `,
+        code: dedent`
+          function c() {}
+          // Comment A
+          // Part: A
+          /** Comment B */
+          function b() {}
           function a() {}
         `,
         errors: [
           {
             messageId: 'unexpectedModulesOrder',
-            data: { right: 'b', left: 'c' },
-          },
-          {
-            messageId: 'unexpectedModulesOrder',
-            data: { right: 'a', left: 'd' },
+            data: { right: 'a', left: 'b' },
           },
         ],
+        options: [{ partitionByComment: '^Part', type: 'alphabetical' }],
+      })
+    })
+
+    it('treats every comment as partition boundary when set to true', async () => {
+      await valid({
+        code: dedent`
+          // Comment
+          function b() {}
+          // Other comment
+          function a() {}
+        `,
+        options: [{ partitionByComment: true, type: 'alphabetical' }],
+      })
+    })
+
+    it('supports multiple partition comment patterns', async () => {
+      await invalid({
+        output: dedent`
+          /* Partition Comment */
+          // Part: A
+          function d() {}
+          // Part: B
+          function aaa() {}
+          function bb() {}
+          function c() {}
+          /* Other */
+          function e() {}
+        `,
+        code: dedent`
+          /* Partition Comment */
+          // Part: A
+          function d() {}
+          // Part: B
+          function aaa() {}
+          function c() {}
+          function bb() {}
+          /* Other */
+          function e() {}
+        `,
         options: [
           {
-            partitionByComment: 'PartitionComment:',
+            partitionByComment: ['Partition Comment', 'Part:', 'Other'],
             type: 'alphabetical',
+          },
+        ],
+        errors: [
+          {
+            messageId: 'unexpectedModulesOrder',
+            data: { right: 'bb', left: 'c' },
           },
         ],
       })

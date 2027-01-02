@@ -96,97 +96,6 @@ describe('sort-heritage-clauses', () => {
       })
     })
 
-    it('preserves comments when sorting heritage clauses', async () => {
-      await invalid({
-        output: dedent`
-          interface Interface extends
-            /**
-             * Comment A
-             */
-            a,
-            /**
-             * Comment B
-             */
-            b,
-            /* Comment C */
-            c,
-            // Comment D
-            d {
-          }
-        `,
-        code: dedent`
-          interface Interface extends
-            /**
-             * Comment B
-             */
-            b,
-            /**
-             * Comment A
-             */
-            a,
-            // Comment D
-            d,
-            /* Comment C */
-            c {
-          }
-        `,
-        errors: [
-          {
-            messageId: 'unexpectedHeritageClausesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-          {
-            messageId: 'unexpectedHeritageClausesOrder',
-            data: { right: 'c', left: 'd' },
-          },
-        ],
-        options: [options],
-      })
-    })
-
-    it('keeps trailing comments attached when elements are reordered', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedHeritageClausesOrder',
-            data: { right: 'A', left: 'B' },
-          },
-        ],
-        output: dedent`
-          interface Interface extends
-            A, /* a */
-            B /* b */ {}
-        `,
-        code: dedent`
-          interface Interface extends
-            B, /* b */
-            A /* a */ {}
-        `,
-        options: [options],
-      })
-
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedHeritageClausesOrder',
-            data: { right: 'A', left: 'B' },
-          },
-        ],
-        output: dedent`
-          interface Interface extends
-            A,
-            B // b
-           {}
-        `,
-        code: dedent`
-          interface Interface extends
-            B, // b
-            A {}
-        `,
-        options: [options],
-      })
-    })
-
     it('sorts heritage clauses with inline comments', async () => {
       await invalid({
         errors: [
@@ -713,6 +622,66 @@ describe('sort-heritage-clauses', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenHeritageClauses',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          class Class implements
+            a, /* docs
+             * more
+             */
+
+            b
+          {}
+        `,
+        code: dedent`
+          class Class implements
+            a, /* docs
+             * more
+             */
+            b
+          {}
+        `,
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        output: dedent`
+          class Class implements
+            a,
+            /* docs
+
+             * more
+             */
+            b
+          {}
+        `,
+        code: dedent`
+          class Class implements
+            a,
+            /* docs
+
+             * more
+             */
+
+            b
+          {}
+        `,
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenHeritageClauses',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         options: [
@@ -1093,6 +1062,99 @@ describe('sort-heritage-clauses', () => {
       })
     })
 
+    it('keeps trailing comments attached when elements are reordered', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedHeritageClausesOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        output: dedent`
+          interface Interface extends
+            A, /* a */
+            B /* b */ {}
+        `,
+        code: dedent`
+          interface Interface extends
+            B, /* b */
+            A /* a */ {}
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedHeritageClausesOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        output: dedent`
+          interface Interface extends
+            A,
+            B // b
+           {}
+        `,
+        code: dedent`
+          interface Interface extends
+            B, // b
+            A {}
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedHeritageClausesOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        output: dedent`
+          class Class implements
+            a, // a
+            b, // b
+            c // c
+          {}
+        `,
+        code: dedent`
+          class Class implements
+            a, // a
+            c, // c
+            b // b
+          {}
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedHeritageClausesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          class Class implements
+            a, /* comment
+             */
+            b
+          {}
+        `,
+        code: dedent`
+          class Class implements
+            b, /* comment
+             */
+            a
+          {}
+        `,
+        options: [options],
+      })
+    })
+
     it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
@@ -1254,7 +1316,83 @@ describe('sort-heritage-clauses', () => {
       })
     })
 
-    it('sorts heritageClauses within partition comment boundaries', async () => {
+    it('preserves comments with their associated nodes', async () => {
+      await invalid({
+        output: dedent`
+          class Class implements
+            // Ignore this comment
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            a,
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // B1
+            b
+          {}
+        `,
+        code: dedent`
+          class Class implements
+            // Ignore this comment
+
+            // B1
+            b,
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            a
+          {}
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedHeritageClausesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('moves comments before an element on the same line', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedHeritageClausesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          class Class implements
+            /* a */ a,
+            /* b */ b
+          {}
+        `,
+        code: dedent`
+          class Class implements
+            /* b */ b,
+            /* a */ a
+          {}
+        `,
+        options: [options],
+      })
+    })
+
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           class Class implements
@@ -1307,7 +1445,39 @@ describe('sort-heritage-clauses', () => {
       })
     })
 
-    it('treats all comments as partition boundaries', async () => {
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          class Class implements
+            c,
+            // Comment A
+            // Part: A
+            a,
+            /** Comment B */
+            b
+          {}
+        `,
+        code: dedent`
+          class Class implements
+            c,
+            // Comment A
+            // Part: A
+            /** Comment B */
+            b,
+            a
+          {}
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedHeritageClausesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ ...options, partitionByComment: '^Part' }],
+      })
+    })
+
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           class Class implements
@@ -1389,7 +1559,7 @@ describe('sort-heritage-clauses', () => {
       })
     })
 
-    it('ignores block comments when line comments are partition boundaries', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         errors: [
           {
@@ -1464,7 +1634,7 @@ describe('sort-heritage-clauses', () => {
       })
     })
 
-    it('supports regex patterns for line comment partitions', async () => {
+    it('supports regex patterns for line comments', async () => {
       await valid({
         code: dedent`
           class Class implements
@@ -1484,7 +1654,7 @@ describe('sort-heritage-clauses', () => {
       })
     })
 
-    it('ignores line comments when block comments are partition boundaries', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         errors: [
           {
@@ -1559,7 +1729,7 @@ describe('sort-heritage-clauses', () => {
       })
     })
 
-    it('supports regex patterns for block comment partitions', async () => {
+    it('supports regex patterns for block comments', async () => {
       await valid({
         code: dedent`
           class Class implements
@@ -2171,54 +2341,6 @@ describe('sort-heritage-clauses', () => {
       })
     })
 
-    it('preserves comments when sorting heritage clauses', async () => {
-      await invalid({
-        output: dedent`
-          interface Interface extends
-            /**
-             * Comment A
-             */
-            a,
-            /**
-             * Comment B
-             */
-            b,
-            /* Comment C */
-            c,
-            // Comment D
-            d {
-          }
-        `,
-        code: dedent`
-          interface Interface extends
-            /**
-             * Comment B
-             */
-            b,
-            /**
-             * Comment A
-             */
-            a,
-            // Comment D
-            d,
-            /* Comment C */
-            c {
-          }
-        `,
-        errors: [
-          {
-            messageId: 'unexpectedHeritageClausesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-          {
-            messageId: 'unexpectedHeritageClausesOrder',
-            data: { right: 'c', left: 'd' },
-          },
-        ],
-        options: [options],
-      })
-    })
-
     it('sorts heritage clauses with inline comments', async () => {
       await invalid({
         errors: [
@@ -2442,54 +2564,6 @@ describe('sort-heritage-clauses', () => {
             B.bb {
           }
         `,
-        options: [options],
-      })
-    })
-
-    it('preserves comments when sorting heritage clauses', async () => {
-      await invalid({
-        output: dedent`
-          interface Interface extends
-            /**
-             * Comment A
-             */
-            aaaa,
-            /**
-             * Comment B
-             */
-            bbb,
-            /* Comment C */
-            cc,
-            // Comment D
-            d {
-          }
-        `,
-        code: dedent`
-          interface Interface extends
-            /**
-             * Comment B
-             */
-            bbb,
-            /**
-             * Comment A
-             */
-            aaaa,
-            // Comment D
-            d,
-            /* Comment C */
-            cc {
-          }
-        `,
-        errors: [
-          {
-            messageId: 'unexpectedHeritageClausesOrder',
-            data: { right: 'aaaa', left: 'bbb' },
-          },
-          {
-            messageId: 'unexpectedHeritageClausesOrder',
-            data: { right: 'cc', left: 'd' },
-          },
-        ],
         options: [options],
       })
     })

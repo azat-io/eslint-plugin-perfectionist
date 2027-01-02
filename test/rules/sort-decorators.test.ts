@@ -279,62 +279,6 @@ describe('sort-decorators', () => {
       })
     })
 
-    it('sorts decorators with inline comments', async () => {
-      await invalid({
-        output: dedent`
-          @A // Comment A
-          @B // Comment B
-          class Class {
-
-            @A // Comment A
-            @B // Comment B
-            property
-
-            @A // Comment A
-            @B // Comment B
-            accessor field
-
-            @A // Comment A
-            @B // Comment B
-            method(
-              @A // Comment A
-              @B // Comment B
-              parameter) {}
-
-          }
-        `,
-        code: dedent`
-          @B // Comment B
-          @A // Comment A
-          class Class {
-
-            @B // Comment B
-            @A // Comment A
-            property
-
-            @B // Comment B
-            @A // Comment A
-            accessor field
-
-            @B // Comment B
-            @A // Comment A
-            method(
-              @B // Comment B
-              @A // Comment A
-              parameter) {}
-
-          }
-        `,
-        errors: duplicate5Times([
-          {
-            messageId: 'unexpectedDecoratorsOrder',
-            data: { right: 'A', left: 'B' },
-          },
-        ]),
-        options: [options],
-      })
-    })
-
     it('handles JSDoc comments before decorators correctly', async () => {
       await invalid({
         output: dedent`
@@ -1053,6 +997,62 @@ describe('sort-decorators', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenDecorators',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          @a /* docs
+           * more
+           */
+
+          @b
+          class Class {}
+        `,
+        code: dedent`
+          @a /* docs
+           * more
+           */
+          @b
+          class Class {}
+        `,
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenDecorators',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          @a
+          /* docs
+
+           * more
+           */
+          @b
+          class Class {}
+        `,
+        code: dedent`
+          @a
+          /* docs
+
+           * more
+           */
+
+          @b
+          class Class {}
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         options: [
@@ -1418,6 +1418,93 @@ describe('sort-decorators', () => {
       })
     })
 
+    it('keeps trailing comments attached when elements are reordered', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedDecoratorsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          @a /* a */
+          @b /* b */
+          class Class {}
+        `,
+        code: dedent`
+          @b /* b */
+          @a /* a */
+          class Class {}
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedDecoratorsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          @a
+          @b // b
+           class Class {}
+        `,
+        code: dedent`
+          @b // b
+          @a class Class {}
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedDecoratorsOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        output: dedent`
+          @a // a
+          @b // b
+          @c // c
+          class Class {}
+        `,
+        code: dedent`
+          @a // a
+          @c // c
+          @b // b
+          class Class {}
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedDecoratorsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          @a /* comment
+           */
+          @b
+          class Class {}
+        `,
+        code: dedent`
+          @b /* comment
+           */
+          @a
+          class Class {}
+        `,
+        options: [options],
+      })
+    })
+
     it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
@@ -1645,7 +1732,79 @@ describe('sort-decorators', () => {
       })
     })
 
-    it('sorts decorators within partition comment boundaries', async () => {
+    it('preserves comments with their associated nodes', async () => {
+      await invalid({
+        output: dedent`
+          // Ignore this comment
+
+          // A4
+          // A3
+          /*
+           * A2
+           */
+          // A1
+          @a
+
+          /**
+           * Ignore this comment as well
+           */
+
+          // B1
+          @b
+          class Class {}
+        `,
+        code: dedent`
+          // Ignore this comment
+
+          // B1
+          @b
+
+          /**
+           * Ignore this comment as well
+           */
+
+          // A4
+          // A3
+          /*
+           * A2
+           */
+          // A1
+          @a
+          class Class {}
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedDecoratorsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('moves comments before an element on the same line', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedDecoratorsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          /* a */ @a
+          @b
+          class Class {}
+        `,
+        code: dedent`
+          @b
+          /* a */ @a
+          class Class {}
+        `,
+        options: [options],
+      })
+    })
+
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           // Part: A
@@ -1810,7 +1969,37 @@ describe('sort-decorators', () => {
       })
     })
 
-    it('treats all comments as partition boundaries', async () => {
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          @c
+          // Comment A
+          // Part: A
+          @a
+          /** Comment B */
+          @b
+          class Class {}
+        `,
+        code: dedent`
+          @c
+          // Comment A
+          // Part: A
+          /** Comment B */
+          @b
+          @a
+          class Class {}
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedDecoratorsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ ...options, partitionByComment: '^Part' }],
+      })
+    })
+
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           // Comment
@@ -2032,7 +2221,7 @@ describe('sort-decorators', () => {
       })
     })
 
-    it('ignores block comments when line comments are partition boundaries', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         output: dedent`
           /* Comment */
@@ -2191,7 +2380,7 @@ describe('sort-decorators', () => {
       })
     })
 
-    it('supports regex patterns for line comment partitions', async () => {
+    it('supports regex patterns for line comments', async () => {
       await valid({
         code: dedent`
           @B
@@ -2230,7 +2419,7 @@ describe('sort-decorators', () => {
       })
     })
 
-    it('ignores line comments when block comments are partition boundaries', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         output: dedent`
           // Comment
@@ -2389,7 +2578,7 @@ describe('sort-decorators', () => {
       })
     })
 
-    it('supports regex patterns for block comment partitions', async () => {
+    it('supports regex patterns for block comments', async () => {
       await valid({
         code: dedent`
           @B
@@ -2811,62 +3000,6 @@ describe('sort-decorators', () => {
       })
     })
 
-    it('sorts decorators with inline comments', async () => {
-      await invalid({
-        output: dedent`
-          @A // Comment A
-          @B // Comment B
-          class Class {
-
-            @A // Comment A
-            @B // Comment B
-            property
-
-            @A // Comment A
-            @B // Comment B
-            accessor field
-
-            @A // Comment A
-            @B // Comment B
-            method(
-              @A // Comment A
-              @B // Comment B
-              parameter) {}
-
-          }
-        `,
-        code: dedent`
-          @B // Comment B
-          @A // Comment A
-          class Class {
-
-            @B // Comment B
-            @A // Comment A
-            property
-
-            @B // Comment B
-            @A // Comment A
-            accessor field
-
-            @B // Comment B
-            @A // Comment A
-            method(
-              @B // Comment B
-              @A // Comment A
-              parameter) {}
-
-          }
-        `,
-        errors: duplicate5Times([
-          {
-            messageId: 'unexpectedDecoratorsOrder',
-            data: { right: 'A', left: 'B' },
-          },
-        ]),
-        options: [options],
-      })
-    })
-
     it('handles JSDoc comments before decorators correctly', async () => {
       await invalid({
         output: dedent`
@@ -2991,7 +3124,7 @@ describe('sort-decorators', () => {
       })
     })
 
-    it('sorts decorators within partition comment boundaries', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           // Part: A
@@ -3156,7 +3289,7 @@ describe('sort-decorators', () => {
       })
     })
 
-    it('treats all comments as partition boundaries', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           // Comment
@@ -3378,7 +3511,7 @@ describe('sort-decorators', () => {
       })
     })
 
-    it('ignores block comments when line comments are partition boundaries', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         output: dedent`
           /* Comment */
@@ -3537,7 +3670,7 @@ describe('sort-decorators', () => {
       })
     })
 
-    it('supports regex patterns for line comment partitions', async () => {
+    it('supports regex patterns for line comments', async () => {
       await valid({
         code: dedent`
           @B
@@ -3576,7 +3709,7 @@ describe('sort-decorators', () => {
       })
     })
 
-    it('ignores line comments when block comments are partition boundaries', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         output: dedent`
           // Comment
@@ -3735,7 +3868,7 @@ describe('sort-decorators', () => {
       })
     })
 
-    it('supports regex patterns for block comment partitions', async () => {
+    it('supports regex patterns for block comments', async () => {
       await valid({
         code: dedent`
           @B
@@ -4157,62 +4290,6 @@ describe('sort-decorators', () => {
       })
     })
 
-    it('sorts decorators with inline comments', async () => {
-      await invalid({
-        output: dedent`
-          @AA // Comment A
-          @B // Comment B
-          class Class {
-
-            @AA // Comment A
-            @B // Comment B
-            property
-
-            @AA // Comment A
-            @B // Comment B
-            accessor field
-
-            @AA // Comment A
-            @B // Comment B
-            method(
-              @AA // Comment A
-              @B // Comment B
-              parameter) {}
-
-          }
-        `,
-        code: dedent`
-          @B // Comment B
-          @AA // Comment A
-          class Class {
-
-            @B // Comment B
-            @AA // Comment A
-            property
-
-            @B // Comment B
-            @AA // Comment A
-            accessor field
-
-            @B // Comment B
-            @AA // Comment A
-            method(
-              @B // Comment B
-              @AA // Comment A
-              parameter) {}
-
-          }
-        `,
-        errors: duplicate5Times([
-          {
-            messageId: 'unexpectedDecoratorsOrder',
-            data: { right: 'AA', left: 'B' },
-          },
-        ]),
-        options: [options],
-      })
-    })
-
     it('handles JSDoc comments before decorators correctly', async () => {
       await invalid({
         output: dedent`
@@ -4337,7 +4414,7 @@ describe('sort-decorators', () => {
       })
     })
 
-    it('sorts decorators within partition comment boundaries', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           // Part: A
@@ -4502,7 +4579,7 @@ describe('sort-decorators', () => {
       })
     })
 
-    it('treats all comments as partition boundaries', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           // Comment
@@ -4724,7 +4801,7 @@ describe('sort-decorators', () => {
       })
     })
 
-    it('ignores block comments when line comments are partition boundaries', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         output: dedent`
           /* Comment */
@@ -4883,7 +4960,7 @@ describe('sort-decorators', () => {
       })
     })
 
-    it('supports regex patterns for line comment partitions', async () => {
+    it('supports regex patterns for line comments', async () => {
       await valid({
         code: dedent`
           @B
@@ -4922,7 +4999,7 @@ describe('sort-decorators', () => {
       })
     })
 
-    it('ignores line comments when block comments are partition boundaries', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         output: dedent`
           // Comment
@@ -5081,7 +5158,7 @@ describe('sort-decorators', () => {
       })
     })
 
-    it('supports regex patterns for block comment partitions', async () => {
+    it('supports regex patterns for block comments', async () => {
       await valid({
         code: dedent`
           @B

@@ -309,7 +309,83 @@ describe('sort-named-imports', () => {
       })
     })
 
-    it('allows to use partition comments', async () => {
+    it('preserves comments with their associated nodes', async () => {
+      await invalid({
+        output: dedent`
+          import {
+            // Ignore this comment
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            a,
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // B1
+            b
+          } from 'module'
+        `,
+        code: dedent`
+          import {
+            // Ignore this comment
+
+            // B1
+            b,
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            a
+          } from 'module'
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedNamedImportsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('moves comments before an element on the same line', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedNamedImportsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          import {
+            /* a */ a,
+            /* b */ b
+          } from 'module'
+        `,
+        code: dedent`
+          import {
+            /* b */ b,
+            /* a */ a
+          } from 'module'
+        `,
+        options: [options],
+      })
+    })
+
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         errors: [
           {
@@ -368,7 +444,39 @@ describe('sort-named-imports', () => {
       })
     })
 
-    it('allows to use all comments as partitions', async () => {
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          import {
+            c,
+            // Comment A
+            // Part: A
+            a,
+            /** Comment B */
+            b
+          } from 'module'
+        `,
+        code: dedent`
+          import {
+            c,
+            // Comment A
+            // Part: A
+            /** Comment B */
+            b,
+            a
+          } from 'module'
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedNamedImportsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ ...options, partitionByComment: '^Part' }],
+      })
+    })
+
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           import {
@@ -387,7 +495,7 @@ describe('sort-named-imports', () => {
       })
     })
 
-    it('allows to use multiple partition comments', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           import {
@@ -430,7 +538,22 @@ describe('sort-named-imports', () => {
       })
     })
 
-    it('ignores block comments when line comments are used for partitions', async () => {
+    it('supports regex patterns for partition comments', async () => {
+      await valid({
+        code: dedent`
+          import {
+            E,
+            F,
+            // I am a partition comment because I don't have f o o
+            A,
+            B
+          } from 'module'
+        `,
+        options: [{ ...options, partitionByComment: ['^(?!.*foo).*$'] }],
+      })
+    })
+
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -525,7 +648,7 @@ describe('sort-named-imports', () => {
       })
     })
 
-    it('ignores line comments when block comments are used for partitions', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -1242,6 +1365,66 @@ describe('sort-named-imports', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenNamedImports',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          import {
+            a, /* docs
+             * more
+             */
+
+            b,
+          } from 'module'
+        `,
+        code: dedent`
+          import {
+            a, /* docs
+             * more
+             */
+            b,
+          } from 'module'
+        `,
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        output: dedent`
+          import {
+            a,
+            /* docs
+
+             * more
+             */
+            b,
+          } from 'module'
+        `,
+        code: dedent`
+          import {
+            a,
+            /* docs
+
+             * more
+             */
+
+            b,
+          } from 'module'
+        `,
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenNamedImports',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         options: [
@@ -1520,7 +1703,7 @@ describe('sort-named-imports', () => {
       },
     )
 
-    it('preserves inline comments when reordering elements with newlines', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         options: [
           {
@@ -1606,6 +1789,56 @@ describe('sort-named-imports', () => {
         `,
         options: [options],
       })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedNamedImportsOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        output: dedent`
+          import {
+            a, // a
+            b, // b
+            c // c
+          } from 'module'
+        `,
+        code: dedent`
+          import {
+            a, // a
+            c, // c
+            b // b
+          } from 'module'
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedNamedImportsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          import {
+            a, /* comment
+           */
+            b
+          } from 'm'
+        `,
+        code: dedent`
+          import {
+            b, /* comment
+           */
+            a
+          } from 'm'
+        `,
+        options: [options],
+      })
     })
 
     it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
@@ -1650,32 +1883,6 @@ describe('sort-named-imports', () => {
             data: { right: 'b', left: 'c' },
           },
         ],
-      })
-    })
-
-    it('keeps multiline trailing block comments anchored when sorting', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedNamedImportsOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          import {
-            a, /* comment
-           */
-            b
-          } from 'm'
-        `,
-        code: dedent`
-          import {
-            b, /* comment
-           */
-            a
-          } from 'm'
-        `,
-        options: [options],
       })
     })
 
@@ -2336,7 +2543,7 @@ describe('sort-named-imports', () => {
       })
     })
 
-    it('allows to use partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         errors: [
           {
@@ -2395,7 +2602,7 @@ describe('sort-named-imports', () => {
       })
     })
 
-    it('allows to use all comments as partitions', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           import {
@@ -2414,7 +2621,7 @@ describe('sort-named-imports', () => {
       })
     })
 
-    it('allows to use multiple partition comments', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           import {
@@ -2457,7 +2664,7 @@ describe('sort-named-imports', () => {
       })
     })
 
-    it('ignores block comments when line comments are used for partitions', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -2552,7 +2759,7 @@ describe('sort-named-imports', () => {
       })
     })
 
-    it('ignores line comments when block comments are used for partitions', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -3360,7 +3567,7 @@ describe('sort-named-imports', () => {
       },
     )
 
-    it('preserves inline comments when reordering elements with newlines', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         options: [
           {
@@ -3763,7 +3970,7 @@ describe('sort-named-imports', () => {
       })
     })
 
-    it('allows to use partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         errors: [
           {
@@ -3822,7 +4029,7 @@ describe('sort-named-imports', () => {
       })
     })
 
-    it('allows to use all comments as partitions', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           import {
@@ -3841,7 +4048,7 @@ describe('sort-named-imports', () => {
       })
     })
 
-    it('allows to use multiple partition comments', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           import {
@@ -3884,7 +4091,7 @@ describe('sort-named-imports', () => {
       })
     })
 
-    it('ignores block comments when line comments are used for partitions', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         errors: [
           {
@@ -3979,7 +4186,7 @@ describe('sort-named-imports', () => {
       })
     })
 
-    it('ignores line comments when block comments are used for partitions', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -4790,7 +4997,7 @@ describe('sort-named-imports', () => {
       },
     )
 
-    it('preserves inline comments when reordering elements with newlines', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         options: [
           {

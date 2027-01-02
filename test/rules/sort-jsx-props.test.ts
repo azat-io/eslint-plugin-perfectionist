@@ -947,6 +947,82 @@ describe('sort-jsx-props', () => {
       })
     })
 
+    it('preserves comments with their associated nodes', async () => {
+      await invalid({
+        output: dedent`
+          <Component
+            // Ignore this comment
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            a
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // B1
+            b
+          />
+        `,
+        code: dedent`
+          <Component
+            // Ignore this comment
+
+            // B1
+            b
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            a
+          />
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedJSXPropsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('moves comments before an element on the same line', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedJSXPropsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          <Component
+            /* a */ a
+            /* b */ b
+          />
+        `,
+        code: dedent`
+          <Component
+            /* b */ b
+            /* a */ a
+          />
+        `,
+        options: [options],
+      })
+    })
+
     it('ignores blank lines inside block comments', async () => {
       await valid({
         code: dedent`
@@ -990,6 +1066,66 @@ describe('sort-jsx-props', () => {
           },
         ],
         options: [{ ...options, partitionByNewLine: true }],
+      })
+    })
+
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenJSXPropsMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          <Component
+            a /* docs
+             * more
+             */
+
+            b
+          />
+        `,
+        code: dedent`
+          <Component
+            a /* docs
+             * more
+             */
+            b
+          />
+        `,
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenJSXPropsMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          <Component
+            a
+            /* docs
+
+             * more
+             */
+            b
+          />
+        `,
+        code: dedent`
+          <Component
+            a
+            /* docs
+
+             * more
+             */
+
+            b
+          />
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
       })
     })
 
@@ -1290,7 +1426,7 @@ describe('sort-jsx-props', () => {
       },
     )
 
-    it('preserves inline comments when reordering props', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         options: [
           {
@@ -1373,6 +1509,56 @@ describe('sort-jsx-props', () => {
           <Component
             b // b
             a />
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedJSXPropsOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        output: dedent`
+          <Component
+            a // a
+            b // b
+            c // c
+          />
+        `,
+        code: dedent`
+          <Component
+            a // a
+            c // c
+            b // b
+          />
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedJSXPropsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          <Component
+            a /* comment
+             */
+            b
+          />
+        `,
+        code: dedent`
+          <Component
+            b /* comment
+             */
+            a
+          />
         `,
         options: [options],
       })
@@ -2914,7 +3100,7 @@ describe('sort-jsx-props', () => {
       },
     )
 
-    it('preserves inline comments when reordering props', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         options: [
           {
@@ -4168,7 +4354,7 @@ describe('sort-jsx-props', () => {
       },
     )
 
-    it('preserves inline comments when reordering props', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         options: [
           {

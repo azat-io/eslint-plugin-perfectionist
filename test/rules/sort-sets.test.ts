@@ -373,6 +373,76 @@ describe('sort-sets', () => {
       })
     })
 
+    it('preserves comments with their associated nodes', async () => {
+      await invalid({
+        output: dedent`
+          new Set([
+            // Ignore this comment
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            'a',
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // B1
+            'b'
+          ])
+        `,
+        code: dedent`
+          new Set([
+            // Ignore this comment
+
+            // B1
+            'b',
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            'a'
+          ])
+        `,
+        errors: [
+          { messageId: 'unexpectedSetsOrder', data: { right: 'a', left: 'b' } },
+        ],
+        options: [options],
+      })
+    })
+
+    it('moves comments before an element on the same line', async () => {
+      await invalid({
+        output: dedent`
+          new Set([
+            /* a */ 'a',
+            /* b */ 'b'
+          ])
+        `,
+        code: dedent`
+          new Set([
+            /* b */ 'b',
+            /* a */ 'a'
+          ])
+        `,
+        errors: [
+          { messageId: 'unexpectedSetsOrder', data: { right: 'a', left: 'b' } },
+        ],
+        options: [options],
+      })
+    })
+
     it('creates partitions based on matching comments', async () => {
       let partitionOptions = [
         {
@@ -425,6 +495,35 @@ describe('sort-sets', () => {
           },
         ],
         options: partitionOptions,
+      })
+    })
+
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          new Set([
+            'c',
+            // Comment A
+            // Part: A
+            'a',
+            /** Comment B */
+            'b'
+          ])
+        `,
+        code: dedent`
+          new Set([
+            'c',
+            // Comment A
+            // Part: A
+            /** Comment B */
+            'b',
+            'a'
+          ])
+        `,
+        errors: [
+          { messageId: 'unexpectedSetsOrder', data: { right: 'a', left: 'b' } },
+        ],
+        options: [{ ...options, partitionByComment: '^Part' }],
       })
     })
 
@@ -508,6 +607,72 @@ describe('sort-sets', () => {
             ...options,
             partitionByComment: ['^(?!.*foo).*$'],
           },
+        ],
+      })
+    })
+
+    it('ignores block comments when line comments are specified', async () => {
+      await invalid({
+        output: dedent`
+          new Set([
+            /* Comment */
+            'a',
+            'b'
+          ])
+        `,
+        code: dedent`
+          new Set([
+            'b',
+            /* Comment */
+            'a'
+          ])
+        `,
+        errors: [
+          { messageId: 'unexpectedSetsOrder', data: { right: 'a', left: 'b' } },
+        ],
+        options: [{ ...options, partitionByComment: { line: true } }],
+      })
+    })
+
+    it('uses line comments as partition boundaries', async () => {
+      await valid({
+        code: dedent`
+          new Set([
+            'b',
+            // Comment
+            'a'
+          ])
+        `,
+        options: [{ ...options, partitionByComment: { line: true } }],
+      })
+    })
+
+    it('matches specific line comment patterns', async () => {
+      await valid({
+        code: dedent`
+          new Set([
+            'c',
+            // b
+            'b',
+            // a
+            'a'
+          ])
+        `,
+        options: [{ ...options, partitionByComment: { line: ['a', 'b'] } }],
+      })
+    })
+
+    it('supports regex patterns for line comments', async () => {
+      await valid({
+        code: dedent`
+          new Set([
+            'b',
+            // I am a partition comment because I don't have f o o
+            'a'
+          ])
+        `,
+        options: [
+          { ...options, partitionByComment: { line: ['^(?!.*foo).*$'] } },
         ],
       })
     })
@@ -1660,6 +1825,66 @@ describe('sort-sets', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenSetsMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          new Set([
+            'a', /* docs
+             * more
+             */
+
+            'b'
+          ])
+        `,
+        code: dedent`
+          new Set([
+            'a', /* docs
+             * more
+             */
+            'b'
+          ])
+        `,
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        output: dedent`
+          new Set([
+            'a',
+            /* docs
+
+             * more
+             */
+            'b'
+          ])
+        `,
+        code: dedent`
+          new Set([
+            'a',
+            /* docs
+
+             * more
+             */
+
+            'b'
+          ])
+        `,
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenSetsMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       let newlinesOptions = [
         {
@@ -2041,6 +2266,50 @@ describe('sort-sets', () => {
             'b', // b
             'a' ])
         `,
+        options: [options],
+      })
+
+      await invalid({
+        output: dedent`
+          new Set([
+            'a', // a
+            'b', // b
+            'c' // c
+          ])
+        `,
+        code: dedent`
+          new Set([
+            'a', // a
+            'c', // c
+            'b' // b
+          ])
+        `,
+        errors: [
+          { messageId: 'unexpectedSetsOrder', data: { right: 'b', left: 'c' } },
+        ],
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        output: dedent`
+          new Set([
+            'a', /* comment
+             */
+            'b'
+          ])
+        `,
+        code: dedent`
+          new Set([
+            'b', /* comment
+             */
+            'a'
+          ])
+        `,
+        errors: [
+          { messageId: 'unexpectedSetsOrder', data: { right: 'a', left: 'b' } },
+        ],
         options: [options],
       })
     })

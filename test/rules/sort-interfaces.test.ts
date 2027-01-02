@@ -355,129 +355,6 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('sorts interfaces with comments on the same line', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedInterfacePropertiesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          interface Interface {
-            a: string | number // Comment A
-            b: string // Comment B
-          }
-        `,
-        code: dedent`
-          interface Interface {
-            b: string // Comment B
-            a: string | number // Comment A
-          }
-        `,
-        options: [options],
-      })
-    })
-
-    it('moves comments before an element on the same line', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedInterfacePropertiesOrder',
-            data: { right: 'b', left: 'c' },
-          },
-          {
-            messageId: 'unexpectedInterfacePropertiesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          interface Interface {
-            a: string
-            // Comment above B
-            /* B */ /** Doc B */ b: string
-            /** @deprecated */ c: string
-          }
-        `,
-        code: dedent`
-          interface Interface {
-            /** @deprecated */ c: string
-            // Comment above B
-            /* B */ /** Doc B */ b: string
-            a: string
-          }
-        `,
-        options: [options],
-      })
-    })
-
-    it('keeps trailing comments attached when elements are reordered', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedInterfacePropertiesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          interface Interface {
-            a: string /* a */
-            b: string; /* b */ }
-        `,
-        code: dedent`
-          interface Interface {
-            b: string; /* b */
-            a: string /* a */ }
-        `,
-        options: [options],
-      })
-
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedInterfacePropertiesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          interface Interface {
-            a: string
-            b: string; // b
-           }
-        `,
-        code: dedent`
-          interface Interface {
-            b: string; // b
-            a: string }
-        `,
-        options: [options],
-      })
-    })
-
-    it('sorts interfaces with semi and comments on the same line', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedInterfacePropertiesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          interface Interface {
-            a: 'aaa'; // Comment A
-            b: 'b'; // Comment B
-          }
-        `,
-        code: dedent`
-          interface Interface {
-            b: 'b'; // Comment B
-            a: 'aaa'; // Comment A
-          }
-        `,
-        options: [options],
-      })
-    })
-
     it('does not sort call signature declarations', async () => {
       await valid({
         code: dedent`
@@ -1660,7 +1537,83 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use partition comments', async () => {
+    it('preserves comments with their associated nodes', async () => {
+      await invalid({
+        output: dedent`
+          interface Interface {
+            // Ignore this comment
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            a: string
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // B1
+            b: string
+          }
+        `,
+        code: dedent`
+          interface Interface {
+            // Ignore this comment
+
+            // B1
+            b: string
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            a: string
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedInterfacePropertiesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('moves comments before an element on the same line', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedInterfacePropertiesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          interface Interface {
+            /* a */ a: string
+            /* b */ b: string
+          }
+        `,
+        code: dedent`
+          interface Interface {
+            /* b */ b: string
+            /* a */ a: string
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           interface MyInterface {
@@ -1713,7 +1666,39 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use all comments as parts', async () => {
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          interface Interface {
+            c: string
+            // Comment A
+            // Part: A
+            a: string
+            /** Comment B */
+            b: string
+          }
+        `,
+        code: dedent`
+          interface Interface {
+            c: string
+            // Comment A
+            // Part: A
+            /** Comment B */
+            b: string
+            a: string
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedInterfacePropertiesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ ...options, partitionByComment: '^Part' }],
+      })
+    })
+
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           interface MyInterface {
@@ -1732,7 +1717,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use multiple partition comments', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           interface MyInterface {
@@ -1775,7 +1760,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use regex for partition comments', async () => {
+    it('supports regex patterns for partition comments', async () => {
       await valid({
         code: dedent`
           interface MyInterface {
@@ -1813,7 +1798,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('ignores block comments when using line partition', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         errors: [
           {
@@ -1846,7 +1831,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use all line comments as parts', async () => {
+    it('uses line comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -1866,7 +1851,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use multiple line partition comments', async () => {
+    it('matches specific line comment patterns', async () => {
       await valid({
         code: dedent`
           interface Interface {
@@ -1888,7 +1873,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use regex for line partition comments', async () => {
+    it('supports regex patterns for line comments', async () => {
       await valid({
         code: dedent`
           interface Interface {
@@ -1908,7 +1893,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('ignores line comments when using block partition', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         errors: [
           {
@@ -1941,7 +1926,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use all block comments as parts', async () => {
+    it('uses block comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -1961,7 +1946,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use multiple block partition comments', async () => {
+    it('matches specific block comment patterns', async () => {
       await valid({
         code: dedent`
           interface Interface {
@@ -1983,7 +1968,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use regex for block partition comments', async () => {
+    it('supports regex patterns for block comments', async () => {
       await valid({
         code: dedent`
           interface Interface {
@@ -2186,6 +2171,66 @@ describe('sort-interfaces', () => {
           },
         ],
         options: [{ ...options, partitionByNewLine: true }],
+      })
+    })
+
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        output: dedent`
+          interface Interface {
+            a: string /* docs
+             * more
+             */
+
+            b: string
+          }
+        `,
+        code: dedent`
+          interface Interface {
+            a: string /* docs
+             * more
+             */
+            b: string
+          }
+        `,
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenInterfaceMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        output: dedent`
+          interface Interface {
+            a: string
+            /* docs
+
+             * more
+             */
+            b: string
+          }
+        `,
+        code: dedent`
+          interface Interface {
+            a: string
+            /* docs
+
+             * more
+             */
+
+            b: string
+          }
+        `,
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenInterfaceMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        options: [{ ...options, newlinesInside: 0 }],
       })
     })
 
@@ -2461,7 +2506,7 @@ describe('sort-interfaces', () => {
       },
     )
 
-    it('handles newlines and comment after fixes', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         errors: [
           {
@@ -2500,7 +2545,100 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('ignores newline fixes between different partitions when newlinesBetween is 0', async () => {
+    it('keeps trailing comments attached when elements are reordered', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedInterfacePropertiesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          interface Interface {
+            a: string /* a */
+            b: string; /* b */ }
+        `,
+        code: dedent`
+          interface Interface {
+            b: string; /* b */
+            a: string /* a */ }
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedInterfacePropertiesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          interface Interface {
+            a: string
+            b: string; // b
+           }
+        `,
+        code: dedent`
+          interface Interface {
+            b: string; // b
+            a: string }
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedInterfacePropertiesOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        output: dedent`
+          interface Interface {
+            a: string // a
+            b: string // b
+            c: string // c
+          }
+        `,
+        code: dedent`
+          interface Interface {
+            a: string // a
+            c: string // c
+            b: string // b
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedInterfacePropertiesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          interface Interface {
+            a: string /* comment
+             */
+            b: string
+          }
+        `,
+        code: dedent`
+          interface Interface {
+            b: string /* comment
+             */
+            a: string
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {
@@ -3635,54 +3773,6 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('sorts interfaces with comments on the same line', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedInterfacePropertiesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          interface Interface {
-            a: string | number // Comment A
-            b: string // Comment B
-          }
-        `,
-        code: dedent`
-          interface Interface {
-            b: string // Comment B
-            a: string | number // Comment A
-          }
-        `,
-        options: [options],
-      })
-    })
-
-    it('sorts interfaces with semi and comments on the same line', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedInterfacePropertiesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          interface Interface {
-            a: 'aaa'; // Comment A
-            b: 'b'; // Comment B
-          }
-        `,
-        code: dedent`
-          interface Interface {
-            b: 'b'; // Comment B
-            a: 'aaa'; // Comment A
-          }
-        `,
-        options: [options],
-      })
-    })
-
     it('does not sort call signature declarations', async () => {
       await valid({
         code: dedent`
@@ -4653,7 +4743,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           interface MyInterface {
@@ -4706,7 +4796,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use all comments as parts', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           interface MyInterface {
@@ -4725,7 +4815,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use multiple partition comments', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           interface MyInterface {
@@ -4768,7 +4858,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use regex for partition comments', async () => {
+    it('supports regex patterns for partition comments', async () => {
       await valid({
         code: dedent`
           interface MyInterface {
@@ -4806,7 +4896,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('ignores block comments when using line partition', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         errors: [
           {
@@ -4839,7 +4929,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use all line comments as parts', async () => {
+    it('uses line comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -4859,7 +4949,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use multiple line partition comments', async () => {
+    it('matches specific line comment patterns', async () => {
       await valid({
         code: dedent`
           interface Interface {
@@ -4881,7 +4971,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use regex for line partition comments', async () => {
+    it('supports regex patterns for line comments', async () => {
       await valid({
         code: dedent`
           interface Interface {
@@ -4901,7 +4991,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('ignores line comments when using block partition', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         errors: [
           {
@@ -4934,7 +5024,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use all block comments as parts', async () => {
+    it('uses block comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -4954,7 +5044,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use multiple block partition comments', async () => {
+    it('matches specific block comment patterns', async () => {
       await valid({
         code: dedent`
           interface Interface {
@@ -4976,7 +5066,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use regex for block partition comments', async () => {
+    it('supports regex patterns for block comments', async () => {
       await valid({
         code: dedent`
           interface Interface {
@@ -5320,7 +5410,7 @@ describe('sort-interfaces', () => {
       },
     )
 
-    it('handles newlines and comment after fixes', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         errors: [
           {
@@ -5359,7 +5449,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('ignores newline fixes between different partitions when newlinesBetween is 0', async () => {
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {
@@ -6038,54 +6128,6 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('sorts interfaces with comments on the same line', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedInterfacePropertiesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          interface Interface {
-            a: string | number // Comment A
-            b: string // Comment B
-          }
-        `,
-        code: dedent`
-          interface Interface {
-            b: string // Comment B
-            a: string | number // Comment A
-          }
-        `,
-        options: [options],
-      })
-    })
-
-    it('sorts interfaces with semi and comments on the same line', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedInterfacePropertiesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          interface Interface {
-            a: 'aaa'; // Comment A
-            b: 'b'; // Comment B
-          }
-        `,
-        code: dedent`
-          interface Interface {
-            b: 'b'; // Comment B
-            a: 'aaa'; // Comment A
-          }
-        `,
-        options: [options],
-      })
-    })
-
     it('does not sort call signature declarations', async () => {
       await valid({
         code: dedent`
@@ -7056,7 +7098,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           interface MyInterface {
@@ -7105,7 +7147,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use all comments as parts', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           interface MyInterface {
@@ -7124,7 +7166,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use multiple partition comments', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           interface MyInterface {
@@ -7167,7 +7209,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use regex for partition comments', async () => {
+    it('supports regex patterns for partition comments', async () => {
       await valid({
         code: dedent`
           interface MyInterface {
@@ -7205,7 +7247,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('ignores block comments when using line partition', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         errors: [
           {
@@ -7238,7 +7280,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use all line comments as parts', async () => {
+    it('uses line comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -7258,7 +7300,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use multiple line partition comments', async () => {
+    it('matches specific line comment patterns', async () => {
       await valid({
         code: dedent`
           interface Interface {
@@ -7280,7 +7322,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use regex for line partition comments', async () => {
+    it('supports regex patterns for line comments', async () => {
       await valid({
         code: dedent`
           interface Interface {
@@ -7300,7 +7342,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('ignores line comments when using block partition', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         errors: [
           {
@@ -7333,7 +7375,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use all block comments as parts', async () => {
+    it('uses block comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -7353,7 +7395,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use multiple block partition comments', async () => {
+    it('matches specific block comment patterns', async () => {
       await valid({
         code: dedent`
           interface Interface {
@@ -7375,7 +7417,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('allows to use regex for block partition comments', async () => {
+    it('supports regex patterns for block comments', async () => {
       await valid({
         code: dedent`
           interface Interface {
@@ -7722,7 +7764,7 @@ describe('sort-interfaces', () => {
       },
     )
 
-    it('handles newlines and comment after fixes', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         errors: [
           {
@@ -7761,7 +7803,7 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('ignores newline fixes between different partitions when newlinesBetween is 0', async () => {
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {

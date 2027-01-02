@@ -275,86 +275,6 @@ describe('sort-objects', () => {
       })
     })
 
-    it('sorts with inline comments', async () => {
-      await valid({
-        code: dedent`
-          let Obj = {
-            a: 'aaa', // Comment A
-            b: 'bb', // Comment B
-            c: 'c' // Comment C
-          }
-        `,
-        options: [options],
-      })
-
-      await invalid({
-        output: dedent`
-          let Obj = {
-            a: 'aaa', // Comment A
-            b: 'bb', // Comment B
-            c: 'c', // Comment C
-          }
-        `,
-        code: dedent`
-          let Obj = {
-            a: 'aaa', // Comment A
-            c: 'c', // Comment C
-            b: 'bb', // Comment B
-          }
-        `,
-        errors: [
-          {
-            messageId: 'unexpectedObjectsOrder',
-            data: { right: 'b', left: 'c' },
-          },
-        ],
-        options: [options],
-      })
-    })
-
-    it('keeps trailing comments attached when elements are reordered', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedObjectsOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          let obj = {
-            a: 2, /* a */
-            b: 1 /* b */ }
-        `,
-        code: dedent`
-          let obj = {
-            b: 1, /* b */
-            a: 2 /* a */ }
-        `,
-        options: [options],
-      })
-
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedObjectsOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          let obj = {
-            a: 2,
-            b: 1 // b
-           }
-        `,
-        code: dedent`
-          let obj = {
-            b: 1, // b
-            a: 2 }
-        `,
-        options: [options],
-      })
-    })
-
     it('does not put a line comment in front of a multiline comment', async () => {
       await invalid({
         output: dedent`
@@ -400,30 +320,6 @@ describe('sort-objects', () => {
           let obj = {
             b: 2, // b
             a: 1, /* a */
-          }
-        `,
-        options: [options],
-      })
-    })
-
-    it('sorts objects without trailing comma when last element has a comment', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedObjectsOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          let Obj = {
-            a: 'aa', // Comment A
-            b: 'b' // Comment B
-          }
-        `,
-        code: dedent`
-          let Obj = {
-            b: 'b', // Comment B
-            a: 'aa' // Comment A
           }
         `,
         options: [options],
@@ -1970,44 +1866,48 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows using partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           let Obj = {
-            // Part: 1
-            d: 'ddd',
-            e: 'ee',
-            // Part: 2
-            f: 'f',
-            // Part: 3
-            a: 'aaaaaa',
+            // Part: A
             // Not partition comment
-            b: 'bbbbb',
-            c: 'cccc',
+            bbb: 'bbb',
+            cc: 'cc',
+            d: 'd',
+            // Part: B
+            aaaa: 'aaaa',
+            e: 'e',
+            // Part: C
+            // Not partition comment
+            fff: 'fff',
+            gg: 'gg',
           }
         `,
         code: dedent`
           let Obj = {
-            // Part: 1
-            e: 'ee',
-            d: 'ddd',
-            // Part: 2
-            f: 'f',
-            // Part: 3
-            a: 'aaaaaa',
-            c: 'cccc',
+            // Part: A
+            cc: 'cc',
+            d: 'd',
             // Not partition comment
-            b: 'bbbbb',
+            bbb: 'bbb',
+            // Part: B
+            aaaa: 'aaaa',
+            e: 'e',
+            // Part: C
+            gg: 'gg',
+            // Not partition comment
+            fff: 'fff',
           }
         `,
         errors: [
           {
             messageId: 'unexpectedObjectsOrder',
-            data: { right: 'd', left: 'e' },
+            data: { right: 'bbb', left: 'd' },
           },
           {
             messageId: 'unexpectedObjectsOrder',
-            data: { right: 'b', left: 'c' },
+            data: { right: 'fff', left: 'gg' },
           },
         ],
         options: [
@@ -2019,7 +1919,39 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows treating all comments as partitions', async () => {
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          let obj = {
+            c: 1,
+            // Comment A
+            // Part: A
+            a: 1,
+            /** Comment B */
+            b: 1
+          }
+        `,
+        code: dedent`
+          let obj = {
+            c: 1,
+            // Comment A
+            // Part: A
+            /** Comment B */
+            b: 1,
+            a: 1
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedObjectsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ ...options, partitionByComment: '^Part' }],
+      })
+    })
+
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -2038,50 +1970,50 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows using multiple partition comments', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
-          let Object = {
+          let Obj = {
             /* Partition Comment */
-            // Part: 1
-            c: 'cc',
-            // Part: 2
-            a: 'aaaa',
-            b: 'bbb',
+            // Part: A
             d: 'd',
-            /* Part: 3 */
+            // Part: B
+            aaa: 'aaa',
+            bb: 'bb',
+            c: 'c',
+            /* Other */
             e: 'e',
           }
         `,
         code: dedent`
-          let Object = {
+          let Obj = {
             /* Partition Comment */
-            // Part: 1
-            c: 'cc',
-            // Part: 2
-            b: 'bbb',
-            a: 'aaaa',
+            // Part: A
             d: 'd',
-            /* Part: 3 */
+            // Part: B
+            aaa: 'aaa',
+            c: 'c',
+            bb: 'bb',
+            /* Other */
             e: 'e',
           }
         `,
-        errors: [
-          {
-            messageId: 'unexpectedObjectsOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
         options: [
           {
             ...options,
-            partitionByComment: ['Partition Comment', 'Part:'],
+            partitionByComment: ['Partition Comment', 'Part:', 'Other'],
+          },
+        ],
+        errors: [
+          {
+            messageId: 'unexpectedObjectsOrder',
+            data: { right: 'bb', left: 'c' },
           },
         ],
       })
     })
 
-    it('allows using regex patterns for partition comments', async () => {
+    it('supports regex patterns for partition comments', async () => {
       await valid({
         code: dedent`
           let obj = {
@@ -2101,7 +2033,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('ignores block comments when using line partition option', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -2134,7 +2066,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('treats line comments as partitions when line option is enabled', async () => {
+    it('uses line comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -2154,7 +2086,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows multiple line partition comments with specific patterns', async () => {
+    it('matches specific line comment patterns', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -2176,7 +2108,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows regex patterns for line partition comments', async () => {
+    it('supports regex patterns for line comments', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -2196,7 +2128,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('ignores line comments when using block partition option', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -2229,7 +2161,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('treats block comments as partitions when block option is enabled', async () => {
+    it('uses block comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -2249,7 +2181,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows multiple block partition comments with specific patterns', async () => {
+    it('matches specific block comment patterns', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -2271,7 +2203,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows regex patterns for block partition comments', async () => {
+    it('supports regex patterns for block comments', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -2717,6 +2649,66 @@ describe('sort-objects', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenObjectMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          let obj = {
+            a: 1, /* docs
+             * more
+             */
+
+            b: 1,
+          }
+        `,
+        code: dedent`
+          let obj = {
+            a: 1, /* docs
+             * more
+             */
+            b: 1,
+          }
+        `,
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        output: dedent`
+          let obj = {
+            a: 1,
+            /* docs
+
+             * more
+             */
+            b: 1,
+          }
+        `,
+        code: dedent`
+          let obj = {
+            a: 1,
+            /* docs
+
+             * more
+             */
+
+            b: 1,
+          }
+        `,
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenObjectMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         errors: [
@@ -2988,7 +2980,7 @@ describe('sort-objects', () => {
       },
     )
 
-    it('preserves comments and handles newlines after fixes', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         errors: [
           {
@@ -3027,7 +3019,100 @@ describe('sort-objects', () => {
       })
     })
 
-    it('preserves newlines between different partitions when newlinesBetween is 0', async () => {
+    it('keeps trailing comments attached when elements are reordered', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedObjectsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          let obj = {
+            a: 2, /* a */
+            b: 1 /* b */ }
+        `,
+        code: dedent`
+          let obj = {
+            b: 1, /* b */
+            a: 2 /* a */ }
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedObjectsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          let obj = {
+            a: 2,
+            b: 1 // b
+           }
+        `,
+        code: dedent`
+          let obj = {
+            b: 1, // b
+            a: 2 }
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedObjectsOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        output: dedent`
+          let obj = {
+            a: 1, // a
+            b: 1, // b
+            c: 1 // c
+          }
+        `,
+        code: dedent`
+          let obj = {
+            a: 1, // a
+            c: 1, // c
+            b: 1 // b
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedObjectsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          let obj = {
+            a: 1, /* comment
+             */
+            b: 1
+          }
+        `,
+        code: dedent`
+          let obj = {
+            b: 1, /* comment
+             */
+            a: 1
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {
@@ -6076,67 +6161,6 @@ describe('sort-objects', () => {
       })
     })
 
-    it('sorts with inline comments', async () => {
-      await valid({
-        code: dedent`
-          let Obj = {
-            a: 'aaa', // Comment A
-            b: 'bb', // Comment B
-            c: 'c' // Comment C
-          }
-        `,
-        options: [options],
-      })
-
-      await invalid({
-        output: dedent`
-          let Obj = {
-            a: 'aaa', // Comment A
-            b: 'bb', // Comment B
-            c: 'c', // Comment C
-          }
-        `,
-        code: dedent`
-          let Obj = {
-            a: 'aaa', // Comment A
-            c: 'c', // Comment C
-            b: 'bb', // Comment B
-          }
-        `,
-        errors: [
-          {
-            messageId: 'unexpectedObjectsOrder',
-            data: { right: 'b', left: 'c' },
-          },
-        ],
-        options: [options],
-      })
-    })
-
-    it('sorts objects without trailing comma when last element has a comment', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedObjectsOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          let Obj = {
-            a: 'aa', // Comment A
-            b: 'b' // Comment B
-          }
-        `,
-        code: dedent`
-          let Obj = {
-            b: 'b', // Comment B
-            a: 'aa' // Comment A
-          }
-        `,
-        options: [options],
-      })
-    })
-
     it('sorts destructured object parameters', async () => {
       await invalid({
         output: dedent`
@@ -6881,7 +6905,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows using partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           let Obj = {
@@ -6930,7 +6954,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows treating all comments as partitions', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -6949,7 +6973,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows using multiple partition comments', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           let Object = {
@@ -6992,7 +7016,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows using regex patterns for partition comments', async () => {
+    it('supports regex patterns for partition comments', async () => {
       await valid({
         code: dedent`
           let obj = {
@@ -7012,7 +7036,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('ignores block comments when using line partition option', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -7045,7 +7069,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('treats line comments as partitions when line option is enabled', async () => {
+    it('uses line comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -7065,7 +7089,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows multiple line partition comments with specific patterns', async () => {
+    it('matches specific line comment patterns', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -7087,7 +7111,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows regex patterns for line partition comments', async () => {
+    it('supports regex patterns for line comments', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -7107,7 +7131,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('ignores line comments when using block partition option', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -7140,7 +7164,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('treats block comments as partitions when block option is enabled', async () => {
+    it('uses block comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -7160,7 +7184,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows multiple block partition comments with specific patterns', async () => {
+    it('matches specific block comment patterns', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -7182,7 +7206,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows regex patterns for block partition comments', async () => {
+    it('supports regex patterns for block comments', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -7677,7 +7701,7 @@ describe('sort-objects', () => {
       },
     )
 
-    it('preserves comments and handles newlines after fixes', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         errors: [
           {
@@ -7716,7 +7740,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('preserves newlines between different partitions when newlinesBetween is 0', async () => {
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {
@@ -8913,67 +8937,6 @@ describe('sort-objects', () => {
       })
     })
 
-    it('sorts with inline comments', async () => {
-      await valid({
-        code: dedent`
-          let Obj = {
-            a: 'aaa', // Comment A
-            b: 'bb', // Comment B
-            c: 'c' // Comment C
-          }
-        `,
-        options: [options],
-      })
-
-      await invalid({
-        output: dedent`
-          let Obj = {
-            a: 'aaa', // Comment A
-            b: 'bb', // Comment B
-            c: 'c', // Comment C
-          }
-        `,
-        code: dedent`
-          let Obj = {
-            a: 'aaa', // Comment A
-            c: 'c', // Comment C
-            b: 'bb', // Comment B
-          }
-        `,
-        errors: [
-          {
-            messageId: 'unexpectedObjectsOrder',
-            data: { right: 'b', left: 'c' },
-          },
-        ],
-        options: [options],
-      })
-    })
-
-    it('sorts objects without trailing comma when last element has a comment', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedObjectsOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          let Obj = {
-            a: 'aa', // Comment A
-            b: 'b' // Comment B
-          }
-        `,
-        code: dedent`
-          let Obj = {
-            b: 'b', // Comment B
-            a: 'aa' // Comment A
-          }
-        `,
-        options: [options],
-      })
-    })
-
     it('sorts destructured object parameters', async () => {
       await invalid({
         output: dedent`
@@ -9730,7 +9693,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows using partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           let Obj = {
@@ -9779,7 +9742,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows treating all comments as partitions', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -9798,7 +9761,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows using multiple partition comments', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           let Object = {
@@ -9841,7 +9804,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows using regex patterns for partition comments', async () => {
+    it('supports regex patterns for partition comments', async () => {
       await valid({
         code: dedent`
           let obj = {
@@ -9861,7 +9824,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('ignores block comments when using line partition option', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -9894,7 +9857,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('treats line comments as partitions when line option is enabled', async () => {
+    it('uses line comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -9914,7 +9877,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows multiple line partition comments with specific patterns', async () => {
+    it('matches specific line comment patterns', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -9936,7 +9899,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows regex patterns for line partition comments', async () => {
+    it('supports regex patterns for line comments', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -9956,7 +9919,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('ignores line comments when using block partition option', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -9989,7 +9952,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('treats block comments as partitions when block option is enabled', async () => {
+    it('uses block comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -10009,7 +9972,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows multiple block partition comments with specific patterns', async () => {
+    it('matches specific block comment patterns', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -10031,7 +9994,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows regex patterns for block partition comments', async () => {
+    it('supports regex patterns for block comments', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -10529,7 +10492,7 @@ describe('sort-objects', () => {
       },
     )
 
-    it('preserves comments and handles newlines after fixes', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         errors: [
           {
@@ -10568,7 +10531,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('preserves newlines between different partitions when newlinesBetween is 0', async () => {
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {
@@ -12211,7 +12174,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('preserves comments with their associated properties', async () => {
+    it('preserves comments with their associated nodes', async () => {
       await invalid({
         output: dedent`
           let obj = {
@@ -12267,74 +12230,27 @@ describe('sort-objects', () => {
       })
     })
 
-    it('respects partition comments when sorting', async () => {
+    it('moves comments before an element on the same line', async () => {
       await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedObjectsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
         output: dedent`
           let obj = {
-            // Ignore this comment
-
-            // B2
-            /**
-              * B1
-              */
-            b,
-
-            // C2
-            // C1
-            c,
-
-            // Above a partition comment ignore me
-            // PartitionComment: 1
-            a,
-
-            /**
-              * D2
-              */
-            // D1
-            d,
+            /* a */ a: 1,
+            /* b */ b: 1
           }
         `,
         code: dedent`
           let obj = {
-            // Ignore this comment
-
-            // C2
-            // C1
-            c,
-
-            // B2
-            /**
-              * B1
-              */
-            b,
-
-            // Above a partition comment ignore me
-            // PartitionComment: 1
-            /**
-              * D2
-              */
-            // D1
-            d,
-
-            a,
+            /* b */ b: 1,
+            /* a */ a: 1
           }
         `,
-        errors: [
-          {
-            messageId: 'unexpectedObjectsOrder',
-            data: { right: 'b', left: 'c' },
-          },
-          {
-            messageId: 'unexpectedObjectsOrder',
-            data: { right: 'a', left: 'd' },
-          },
-        ],
-        options: [
-          {
-            partitionByComment: 'PartitionComment:',
-            type: 'alphabetical',
-          },
-        ],
+        options: [{ type: 'alphabetical' }],
       })
     })
 

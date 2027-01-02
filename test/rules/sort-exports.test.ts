@@ -175,7 +175,75 @@ describe('sort-exports', () => {
       })
     })
 
-    it('allows to use partition comments', async () => {
+    it('preserves comments with their associated nodes', async () => {
+      await invalid({
+        output: dedent`
+          // Ignore this comment
+
+          // A4
+          // A3
+          /*
+           * A2
+           */
+          // A1
+          export { a } from 'a'
+
+          /**
+           * Ignore this comment as well
+           */
+
+          // B1
+          export { b } from 'b'
+        `,
+        code: dedent`
+          // Ignore this comment
+
+          // B1
+          export { b } from 'b'
+
+          /**
+           * Ignore this comment as well
+           */
+
+          // A4
+          // A3
+          /*
+           * A2
+           */
+          // A1
+          export { a } from 'a'
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedExportsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('moves comments before an element on the same line', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedExportsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          /* a */ export { a } from 'a'
+          /* b */ export { b } from 'b'
+        `,
+        code: dedent`
+          /* b */ export { b } from 'b'
+          /* a */ export { a } from 'a'
+        `,
+        options: [options],
+      })
+    })
+
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           // Part: A
@@ -224,7 +292,35 @@ describe('sort-exports', () => {
       })
     })
 
-    it('allows to use all comments as parts', async () => {
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          export { c } from 'c'
+          // Comment A
+          // Part: A
+          export { a } from 'a'
+          /** Comment B */
+          export { b } from 'b'
+        `,
+        code: dedent`
+          export { c } from 'c'
+          // Comment A
+          // Part: A
+          /** Comment B */
+          export { b } from 'b'
+          export { a } from 'a'
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedExportsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ ...options, partitionByComment: '^Part' }],
+      })
+    })
+
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           // Comment
@@ -241,7 +337,7 @@ describe('sort-exports', () => {
       })
     })
 
-    it('allows to use multiple partition comments', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           /* Partition Comment */
@@ -280,7 +376,7 @@ describe('sort-exports', () => {
       })
     })
 
-    it('allows to use regex for partition comments', async () => {
+    it('supports regex patterns for partition comments', async () => {
       await valid({
         code: dedent`
           export * from './e'
@@ -298,7 +394,66 @@ describe('sort-exports', () => {
       })
     })
 
-    it('ignores line comments when using block comment partitions', async () => {
+    it('ignores block comments when line comments are specified', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedExportsOrder',
+            data: { right: './a', left: './b' },
+          },
+        ],
+        output: dedent`
+          /* Comment */
+          export * from './a'
+          export * from './b'
+        `,
+        code: dedent`
+          export * from './b'
+          /* Comment */
+          export * from './a'
+        `,
+        options: [{ ...options, partitionByComment: { line: true } }],
+      })
+    })
+
+    it('uses line comments as partition boundaries', async () => {
+      await valid({
+        code: dedent`
+          export * from './b'
+          // Comment
+          export * from './a'
+        `,
+        options: [{ ...options, partitionByComment: { line: true } }],
+      })
+    })
+
+    it('matches specific line comment patterns', async () => {
+      await valid({
+        code: dedent`
+          export * from './c'
+          // b
+          export * from './b'
+          // a
+          export * from './a'
+        `,
+        options: [{ ...options, partitionByComment: { line: ['a', 'b'] } }],
+      })
+    })
+
+    it('supports regex patterns for line comments', async () => {
+      await valid({
+        code: dedent`
+          export * from './b'
+          // I am a partition comment because I don't have f o o
+          export * from './a'
+        `,
+        options: [
+          { ...options, partitionByComment: { line: ['^(?!.*foo).*$'] } },
+        ],
+      })
+    })
+
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -327,7 +482,7 @@ describe('sort-exports', () => {
       })
     })
 
-    it('allows to use block comments as partition boundaries', async () => {
+    it('uses block comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -345,7 +500,7 @@ describe('sort-exports', () => {
       })
     })
 
-    it('allows to use multiple block comment patterns for partitions', async () => {
+    it('matches specific block comment patterns', async () => {
       await valid({
         options: [
           {
@@ -365,7 +520,7 @@ describe('sort-exports', () => {
       })
     })
 
-    it('allows to use regex patterns for block comment partitions', async () => {
+    it('supports regex patterns for block comments', async () => {
       await valid({
         options: [
           {
@@ -380,28 +535,6 @@ describe('sort-exports', () => {
           /* I am a partition comment because I don't have f o o */
           export * from './a'
         `,
-      })
-    })
-
-    it('keeps multiline trailing block comments anchored when sorting', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedExportsOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          export { a } from 'a' /* comment
-          */
-          export { b } from 'b'
-        `,
-        code: dedent`
-          export { b } from 'b' /* comment
-          */
-          export { a } from 'a'
-        `,
-        options: [options],
       })
     })
 
@@ -1109,6 +1242,58 @@ describe('sort-exports', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenExports',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          export { a } from 'a' /* docs
+           * more
+           */
+
+          export { b } from 'b'
+        `,
+        code: dedent`
+          export { a } from 'a' /* docs
+           * more
+           */
+          export { b } from 'b'
+        `,
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenExports',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          export { a } from 'a'
+          /* docs
+
+           * more
+           */
+          export { b } from 'b'
+        `,
+        code: dedent`
+          export { a } from 'a'
+          /* docs
+
+           * more
+           */
+
+          export { b } from 'b'
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         options: [
@@ -1390,7 +1575,123 @@ describe('sort-exports', () => {
       },
     )
 
-    it('ignores newline fixes between different partitions when newlinesBetween is 0', async () => {
+    it('preserves inline comments when reordering elements', async () => {
+      await invalid({
+        errors: [
+          {
+            data: {
+              rightGroup: 'unknown',
+              leftGroup: 'b|c',
+              right: 'a',
+              left: 'b',
+            },
+            messageId: 'unexpectedExportsGroupOrder',
+          },
+        ],
+        options: [
+          {
+            customGroups: [{ elementNamePattern: 'b|c', groupName: 'b|c' }],
+            groups: ['unknown', 'b|c'],
+            newlinesBetween: 1,
+            newlinesInside: 0,
+          },
+        ],
+        output: dedent`
+          export { a } from 'a' // Comment after
+
+          export { b } from 'b'
+          export { c } from 'c'
+        `,
+        code: dedent`
+          export { b } from 'b'
+          export { a } from 'a' // Comment after
+
+          export { c } from 'c'
+        `,
+      })
+    })
+
+    it('keeps trailing comments attached when elements are reordered', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedExportsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          export { a } from 'a' /* a */
+          export { b } from 'b' /* b */
+        `,
+        code: dedent`
+          export { b } from 'b' /* b */
+          export { a } from 'a' /* a */
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedExportsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          export { a } from 'a'
+          export { b } from 'b' // b
+        `,
+        code: dedent`
+          export { b } from 'b' // b
+          export { a } from 'a'
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedExportsOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        output: dedent`
+          export { a } from 'a' // a
+          export { b } from 'b' // b
+          export { c } from 'c' // c
+        `,
+        code: dedent`
+          export { a } from 'a' // a
+          export { c } from 'c' // c
+          export { b } from 'b' // b
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedExportsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          export { a } from 'a' /* comment
+          */
+          export { b } from 'b'
+        `,
+        code: dedent`
+          export { b } from 'b' /* comment
+          */
+          export { a } from 'a'
+        `,
+        options: [options],
+      })
+    })
+
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {
@@ -1829,7 +2130,7 @@ describe('sort-exports', () => {
       })
     })
 
-    it('allows to use partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           // Part: A
@@ -1878,7 +2179,7 @@ describe('sort-exports', () => {
       })
     })
 
-    it('allows to use all comments as parts', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           // Comment
@@ -1895,7 +2196,7 @@ describe('sort-exports', () => {
       })
     })
 
-    it('allows to use multiple partition comments', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           /* Partition Comment */
@@ -1934,7 +2235,7 @@ describe('sort-exports', () => {
       })
     })
 
-    it('allows to use regex for partition comments', async () => {
+    it('supports regex patterns for partition comments', async () => {
       await valid({
         code: dedent`
           export * from './e'
@@ -1952,7 +2253,7 @@ describe('sort-exports', () => {
       })
     })
 
-    it('ignores line comments when using block comment partitions', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -1981,7 +2282,7 @@ describe('sort-exports', () => {
       })
     })
 
-    it('allows to use block comments as partition boundaries', async () => {
+    it('uses block comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -1999,7 +2300,7 @@ describe('sort-exports', () => {
       })
     })
 
-    it('allows to use multiple block comment patterns for partitions', async () => {
+    it('matches specific block comment patterns', async () => {
       await valid({
         options: [
           {
@@ -2019,7 +2320,7 @@ describe('sort-exports', () => {
       })
     })
 
-    it('allows to use regex patterns for block comment partitions', async () => {
+    it('supports regex patterns for block comments', async () => {
       await valid({
         options: [
           {
@@ -2797,7 +3098,7 @@ describe('sort-exports', () => {
       },
     )
 
-    it('ignores newline fixes between different partitions when newlinesBetween is 0', async () => {
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {
@@ -3226,7 +3527,7 @@ describe('sort-exports', () => {
       })
     })
 
-    it('allows to use partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           // Part: A
@@ -3275,7 +3576,7 @@ describe('sort-exports', () => {
       })
     })
 
-    it('allows to use all comments as parts', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           // Comment
@@ -3292,7 +3593,7 @@ describe('sort-exports', () => {
       })
     })
 
-    it('allows to use multiple partition comments', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           /* Partition Comment */
@@ -3331,7 +3632,7 @@ describe('sort-exports', () => {
       })
     })
 
-    it('allows to use regex for partition comments', async () => {
+    it('supports regex patterns for partition comments', async () => {
       await valid({
         code: dedent`
           export * from './ee'
@@ -3349,7 +3650,7 @@ describe('sort-exports', () => {
       })
     })
 
-    it('ignores line comments when using block comment partitions', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -3378,7 +3679,7 @@ describe('sort-exports', () => {
       })
     })
 
-    it('allows to use block comments as partition boundaries', async () => {
+    it('uses block comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -3396,7 +3697,7 @@ describe('sort-exports', () => {
       })
     })
 
-    it('allows to use multiple block comment patterns for partitions', async () => {
+    it('matches specific block comment patterns', async () => {
       await valid({
         options: [
           {
@@ -3416,7 +3717,7 @@ describe('sort-exports', () => {
       })
     })
 
-    it('allows to use regex patterns for block comment partitions', async () => {
+    it('supports regex patterns for block comments', async () => {
       await valid({
         options: [
           {
@@ -4144,7 +4445,7 @@ describe('sort-exports', () => {
       },
     )
 
-    it('ignores newline fixes between different partitions when newlinesBetween is 0', async () => {
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {

@@ -481,6 +481,90 @@ describe('sort-constructor-parameters', () => {
       })
     })
 
+    it('preserves comments with their associated nodes', async () => {
+      await invalid({
+        output: dedent`
+          class Foo {
+            constructor(
+              // Ignore this comment
+
+              // A4
+              // A3
+              /*
+               * A2
+               */
+              // A1
+              a,
+
+              /**
+               * Ignore this comment as well
+               */
+
+              // B1
+              b
+            ) {}
+          }
+        `,
+        code: dedent`
+          class Foo {
+            constructor(
+              // Ignore this comment
+
+              // B1
+              b,
+
+              /**
+               * Ignore this comment as well
+               */
+
+              // A4
+              // A3
+              /*
+               * A2
+               */
+              // A1
+              a
+            ) {}
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedConstructorParametersOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('moves comments before an element on the same line', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedConstructorParametersOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          class Foo {
+            constructor(
+              /* a */ a,
+              /* b */ b
+            ) {}
+          }
+        `,
+        code: dedent`
+          class Foo {
+            constructor(
+              /* b */ b,
+              /* a */ a
+            ) {}
+          }
+        `,
+        options: [options],
+      })
+    })
+
     it('creates partitions based on matching comments', async () => {
       let partitionOptions = [
         {
@@ -537,6 +621,42 @@ describe('sort-constructor-parameters', () => {
           },
         ],
         options: partitionOptions,
+      })
+    })
+
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          class Foo {
+            constructor(
+              c,
+              // Comment A
+              // Part: A
+              a,
+              /** Comment B */
+              b
+            ) {}
+          }
+        `,
+        code: dedent`
+          class Foo {
+            constructor(
+              c,
+              // Comment A
+              // Part: A
+              /** Comment B */
+              b,
+              a
+            ) {}
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedConstructorParametersOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ ...options, partitionByComment: '^Part' }],
       })
     })
 
@@ -610,65 +730,25 @@ describe('sort-constructor-parameters', () => {
       })
     })
 
-    it('applies grouping within comment-defined partitions', async () => {
-      let partitionWithGroupOptions = [
-        {
-          ...options,
-          customGroups: [
-            {
-              elementNamePattern: '^top',
-              groupName: 'top',
-            },
-          ],
-          partitionByComment: '^Part:',
-          groups: ['top', 'unknown'],
-        },
-      ]
-
-      await invalid({
-        errors: [
-          {
-            data: {
-              leftGroup: 'unknown',
-              rightGroup: 'top',
-              right: 'top2',
-              left: 'c',
-            },
-            messageId: 'unexpectedConstructorParametersGroupOrder',
-          },
-          {
-            data: {
-              leftGroup: 'unknown',
-              rightGroup: 'top',
-              right: 'top1',
-              left: 'a',
-            },
-            messageId: 'unexpectedConstructorParametersGroupOrder',
-          },
-        ],
-        output: dedent`
-          class Foo {
-            constructor(
-              top2,
-              c,
-              // Part: 1
-              top1,
-              a,
-            ) {}
-          }
-        `,
+    it('supports regex patterns for partition comments', async () => {
+      await valid({
         code: dedent`
           class Foo {
             constructor(
-              c,
-              top2,
-              // Part: 1
+              e,
+              f,
+              // I am a partition comment because I don't have f o o
               a,
-              top1,
+              b,
             ) {}
           }
         `,
-        options: partitionWithGroupOptions,
+        options: [
+          {
+            ...options,
+            partitionByComment: ['^(?!.*foo).*$'],
+          },
+        ],
       })
     })
 
@@ -881,28 +961,6 @@ describe('sort-constructor-parameters', () => {
             partitionByComment: {
               block: ['^(?!.*foo).*$'],
             },
-          },
-        ],
-      })
-    })
-
-    it('supports regex patterns for partition comments', async () => {
-      await valid({
-        code: dedent`
-          class Foo {
-            constructor(
-              e,
-              f,
-              // I am a partition comment because I don't have f o o
-              a,
-              b,
-            ) {}
-          }
-        `,
-        options: [
-          {
-            ...options,
-            partitionByComment: ['^(?!.*foo).*$'],
           },
         ],
       })
@@ -2610,6 +2668,74 @@ describe('sort-constructor-parameters', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        output: dedent`
+          class Foo {
+            constructor(
+              a, /* docs
+               * more
+               */
+
+              b,
+            ) {}
+          }
+        `,
+        code: dedent`
+          class Foo {
+            constructor(
+              a, /* docs
+               * more
+               */
+              b,
+            ) {}
+          }
+        `,
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenConstructorParametersMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        output: dedent`
+          class Foo {
+            constructor(
+              a,
+              /* docs
+
+               * more
+               */
+              b,
+            ) {}
+          }
+        `,
+        code: dedent`
+          class Foo {
+            constructor(
+              a,
+              /* docs
+
+               * more
+               */
+
+              b,
+            ) {}
+          }
+        `,
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenConstructorParametersMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       let newlinesOptions = [
         {
@@ -3110,6 +3236,64 @@ describe('sort-constructor-parameters', () => {
               a ) {}
           }
         `,
+        options: [options],
+      })
+
+      await invalid({
+        output: dedent`
+          class Foo {
+            constructor(
+              a, // a
+              b, // b
+              c // c
+            ) {}
+          }
+        `,
+        code: dedent`
+          class Foo {
+            constructor(
+              a, // a
+              c, // c
+              b // b
+            ) {}
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedConstructorParametersOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        output: dedent`
+          class Foo {
+            constructor(
+              a, /* comment
+               */
+              b
+            ) {}
+          }
+        `,
+        code: dedent`
+          class Foo {
+            constructor(
+              b, /* comment
+               */
+              a
+            ) {}
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedConstructorParametersOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
         options: [options],
       })
     })
@@ -3870,65 +4054,25 @@ describe('sort-constructor-parameters', () => {
       })
     })
 
-    it('applies grouping within comment-defined partitions', async () => {
-      let partitionWithGroupOptions = [
-        {
-          ...options,
-          customGroups: [
-            {
-              elementNamePattern: '^top',
-              groupName: 'top',
-            },
-          ],
-          partitionByComment: '^Part:',
-          groups: ['top', 'unknown'],
-        },
-      ]
-
-      await invalid({
-        errors: [
-          {
-            data: {
-              leftGroup: 'unknown',
-              rightGroup: 'top',
-              right: 'top2',
-              left: 'c',
-            },
-            messageId: 'unexpectedConstructorParametersGroupOrder',
-          },
-          {
-            data: {
-              leftGroup: 'unknown',
-              rightGroup: 'top',
-              right: 'top1',
-              left: 'a',
-            },
-            messageId: 'unexpectedConstructorParametersGroupOrder',
-          },
-        ],
-        output: dedent`
-          class Foo {
-            constructor(
-              top2,
-              c,
-              // Part: 1
-              top1,
-              a,
-            ) {}
-          }
-        `,
+    it('supports regex patterns for partition comments', async () => {
+      await valid({
         code: dedent`
           class Foo {
             constructor(
-              c,
-              top2,
-              // Part: 1
+              e,
+              f,
+              // I am a partition comment because I don't have f o o
               a,
-              top1,
+              b,
             ) {}
           }
         `,
-        options: partitionWithGroupOptions,
+        options: [
+          {
+            ...options,
+            partitionByComment: ['^(?!.*foo).*$'],
+          },
+        ],
       })
     })
 
@@ -4141,28 +4285,6 @@ describe('sort-constructor-parameters', () => {
             partitionByComment: {
               block: ['^(?!.*foo).*$'],
             },
-          },
-        ],
-      })
-    })
-
-    it('supports regex patterns for partition comments', async () => {
-      await valid({
-        code: dedent`
-          class Foo {
-            constructor(
-              e,
-              f,
-              // I am a partition comment because I don't have f o o
-              a,
-              b,
-            ) {}
-          }
-        `,
-        options: [
-          {
-            ...options,
-            partitionByComment: ['^(?!.*foo).*$'],
           },
         ],
       })
@@ -5763,65 +5885,25 @@ describe('sort-constructor-parameters', () => {
       })
     })
 
-    it('applies grouping within comment-defined partitions', async () => {
-      let partitionWithGroupOptions = [
-        {
-          ...options,
-          customGroups: [
-            {
-              elementNamePattern: '^top',
-              groupName: 'top',
-            },
-          ],
-          partitionByComment: '^Part:',
-          groups: ['top', 'unknown'],
-        },
-      ]
-
-      await invalid({
-        errors: [
-          {
-            data: {
-              leftGroup: 'unknown',
-              rightGroup: 'top',
-              right: 'top2',
-              left: 'c',
-            },
-            messageId: 'unexpectedConstructorParametersGroupOrder',
-          },
-          {
-            data: {
-              leftGroup: 'unknown',
-              rightGroup: 'top',
-              right: 'top1',
-              left: 'a',
-            },
-            messageId: 'unexpectedConstructorParametersGroupOrder',
-          },
-        ],
-        output: dedent`
-          class Foo {
-            constructor(
-              top2,
-              c,
-              // Part: 1
-              top1,
-              a,
-            ) {}
-          }
-        `,
+    it('supports regex patterns for partition comments', async () => {
+      await valid({
         code: dedent`
           class Foo {
             constructor(
-              c,
-              top2,
-              // Part: 1
+              e,
+              f,
+              // I am a partition comment because I don't have f o o
               a,
-              top1,
+              b,
             ) {}
           }
         `,
-        options: partitionWithGroupOptions,
+        options: [
+          {
+            ...options,
+            partitionByComment: ['^(?!.*foo).*$'],
+          },
+        ],
       })
     })
 
@@ -6034,28 +6116,6 @@ describe('sort-constructor-parameters', () => {
             partitionByComment: {
               block: ['^(?!.*foo).*$'],
             },
-          },
-        ],
-      })
-    })
-
-    it('supports regex patterns for partition comments', async () => {
-      await valid({
-        code: dedent`
-          class Foo {
-            constructor(
-              e,
-              f,
-              // I am a partition comment because I don't have f o o
-              a,
-              b,
-            ) {}
-          }
-        `,
-        options: [
-          {
-            ...options,
-            partitionByComment: ['^(?!.*foo).*$'],
           },
         ],
       })

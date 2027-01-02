@@ -384,6 +384,82 @@ describe('sort-array-includes', () => {
       })
     })
 
+    it('preserves comments with their associated nodes', async () => {
+      await invalid({
+        output: dedent`
+          [
+            // Ignore this comment
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            'a',
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // B1
+            'b'
+          ].includes(value)
+        `,
+        code: dedent`
+          [
+            // Ignore this comment
+
+            // B1
+            'b',
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            'a'
+          ].includes(value)
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedArrayIncludesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('moves comments before an element on the same line', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedArrayIncludesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          [
+            /* a */ 'a',
+            /* b */ 'b'
+          ].includes(value)
+        `,
+        code: dedent`
+          [
+            /* b */ 'b',
+            /* a */ 'a'
+          ].includes(value)
+        `,
+        options: [options],
+      })
+    })
+
     it('creates partitions based on matching comments', async () => {
       let partitionOptions = [
         {
@@ -436,6 +512,38 @@ describe('sort-array-includes', () => {
           },
         ],
         options: partitionOptions,
+      })
+    })
+
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          [
+            'c',
+            // Comment A
+            // Part: A
+            'a',
+            /** Comment B */
+            'b'
+          ].includes(value)
+        `,
+        code: dedent`
+          [
+            'c',
+            // Comment A
+            // Part: A
+            /** Comment B */
+            'b',
+            'a'
+          ].includes(value)
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedArrayIncludesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ ...options, partitionByComment: '^Part' }],
       })
     })
 
@@ -503,61 +611,23 @@ describe('sort-array-includes', () => {
       })
     })
 
-    it('applies grouping within comment-defined partitions', async () => {
-      let partitionWithGroupOptions = [
-        {
-          ...options,
-          customGroups: [
-            {
-              elementNamePattern: '^top',
-              groupName: 'top',
-            },
-          ],
-          partitionByComment: '^Part:',
-          groups: ['top', 'unknown'],
-        },
-      ]
-
-      await invalid({
-        errors: [
-          {
-            data: {
-              leftGroup: 'unknown',
-              rightGroup: 'top',
-              right: 'top2',
-              left: 'c',
-            },
-            messageId: 'unexpectedArrayIncludesGroupOrder',
-          },
-          {
-            data: {
-              leftGroup: 'unknown',
-              rightGroup: 'top',
-              right: 'top1',
-              left: 'a',
-            },
-            messageId: 'unexpectedArrayIncludesGroupOrder',
-          },
-        ],
-        output: dedent`
-          [
-            'top2',
-            'c',
-            // Part: 1
-            'top1',
-            'a',
-          ].includes(value)
-        `,
+    it('supports regex patterns for partition comments', async () => {
+      await valid({
         code: dedent`
           [
-            'c',
-            'top2',
-            // Part: 1
+            'e',
+            'f',
+            // I am a partition comment because I don't have f o o
             'a',
-            'top1',
+            'b',
           ].includes(value)
         `,
-        options: partitionWithGroupOptions,
+        options: [
+          {
+            ...options,
+            partitionByComment: ['^(?!.*foo).*$'],
+          },
+        ],
       })
     })
 
@@ -750,26 +820,6 @@ describe('sort-array-includes', () => {
             partitionByComment: {
               block: ['^(?!.*foo).*$'],
             },
-          },
-        ],
-      })
-    })
-
-    it('supports regex patterns for partition comments', async () => {
-      await valid({
-        code: dedent`
-          [
-            'e',
-            'f',
-            // I am a partition comment because I don't have f o o
-            'a',
-            'b',
-          ].includes(value)
-        `,
-        options: [
-          {
-            ...options,
-            partitionByComment: ['^(?!.*foo).*$'],
           },
         ],
       })
@@ -1822,6 +1872,66 @@ describe('sort-array-includes', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenArrayIncludesMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          [
+            'a', /* docs
+             * more
+             */
+
+            'b',
+          ].includes(value)
+        `,
+        code: dedent`
+          [
+            'a', /* docs
+             * more
+             */
+            'b',
+          ].includes(value)
+        `,
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        output: dedent`
+          [
+            'a',
+            /* docs
+
+             * more
+             */
+            'b',
+          ].includes(value)
+        `,
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenArrayIncludesMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        code: dedent`
+          [
+            'a',
+            /* docs
+
+             * more
+             */
+
+            'b',
+          ].includes(value)
+        `,
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       let newlinesOptions = [
         {
@@ -2260,6 +2370,56 @@ describe('sort-array-includes', () => {
           [
             b, // b
             a].includes(value)
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedArrayIncludesOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        output: dedent`
+          [
+            'a', // a
+            'b', // b
+            'c' // c
+          ].includes(value)
+        `,
+        code: dedent`
+          [
+            'a', // a
+            'c', // c
+            'b' // b
+          ].includes(value)
+        `,
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedArrayIncludesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          [
+            'a', /* comment
+             */
+            'b'
+          ].includes(value)
+        `,
+        code: dedent`
+          [
+            'b', /* comment
+             */
+            'a'
+          ].includes(value)
         `,
         options: [options],
       })
@@ -2760,61 +2920,23 @@ describe('sort-array-includes', () => {
       })
     })
 
-    it('applies grouping within comment-defined partitions', async () => {
-      let partitionWithGroupOptions = [
-        {
-          ...options,
-          customGroups: [
-            {
-              elementNamePattern: '^top',
-              groupName: 'top',
-            },
-          ],
-          partitionByComment: '^Part:',
-          groups: ['top', 'unknown'],
-        },
-      ]
-
-      await invalid({
-        errors: [
-          {
-            data: {
-              leftGroup: 'unknown',
-              rightGroup: 'top',
-              right: 'top2',
-              left: 'c',
-            },
-            messageId: 'unexpectedArrayIncludesGroupOrder',
-          },
-          {
-            data: {
-              leftGroup: 'unknown',
-              rightGroup: 'top',
-              right: 'top1',
-              left: 'a',
-            },
-            messageId: 'unexpectedArrayIncludesGroupOrder',
-          },
-        ],
-        output: dedent`
-          [
-            'top2',
-            'c',
-            // Part: 1
-            'top1',
-            'a',
-          ].includes(value)
-        `,
+    it('supports regex patterns for partition comments', async () => {
+      await valid({
         code: dedent`
           [
-            'c',
-            'top2',
-            // Part: 1
+            'e',
+            'f',
+            // I am a partition comment because I don't have f o o
             'a',
-            'top1',
+            'b',
           ].includes(value)
         `,
-        options: partitionWithGroupOptions,
+        options: [
+          {
+            ...options,
+            partitionByComment: ['^(?!.*foo).*$'],
+          },
+        ],
       })
     })
 
@@ -3007,26 +3129,6 @@ describe('sort-array-includes', () => {
             partitionByComment: {
               block: ['^(?!.*foo).*$'],
             },
-          },
-        ],
-      })
-    })
-
-    it('supports regex patterns for partition comments', async () => {
-      await valid({
-        code: dedent`
-          [
-            'e',
-            'f',
-            // I am a partition comment because I don't have f o o
-            'a',
-            'b',
-          ].includes(value)
-        `,
-        options: [
-          {
-            ...options,
-            partitionByComment: ['^(?!.*foo).*$'],
           },
         ],
       })
@@ -4454,61 +4556,23 @@ describe('sort-array-includes', () => {
       })
     })
 
-    it('applies grouping within comment-defined partitions', async () => {
-      let partitionWithGroupOptions = [
-        {
-          ...options,
-          customGroups: [
-            {
-              elementNamePattern: '^top',
-              groupName: 'top',
-            },
-          ],
-          partitionByComment: '^Part:',
-          groups: ['top', 'unknown'],
-        },
-      ]
-
-      await invalid({
-        errors: [
-          {
-            data: {
-              leftGroup: 'unknown',
-              rightGroup: 'top',
-              right: 'top2',
-              left: 'c',
-            },
-            messageId: 'unexpectedArrayIncludesGroupOrder',
-          },
-          {
-            data: {
-              leftGroup: 'unknown',
-              rightGroup: 'top',
-              right: 'top1',
-              left: 'a',
-            },
-            messageId: 'unexpectedArrayIncludesGroupOrder',
-          },
-        ],
-        output: dedent`
-          [
-            'top2',
-            'c',
-            // Part: 1
-            'top1',
-            'a',
-          ].includes(value)
-        `,
+    it('supports regex patterns for partition comments', async () => {
+      await valid({
         code: dedent`
           [
-            'c',
-            'top2',
-            // Part: 1
+            'e',
+            'f',
+            // I am a partition comment because I don't have f o o
             'a',
-            'top1',
+            'b',
           ].includes(value)
         `,
-        options: partitionWithGroupOptions,
+        options: [
+          {
+            ...options,
+            partitionByComment: ['^(?!.*foo).*$'],
+          },
+        ],
       })
     })
 
@@ -4701,26 +4765,6 @@ describe('sort-array-includes', () => {
             partitionByComment: {
               block: ['^(?!.*foo).*$'],
             },
-          },
-        ],
-      })
-    })
-
-    it('supports regex patterns for partition comments', async () => {
-      await valid({
-        code: dedent`
-          [
-            'e',
-            'f',
-            // I am a partition comment because I don't have f o o
-            'a',
-            'b',
-          ].includes(value)
-        `,
-        options: [
-          {
-            ...options,
-            partitionByComment: ['^(?!.*foo).*$'],
           },
         ],
       })

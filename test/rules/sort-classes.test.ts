@@ -2149,101 +2149,345 @@ describe('sort-classes', () => {
       })
     })
 
-    it('sorts class members with partition comments', async () => {
-      await valid({
-        code: dedent`
-          class Class {
-            // Region: Table
-            protected onChangeColumns() {}
-
-            protected onPaginationChanged() {}
-
-            protected onSortChanged() {}
-
-            protected updateTable() {}
-
-            // Region: Form
-            protected clearForm() {}
-
-            protected disableForm() {}
-
-            // Regular Comment
-            protected onValueChanged() {}
-
-            protected setFormValue() {}
-          }
-        `,
-        options: [
-          {
-            ...options,
-            partitionByComment: 'Region:',
-          },
-        ],
-      })
-
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           class Class {
-            // Region: Table
-            protected onChangeColumns() {}
-
-            protected onPaginationChanged() {}
-
-            protected onSortChanged() {}
-
-            protected updateTable() {}
-
-            // Region: Form
-            protected clearForm() {}
-
-            protected disableForm() {}
-
-            // Regular Comment
-            protected onValueChanged() {}
-
-            protected setFormValue() {}
+            // Part: A
+            // Not partition comment
+            bbb() {}
+            cc() {}
+            d() {}
+            // Part: B
+            aaaa() {}
+            e() {}
+            // Part: C
+            // Not partition comment
+            fff() {}
+            gg() {}
           }
         `,
         code: dedent`
           class Class {
-            // Region: Table
-            protected onChangeColumns() {}
-
-            protected updateTable() {}
-
-            protected onSortChanged() {}
-
-            protected onPaginationChanged() {}
-
-            // Region: Form
-            protected clearForm() {}
-
-            protected disableForm() {}
-
-            protected setFormValue() {}
-
-            // Regular Comment
-            protected onValueChanged() {}
+            // Part: A
+            cc() {}
+            d() {}
+            // Not partition comment
+            bbb() {}
+            // Part: B
+            aaaa() {}
+            e() {}
+            // Part: C
+            gg() {}
+            // Not partition comment
+            fff() {}
           }
         `,
         errors: [
           {
-            data: { right: 'onSortChanged', left: 'updateTable' },
             messageId: 'unexpectedClassesOrder',
+            data: { right: 'bbb', left: 'd' },
           },
           {
-            data: { right: 'onPaginationChanged', left: 'onSortChanged' },
             messageId: 'unexpectedClassesOrder',
-          },
-          {
-            data: { right: 'onValueChanged', left: 'setFormValue' },
-            messageId: 'unexpectedClassesOrder',
+            data: { right: 'fff', left: 'gg' },
           },
         ],
         options: [
           {
             ...options,
-            partitionByComment: 'Region:',
+            partitionByComment: '^Part',
+          },
+        ],
+      })
+    })
+
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          class Class {
+            c = 'c'
+            // Comment A
+            // Part: A
+            a = 'a'
+            /** Comment B */
+            b = 'b'
+          }
+        `,
+        code: dedent`
+          class Class {
+            c = 'c'
+            // Comment A
+            // Part: A
+            /** Comment B */
+            b = 'b'
+            a = 'a'
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedClassesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ partitionByComment: '^Part', type: 'alphabetical' }],
+      })
+    })
+
+    it('treats every comment as partition boundary when set to true', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            // Comment
+            b() {}
+            // Other comment
+            a() {}
+          }
+        `,
+        options: [{ partitionByComment: true, type: 'alphabetical' }],
+      })
+    })
+
+    it('supports multiple partition comment patterns', async () => {
+      await invalid({
+        output: dedent`
+          class Class {
+            /* Partition Comment */
+            // Part: A
+            d() {}
+            // Part: B
+            aaa() {}
+            bb() {}
+            c() {}
+            /* Other */
+            e() {}
+          }
+        `,
+        code: dedent`
+          class Class {
+            /* Partition Comment */
+            // Part: A
+            d() {}
+            // Part: B
+            aaa() {}
+            c() {}
+            bb() {}
+            /* Other */
+            e() {}
+          }
+        `,
+        options: [
+          {
+            partitionByComment: ['Partition Comment', 'Part:', 'Other'],
+            type: 'alphabetical',
+          },
+        ],
+        errors: [
+          {
+            messageId: 'unexpectedClassesOrder',
+            data: { right: 'bb', left: 'c' },
+          },
+        ],
+      })
+    })
+
+    it('supports regex patterns for partition comments', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            e
+            f
+            // I am a partition comment because I don't have f o o
+            a
+            b
+          }
+        `,
+        options: [
+          {
+            partitionByComment: ['^(?!.*foo).*$'],
+            type: 'alphabetical',
+          },
+        ],
+      })
+    })
+
+    it('ignores block comments when line comments are specified', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedClassesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          class Class {
+            /* Comment */
+            a() {}
+            b() {}
+          }
+        `,
+        code: dedent`
+          class Class {
+            b() {}
+            /* Comment */
+            a() {}
+          }
+        `,
+        options: [
+          {
+            partitionByComment: {
+              line: true,
+            },
+          },
+        ],
+      })
+    })
+
+    it('uses line comments as partition boundaries', async () => {
+      await valid({
+        options: [
+          {
+            partitionByComment: {
+              line: true,
+            },
+          },
+        ],
+        code: dedent`
+          class Class {
+            b() {}
+            // Comment
+            a() {}
+          }
+        `,
+      })
+    })
+
+    it('matches specific line comment patterns', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            c() {}
+            // b
+            b() {}
+            // a
+            a() {}
+          }
+        `,
+        options: [
+          {
+            partitionByComment: {
+              line: ['a', 'b'],
+            },
+          },
+        ],
+      })
+    })
+
+    it('supports regex patterns for line comments', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            b() {}
+            // I am a partition comment because I don't have f o o
+            a() {}
+          }
+        `,
+        options: [
+          {
+            partitionByComment: {
+              line: ['^(?!.*foo).*$'],
+            },
+          },
+        ],
+      })
+    })
+
+    it('ignores line comments when block comments are specified', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedClassesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          class Class {
+            // Comment
+            a() {}
+            b() {}
+          }
+        `,
+        options: [
+          {
+            partitionByComment: {
+              block: true,
+            },
+          },
+        ],
+        code: dedent`
+          class Class {
+            b() {}
+            // Comment
+            a() {}
+          }
+        `,
+      })
+    })
+
+    it('uses block comments as partition boundaries', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            b() {}
+            /* Comment */
+            a() {}
+          }
+        `,
+        options: [
+          {
+            partitionByComment: {
+              block: true,
+            },
+          },
+        ],
+      })
+    })
+
+    it('matches specific block comment patterns', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            c() {}
+            /* b */
+            b() {}
+            /* a */
+            a() {}
+          }
+        `,
+        options: [
+          {
+            partitionByComment: {
+              block: ['a', 'b'],
+            },
+          },
+        ],
+      })
+    })
+
+    it('supports regex patterns for block comments', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            b() {}
+            /* I am a partition comment because I don't have f o o */
+            a() {}
+          }
+        `,
+        options: [
+          {
+            partitionByComment: {
+              block: ['^(?!.*foo).*$'],
+            },
           },
         ],
       })
@@ -3623,7 +3867,7 @@ describe('sort-classes', () => {
           })
         })
 
-        it('prioritizes dependencies over partitionByComment', async () => {
+        it('prioritizes dependencies over partition comments', async () => {
           await invalid({
             errors: [
               {
@@ -4949,6 +5193,66 @@ describe('sort-classes', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenClassMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          class Class {
+            a = 'a' /* docs
+             * more
+             */
+
+            b = 'b'
+          }
+        `,
+        code: dedent`
+          class Class {
+            a = 'a' /* docs
+             * more
+             */
+            b = 'b'
+          }
+        `,
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        output: dedent`
+          class Class {
+            a = 'a'
+            /* docs
+
+             * more
+             */
+            b = 'b'
+          }
+        `,
+        code: dedent`
+          class Class {
+            a = 'a'
+            /* docs
+
+             * more
+             */
+
+            b = 'b'
+          }
+        `,
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenClassMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('removes newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         errors: [
@@ -5398,7 +5702,7 @@ describe('sort-classes', () => {
       },
     )
 
-    it('handles newlines and comment after fixes', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         errors: [
           {
@@ -5478,9 +5782,59 @@ describe('sort-classes', () => {
         `,
         options: [options],
       })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedClassesOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        output: dedent`
+          class Class {
+            a = 'a' // a
+            b = 'b' // b
+            c = 'c' // c
+          }
+        `,
+        code: dedent`
+          class Class {
+            a = 'a' // a
+            c = 'c' // c
+            b = 'b' // b
+          }
+        `,
+        options: [options],
+      })
     })
 
-    it('ignores newline fixes between different partitions when newlinesBetween is 0', async () => {
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedClassesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          class Class {
+            a = 'a' /* comment
+             */
+            b = 'b'
+          }
+        `,
+        code: dedent`
+          class Class {
+            b = 'b' /* comment
+             */
+            a = 'a'
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {
@@ -8413,28 +8767,28 @@ describe('sort-classes', () => {
       })
     })
 
-    it('sorts class members with partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await valid({
         code: dedent`
           class Class {
             // Region: Table
-            protected onChangeColumns() {}
+            protected c() {}
 
-            protected onPaginationChanged() {}
+            protected d() {}
 
-            protected onSortChanged() {}
+            protected e() {}
 
-            protected updateTable() {}
+            protected h() {}
 
             // Region: Form
-            protected clearForm() {}
+            protected a() {}
 
-            protected disableForm() {}
+            protected b() {}
 
             // Regular Comment
-            protected onValueChanged() {}
+            protected f() {}
 
-            protected setFormValue() {}
+            protected g() {}
           }
         `,
         options: [
@@ -8449,59 +8803,59 @@ describe('sort-classes', () => {
         output: dedent`
           class Class {
             // Region: Table
-            protected onChangeColumns() {}
+            protected c() {}
 
-            protected onPaginationChanged() {}
+            protected d() {}
 
-            protected onSortChanged() {}
+            protected e() {}
 
-            protected updateTable() {}
+            protected h() {}
 
             // Region: Form
-            protected clearForm() {}
+            protected a() {}
 
-            protected disableForm() {}
+            protected b() {}
 
             // Regular Comment
-            protected onValueChanged() {}
+            protected f() {}
 
-            protected setFormValue() {}
+            protected g() {}
           }
         `,
         code: dedent`
           class Class {
             // Region: Table
-            protected onChangeColumns() {}
+            protected c() {}
 
-            protected updateTable() {}
+            protected h() {}
 
-            protected onSortChanged() {}
+            protected e() {}
 
-            protected onPaginationChanged() {}
+            protected d() {}
 
             // Region: Form
-            protected clearForm() {}
+            protected a() {}
 
-            protected disableForm() {}
+            protected b() {}
 
-            protected setFormValue() {}
+            protected g() {}
 
             // Regular Comment
-            protected onValueChanged() {}
+            protected f() {}
           }
         `,
         errors: [
           {
-            data: { right: 'onSortChanged', left: 'updateTable' },
             messageId: 'unexpectedClassesOrder',
+            data: { right: 'e', left: 'h' },
           },
           {
-            data: { right: 'onPaginationChanged', left: 'onSortChanged' },
             messageId: 'unexpectedClassesOrder',
+            data: { right: 'd', left: 'e' },
           },
           {
-            data: { right: 'onValueChanged', left: 'setFormValue' },
             messageId: 'unexpectedClassesOrder',
+            data: { right: 'f', left: 'g' },
           },
         ],
         options: [
@@ -9843,7 +10197,7 @@ describe('sort-classes', () => {
       })
     })
 
-    it('prioritizes dependencies over partitionByComment', async () => {
+    it('prioritizes dependencies over partition comments', async () => {
       await invalid({
         errors: [
           {
@@ -10468,7 +10822,7 @@ describe('sort-classes', () => {
       },
     )
 
-    it('handles newlines and comment after fixes', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         errors: [
           {
@@ -10507,7 +10861,7 @@ describe('sort-classes', () => {
       })
     })
 
-    it('ignores newline fixes between different partitions when newlinesBetween is 0', async () => {
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {
@@ -12902,28 +13256,28 @@ describe('sort-classes', () => {
       })
     })
 
-    it('sorts class members with partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await valid({
         code: dedent`
           class Class {
             // Region: Table
-            protected onPaginationChanged() {}
+            protected ddddddd() {}
 
-            protected onChangeColumns() {}
+            protected cccccc() {}
 
-            protected onSortChanged() {}
+            protected eeee() {}
 
-            protected updateTable() {}
+            protected hh() {}
 
             // Region: Form
-            protected onValueChanged() {}
+            protected fffff() {}
 
-            protected setFormValue() {}
+            protected ggg() {}
 
             // Regular Comment
-            protected disableForm() {}
+            protected bb() {}
 
-            protected clearForm() {}
+            protected a() {}
 
           }
         `,
@@ -12938,68 +13292,68 @@ describe('sort-classes', () => {
       await invalid({
         errors: [
           {
-            data: { right: 'onSortChanged', left: 'updateTable' },
+            data: { right: 'eeee', left: 'hh' },
             messageId: 'unexpectedClassesOrder',
           },
           {
-            data: { right: 'onPaginationChanged', left: 'onSortChanged' },
+            data: { right: 'ddddddd', left: 'eeee' },
             messageId: 'unexpectedClassesOrder',
           },
           {
-            data: { right: 'disableForm', left: 'clearForm' },
             messageId: 'unexpectedClassesOrder',
+            data: { right: 'bb', left: 'a' },
           },
           {
-            data: { right: 'setFormValue', left: 'disableForm' },
             messageId: 'unexpectedClassesOrder',
+            data: { right: 'ggg', left: 'bb' },
           },
           {
-            data: { right: 'onValueChanged', left: 'setFormValue' },
+            data: { right: 'fffff', left: 'ggg' },
             messageId: 'unexpectedClassesOrder',
           },
         ],
         output: dedent`
           class Class {
             // Region: Table
-            protected onPaginationChanged() {}
+            protected ddddddd() {}
 
-            protected onChangeColumns() {}
+            protected cccccc() {}
 
-            protected onSortChanged() {}
+            protected eeee() {}
 
-            protected updateTable() {}
+            protected hh() {}
 
             // Region: Form
-            protected onValueChanged() {}
+            protected fffff() {}
 
-            protected setFormValue() {}
+            protected ggg() {}
 
             // Regular Comment
-            protected disableForm() {}
+            protected bb() {}
 
-            protected clearForm() {}
+            protected a() {}
           }
         `,
         code: dedent`
           class Class {
             // Region: Table
-            protected onChangeColumns() {}
+            protected cccccc() {}
 
-            protected updateTable() {}
+            protected hh() {}
 
-            protected onSortChanged() {}
+            protected eeee() {}
 
-            protected onPaginationChanged() {}
+            protected ddddddd() {}
 
             // Region: Form
-            protected clearForm() {}
+            protected a() {}
 
             // Regular Comment
-            protected disableForm() {}
+            protected bb() {}
 
-            protected setFormValue() {}
+            protected ggg() {}
 
-            protected onValueChanged() {}
+            protected fffff() {}
           }
         `,
         options: [
@@ -14346,7 +14700,7 @@ describe('sort-classes', () => {
       })
     })
 
-    it('prioritizes dependencies over partitionByComment', async () => {
+    it('prioritizes dependencies over partition comments', async () => {
       await invalid({
         errors: [
           {
@@ -14913,7 +15267,7 @@ describe('sort-classes', () => {
       },
     )
 
-    it('handles newlines and comment after fixes', async () => {
+    it('preserves inline comments when reordering elements', async () => {
       await invalid({
         errors: [
           {
@@ -14952,7 +15306,7 @@ describe('sort-classes', () => {
       })
     })
 
-    it('ignores newline fixes between different partitions when newlinesBetween is 0', async () => {
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {
@@ -17291,7 +17645,7 @@ describe('sort-classes', () => {
       })
     })
 
-    it('keeps comments associated to their node', async () => {
+    it('preserves comments with their associated nodes', async () => {
       await invalid({
         output: dedent`
           class Class {
@@ -17347,98 +17701,7 @@ describe('sort-classes', () => {
       })
     })
 
-    it('handles partition comments', async () => {
-      await invalid({
-        output: dedent`
-          class Class {
-            // Ignore this comment
-
-            // B2
-            /**
-              * B1
-              */
-            b
-
-            // C2
-            // C1
-            c
-
-            // Above a partition comment ignore me
-            // PartitionComment: 1
-            a
-
-            /**
-              * D2
-              */
-            // D1
-            d
-          }
-        `,
-        code: dedent`
-          class Class {
-            // Ignore this comment
-
-            // C2
-            // C1
-            c
-
-            // B2
-            /**
-              * B1
-              */
-            b
-
-            // Above a partition comment ignore me
-            // PartitionComment: 1
-            /**
-              * D2
-              */
-            // D1
-            d
-
-            a
-          }
-        `,
-        errors: [
-          {
-            messageId: 'unexpectedClassesOrder',
-            data: { right: 'b', left: 'c' },
-          },
-          {
-            messageId: 'unexpectedClassesOrder',
-            data: { right: 'a', left: 'd' },
-          },
-        ],
-        options: [
-          {
-            partitionByComment: 'PartitionComment:',
-            type: 'alphabetical',
-          },
-        ],
-      })
-    })
-
-    it('allows to use regex for partition comments', async () => {
-      await valid({
-        code: dedent`
-          class Class {
-            e
-            f
-            // I am a partition comment because I don't have f o o
-            a
-            b
-          }
-        `,
-        options: [
-          {
-            partitionByComment: ['^(?!.*foo).*$'],
-            type: 'alphabetical',
-          },
-        ],
-      })
-    })
-
-    it('ignores block comments', async () => {
+    it('moves comments before an element on the same line', async () => {
       await invalid({
         errors: [
           {
@@ -17448,175 +17711,17 @@ describe('sort-classes', () => {
         ],
         output: dedent`
           class Class {
-            /* Comment */
-            a() {}
-            b() {}
+            /* a */ a = 'a'
+            /* b */ b = 'b'
           }
         `,
         code: dedent`
           class Class {
-            b() {}
-            /* Comment */
-            a() {}
+            /* b */ b = 'b'
+            /* a */ a = 'a'
           }
         `,
-        options: [
-          {
-            partitionByComment: {
-              line: true,
-            },
-          },
-        ],
-      })
-    })
-
-    it('allows to use all comments as parts', async () => {
-      await valid({
-        options: [
-          {
-            partitionByComment: {
-              line: true,
-            },
-          },
-        ],
-        code: dedent`
-          class Class {
-            b() {}
-            // Comment
-            a() {}
-          }
-        `,
-      })
-    })
-
-    it('allows to use multiple partition comments', async () => {
-      await valid({
-        code: dedent`
-          class Class {
-            c() {}
-            // b
-            b() {}
-            // a
-            a() {}
-          }
-        `,
-        options: [
-          {
-            partitionByComment: {
-              line: ['a', 'b'],
-            },
-          },
-        ],
-      })
-    })
-
-    it('allows to use regex for partition comments with line option', async () => {
-      await valid({
-        code: dedent`
-          class Class {
-            b() {}
-            // I am a partition comment because I don't have f o o
-            a() {}
-          }
-        `,
-        options: [
-          {
-            partitionByComment: {
-              line: ['^(?!.*foo).*$'],
-            },
-          },
-        ],
-      })
-    })
-
-    it('ignores line comments', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedClassesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          class Class {
-            // Comment
-            a() {}
-            b() {}
-          }
-        `,
-        options: [
-          {
-            partitionByComment: {
-              block: true,
-            },
-          },
-        ],
-        code: dedent`
-          class Class {
-            b() {}
-            // Comment
-            a() {}
-          }
-        `,
-      })
-    })
-
-    it('allows to use all comments as parts with block option', async () => {
-      await valid({
-        code: dedent`
-          class Class {
-            b() {}
-            /* Comment */
-            a() {}
-          }
-        `,
-        options: [
-          {
-            partitionByComment: {
-              block: true,
-            },
-          },
-        ],
-      })
-    })
-
-    it('allows to use multiple partition comments with block option', async () => {
-      await valid({
-        code: dedent`
-          class Class {
-            c() {}
-            /* b */
-            b() {}
-            /* a */
-            a() {}
-          }
-        `,
-        options: [
-          {
-            partitionByComment: {
-              block: ['a', 'b'],
-            },
-          },
-        ],
-      })
-    })
-
-    it('allows to use regex for partition comments with block option', async () => {
-      await valid({
-        code: dedent`
-          class Class {
-            b() {}
-            /* I am a partition comment because I don't have f o o */
-            a() {}
-          }
-        `,
-        options: [
-          {
-            partitionByComment: {
-              block: ['^(?!.*foo).*$'],
-            },
-          },
-        ],
+        options: [{ type: 'alphabetical' }],
       })
     })
 

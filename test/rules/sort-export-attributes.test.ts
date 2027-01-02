@@ -313,42 +313,607 @@ describe('sort-export-attributes', () => {
       })
     })
 
-    it('allows partitioning by comment patterns', async () => {
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        output: dedent`
+          export { data } from 'module' with {
+            a: 'a', /* docs
+             * more
+             */
+
+            b: 'b',
+          }
+        `,
+        code: dedent`
+          export { data } from 'module' with {
+            a: 'a', /* docs
+             * more
+             */
+            b: 'b',
+          }
+        `,
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenExportAttributes',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        output: dedent`
+          export { data } from 'module' with {
+            a: 'a',
+            /* docs
+
+             * more
+             */
+            b: 'b',
+          }
+        `,
+        code: dedent`
+          export { data } from 'module' with {
+            a: 'a',
+            /* docs
+
+             * more
+             */
+
+            b: 'b',
+          }
+        `,
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenExportAttributes',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
+    it('preserves inline comments when reordering elements', async () => {
+      await invalid({
+        errors: [
+          {
+            data: {
+              rightGroup: 'unknown',
+              leftGroup: 'b|c',
+              right: 'a',
+              left: 'b',
+            },
+            messageId: 'unexpectedExportAttributesGroupOrder',
+          },
+        ],
+        options: [
+          {
+            customGroups: [{ elementNamePattern: 'b|c', groupName: 'b|c' }],
+            groups: ['unknown', 'b|c'],
+            newlinesBetween: 1,
+            newlinesInside: 0,
+          },
+        ],
+        output: dedent`
+          export { data } from 'module' with {
+            a: 'a', // Comment after
+
+            b: 'b',
+            c: 'c'
+          }
+        `,
+        code: dedent`
+          export { data } from 'module' with {
+            b: 'b',
+            a: 'a', // Comment after
+
+            c: 'c'
+          }
+        `,
+      })
+    })
+
+    it('keeps trailing comments attached when elements are reordered', async () => {
       await invalid({
         errors: [
           {
             messageId: 'unexpectedExportAttributesOrder',
             data: { right: 'a', left: 'b' },
           },
+        ],
+        output: dedent`
+          export { x } from 'module' with {
+            a: 'y', /* a */
+            b: 'x' /* b */ }
+        `,
+        code: dedent`
+          export { x } from 'module' with {
+            b: 'x', /* b */
+            a: 'y' /* a */ }
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        errors: [
           {
             messageId: 'unexpectedExportAttributesOrder',
-            data: { right: 'c', left: 'd' },
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          export { x } from 'module' with {
+            a: 'y',
+            b: 'x' // b
+           }
+        `,
+        code: dedent`
+          export { x } from 'module' with {
+            b: 'x', // b
+            a: 'y' }
+        `,
+        options: [options],
+      })
+
+      await invalid({
+        output: dedent`
+          export { data } from 'module' with {
+            a: 'a', // a
+            b: 'b', // b
+            c: 'c' // c
+          }
+        `,
+        code: dedent`
+          export { data } from 'module' with {
+            a: 'a', // a
+            c: 'c', // c
+            b: 'b' // b
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedExportAttributesOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        output: dedent`
+          export { data } from 'module' with {
+            a: 'a', /* comment
+             */
+            b: 'b'
+          }
+        `,
+        code: dedent`
+          export { data } from 'module' with {
+            b: 'b', /* comment
+             */
+            a: 'a'
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedExportAttributesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
+      await invalid({
+        options: [
+          {
+            ...options,
+            customGroups: [{ elementNamePattern: 'a', groupName: 'a' }],
+            groups: ['a', 'unknown'],
+            partitionByComment: true,
+            newlinesBetween: 0,
           },
         ],
         output: dedent`
           export { data } from 'module' with {
             a: 'a',
+
+            // Partition comment
+
             b: 'b',
-            // Part: Section
-            c: 'c',
-            d: 'd',
+            c: 'c'
           }
         `,
         code: dedent`
           export { data } from 'module' with {
-            b: 'b',
             a: 'a',
-            // Part: Section
-            d: 'd',
+
+            // Partition comment
+
             c: 'c',
+            b: 'b'
           }
         `,
+        errors: [
+          {
+            messageId: 'unexpectedExportAttributesOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+      })
+    })
+
+    it('preserves comments with their associated nodes', async () => {
+      await invalid({
+        output: dedent`
+          export { data } from 'module' with {
+            // Ignore this comment
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            a: 'a',
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // B1
+            b: 'b'
+          }
+        `,
+        code: dedent`
+          export { data } from 'module' with {
+            // Ignore this comment
+
+            // B1
+            b: 'b',
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            a: 'a'
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedExportAttributesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('moves comments before an element on the same line', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedExportAttributesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          export { data } from 'module' with {
+            /* a */ a: 'a',
+            /* b */ b: 'b'
+          }
+        `,
+        code: dedent`
+          export { data } from 'module' with {
+            /* b */ b: 'b',
+            /* a */ a: 'a'
+          }
+        `,
+        options: [options],
+      })
+    })
+
+    it('creates partitions based on matching comments', async () => {
+      await invalid({
+        output: dedent`
+          export { data } from 'module' with {
+            // Part: A
+            // Not partition comment
+            bbb: 'bbb',
+            cc: 'cc',
+            d: 'd',
+            // Part: B
+            aaaa: 'aaaa',
+            e: 'e',
+            // Part: C
+            // Not partition comment
+            fff: 'fff',
+            gg: 'gg',
+          }
+        `,
+        code: dedent`
+          export { data } from 'module' with {
+            // Part: A
+            cc: 'cc',
+            d: 'd',
+            // Not partition comment
+            bbb: 'bbb',
+            // Part: B
+            aaaa: 'aaaa',
+            e: 'e',
+            // Part: C
+            gg: 'gg',
+            // Not partition comment
+            fff: 'fff',
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedExportAttributesOrder',
+            data: { right: 'bbb', left: 'd' },
+          },
+          {
+            messageId: 'unexpectedExportAttributesOrder',
+            data: { right: 'fff', left: 'gg' },
+          },
+        ],
         options: [
           {
             ...options,
             partitionByComment: '^Part',
             newlinesBetween: 'ignore',
           },
+        ],
+      })
+    })
+
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          export { data } from 'module' with {
+            c: 'c',
+            // Comment A
+            // Part: A
+            a: 'a',
+            /** Comment B */
+            b: 'b'
+          }
+        `,
+        code: dedent`
+          export { data } from 'module' with {
+            c: 'c',
+            // Comment A
+            // Part: A
+            /** Comment B */
+            b: 'b',
+            a: 'a'
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedExportAttributesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ ...options, partitionByComment: '^Part' }],
+      })
+    })
+
+    it('treats every comment as partition boundary when set to true', async () => {
+      await valid({
+        code: dedent`
+          export { data } from 'module' with {
+            // Comment
+            b: 'b',
+            // Other comment
+            a: 'a'
+          }
+        `,
+        options: [{ ...options, partitionByComment: true }],
+      })
+    })
+
+    it('supports multiple partition comment patterns', async () => {
+      await invalid({
+        output: dedent`
+          export { data } from 'module' with {
+            /* Partition Comment */
+            // Part: A
+            d: 'd',
+            // Part: B
+            aaa: 'aaa',
+            bb: 'bb',
+            c: 'c',
+            /* Other */
+            e: 'e',
+          }
+        `,
+        code: dedent`
+          export { data } from 'module' with {
+            /* Partition Comment */
+            // Part: A
+            d: 'd',
+            // Part: B
+            aaa: 'aaa',
+            c: 'c',
+            bb: 'bb',
+            /* Other */
+            e: 'e',
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedExportAttributesOrder',
+            data: { right: 'bb', left: 'c' },
+          },
+        ],
+        options: [
+          {
+            ...options,
+            partitionByComment: ['Partition Comment', 'Part:', 'Other'],
+          },
+        ],
+      })
+    })
+
+    it('supports regex patterns for partition comments', async () => {
+      await valid({
+        code: dedent`
+          export { data } from 'module' with {
+            e: 'e',
+            f: 'f',
+            // I am a partition comment because I don't have f o o
+            a: 'a',
+            b: 'b'
+          }
+        `,
+        options: [{ ...options, partitionByComment: ['^(?!.*foo).*$'] }],
+      })
+    })
+
+    it('ignores block comments when line comments are specified', async () => {
+      await invalid({
+        output: dedent`
+          export { data } from 'module' with {
+            /* Comment */
+            a: 'a',
+            b: 'b'
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedExportAttributesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        code: dedent`
+          export { data } from 'module' with {
+            b: 'b',
+            /* Comment */
+            a: 'a'
+          }
+        `,
+        options: [{ ...options, partitionByComment: { line: true } }],
+      })
+    })
+
+    it('uses line comments as partition boundaries', async () => {
+      await valid({
+        code: dedent`
+          export { data } from 'module' with {
+            b: 'b',
+            // Comment
+            a: 'a'
+          }
+        `,
+        options: [{ ...options, partitionByComment: { line: true } }],
+      })
+    })
+
+    it('matches specific line comment patterns', async () => {
+      await valid({
+        code: dedent`
+          export { data } from 'module' with {
+            c: 'c',
+            // b
+            b: 'b',
+            // a
+            a: 'a'
+          }
+        `,
+        options: [{ ...options, partitionByComment: { line: ['a', 'b'] } }],
+      })
+    })
+
+    it('supports regex patterns for line comments', async () => {
+      await valid({
+        code: dedent`
+          export { data } from 'module' with {
+            b: 'b',
+            // I am a partition comment because I don't have f o o
+            a: 'a'
+          }
+        `,
+        options: [
+          { ...options, partitionByComment: { line: ['^(?!.*foo).*$'] } },
+        ],
+      })
+    })
+
+    it('ignores line comments when block comments are specified', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedExportAttributesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          export { data } from 'module' with {
+            // Comment
+            a: 'a',
+            b: 'b'
+          }
+        `,
+        code: dedent`
+          export { data } from 'module' with {
+            b: 'b',
+            // Comment
+            a: 'a'
+          }
+        `,
+        options: [{ ...options, partitionByComment: { block: true } }],
+      })
+    })
+
+    it('uses block comments as partition boundaries', async () => {
+      await valid({
+        code: dedent`
+          export { data } from 'module' with {
+            b: 'b',
+            /* Comment */
+            a: 'a'
+          }
+        `,
+        options: [{ ...options, partitionByComment: { block: true } }],
+      })
+    })
+
+    it('matches specific block comment patterns', async () => {
+      await valid({
+        code: dedent`
+          export { data } from 'module' with {
+            c: 'c',
+            /* b */
+            b: 'b',
+            /* a */
+            a: 'a'
+          }
+        `,
+        options: [{ ...options, partitionByComment: { block: ['a', 'b'] } }],
+      })
+    })
+
+    it('supports regex patterns for block comments', async () => {
+      await valid({
+        code: dedent`
+          export { data } from 'module' with {
+            b: 'b',
+            /* I am a partition comment because I don't have f o o */
+            a: 'a'
+          }
+        `,
+        options: [
+          { ...options, partitionByComment: { block: ['^(?!.*foo).*$'] } },
         ],
       })
     })
@@ -697,49 +1262,6 @@ describe('sort-export-attributes', () => {
         })
       })
     })
-
-    it('keeps trailing comments attached when elements are reordered', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedExportAttributesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          export { x } from 'module' with {
-            a: 'y', /* a */
-            b: 'x' /* b */ }
-        `,
-        code: dedent`
-          export { x } from 'module' with {
-            b: 'x', /* b */
-            a: 'y' /* a */ }
-        `,
-        options: [options],
-      })
-
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedExportAttributesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          export { x } from 'module' with {
-            a: 'y',
-            b: 'x' // b
-           }
-        `,
-        code: dedent`
-          export { x } from 'module' with {
-            b: 'x', // b
-            a: 'y' }
-        `,
-        options: [options],
-      })
-    })
   })
 
   describe('natural', () => {
@@ -976,7 +1498,7 @@ describe('sort-export-attributes', () => {
       })
     })
 
-    it('allows partitioning by comment patterns', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         errors: [
           {
@@ -1251,7 +1773,7 @@ describe('sort-export-attributes', () => {
       })
     })
 
-    it('allows partitioning by comment patterns', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         errors: [
           {

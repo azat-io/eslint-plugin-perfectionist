@@ -300,6 +300,82 @@ describe('sort-maps', () => {
       })
     })
 
+    it('preserves comments with their associated nodes', async () => {
+      await invalid({
+        output: dedent`
+          new Map([
+            // Ignore this comment
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            [a, null],
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // B1
+            [b, null]
+          ])
+        `,
+        code: dedent`
+          new Map([
+            // Ignore this comment
+
+            // B1
+            [b, null],
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            [a, null]
+          ])
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedMapElementsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('moves comments before an element on the same line', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedMapElementsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          new Map([
+            /* a */ [a, null],
+            /* b */ [b, null]
+          ])
+        `,
+        code: dedent`
+          new Map([
+            /* b */ [b, null],
+            /* a */ [a, null]
+          ])
+        `,
+        options: [options],
+      })
+    })
+
     it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
@@ -350,6 +426,38 @@ describe('sort-maps', () => {
             partitionByComment: '^Part',
           },
         ],
+      })
+    })
+
+    it('keeps partition comments in place next to other comments', async () => {
+      await invalid({
+        output: dedent`
+          new Map([
+            [c, null],
+            // Comment A
+            // Part: A
+            [a, null],
+            /** Comment B */
+            [b, null]
+          ])
+        `,
+        code: dedent`
+          new Map([
+            [c, null],
+            // Comment A
+            // Part: A
+            /** Comment B */
+            [b, null],
+            [a, null]
+          ])
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedMapElementsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [{ ...options, partitionByComment: '^Part' }],
       })
     })
 
@@ -1138,6 +1246,66 @@ describe('sort-maps', () => {
       })
     })
 
+    it('does not change block comments when fixing newlines', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'missedSpacingBetweenMapElementsMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        output: dedent`
+          new Map([
+            [a, null], /* docs
+             * more
+             */
+
+            [b, null],
+          ])
+        `,
+        code: dedent`
+          new Map([
+            [a, null], /* docs
+             * more
+             */
+            [b, null],
+          ])
+        `,
+        options: [{ ...options, newlinesInside: 1 }],
+      })
+
+      await invalid({
+        output: dedent`
+          new Map([
+            [a, null],
+            /* docs
+
+             * more
+             */
+            [b, null],
+          ])
+        `,
+        code: dedent`
+          new Map([
+            [a, null],
+            /* docs
+
+             * more
+             */
+
+            [b, null],
+          ])
+        `,
+        errors: [
+          {
+            messageId: 'extraSpacingBetweenMapElementsMembers',
+            data: { right: 'b', left: 'a' },
+          },
+        ],
+        options: [{ ...options, newlinesInside: 0 }],
+      })
+    })
+
     it('removes extra newlines between groups when newlinesBetween is 0', async () => {
       await invalid({
         options: [
@@ -1507,9 +1675,59 @@ describe('sort-maps', () => {
         `,
         options: [options],
       })
+
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedMapElementsOrder',
+            data: { right: 'b', left: 'c' },
+          },
+        ],
+        output: dedent`
+          new Map([
+            [a, null], // a
+            [b, null], // b
+            [c, null] // c
+          ])
+        `,
+        code: dedent`
+          new Map([
+            [a, null], // a
+            [c, null], // c
+            [b, null] // b
+          ])
+        `,
+        options: [options],
+      })
     })
 
-    it('preserves partition boundaries when newlinesBetween is 0', async () => {
+    it('keeps multiline trailing block comments anchored when sorting', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedMapElementsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          new Map([
+            [a, null], /* comment
+             */
+            [b, null]
+          ])
+        `,
+        code: dedent`
+          new Map([
+            [b, null], /* comment
+             */
+            [a, null]
+          ])
+        `,
+        options: [options],
+      })
+    })
+
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {
@@ -3151,7 +3369,7 @@ describe('sort-maps', () => {
       })
     })
 
-    it('preserves partition boundaries when newlinesBetween is 0', async () => {
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {
@@ -4496,7 +4714,7 @@ describe('sort-maps', () => {
       })
     })
 
-    it('preserves partition boundaries when newlinesBetween is 0', async () => {
+    it('preserves partition boundaries regardless of newlinesBetween 0', async () => {
       await invalid({
         options: [
           {

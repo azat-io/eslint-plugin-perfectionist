@@ -11,6 +11,12 @@ import { getGroupIndex } from './get-group-index'
 import { getNodeRange } from './get-node-range'
 
 /**
+ * Matches a comment or, outside of comments, a newline and the blank lines
+ * after it.
+ */
+const COMMENT_OR_NEWLINES_PATTERN = /\/\/.*|\/\*[\s\S]*?\*\/|\n(?:\s*\n)?/gu
+
+/**
  * Parameters for generating newlines-between fixes.
  *
  * @template T - Type of sorting node extending the base SortingNode.
@@ -244,28 +250,34 @@ function computeRangeReplacement({
  *
  * Used to incrementally add newlines while preserving existing content. If no
  * newline exists, appends one at the end. Otherwise, inserts before the first
- * newline to maintain proper spacing.
+ * newline to maintain proper spacing. Newlines inside block comments are
+ * ignored.
  *
  * @param value - String to add a newline to.
  * @returns String with an additional newline.
  */
 function addNewlineBeforeFirstNewline(value: string): string {
-  let firstNewlineIndex = value.indexOf('\n')
-  if (firstNewlineIndex === -1) {
+  let firstNewline = [...value.matchAll(COMMENT_OR_NEWLINES_PATTERN)].find(
+    ([match]) => match.startsWith('\n'),
+  )
+  if (!firstNewline) {
     return `${value}\n`
   }
-  return `${value.slice(0, firstNewlineIndex)}\n${value.slice(firstNewlineIndex)}`
+  return `${value.slice(0, firstNewline.index)}\n${value.slice(firstNewline.index)}`
 }
 
 /**
  * Removes excessive newlines from a string.
  *
  * Normalizes spacing by collapsing multiple consecutive newlines into single
- * newlines and removing empty lines that contain only whitespace.
+ * newlines and removing empty lines that contain only whitespace. Comments are
+ * kept as they are.
  *
  * @param value - String potentially containing excessive newlines.
  * @returns String with normalized newlines.
  */
 function getStringWithoutInvalidNewlines(value: string): string {
-  return value.replaceAll(/\n\s*\n/gu, '\n').replaceAll(/\n+/gu, '\n')
+  return value.replaceAll(COMMENT_OR_NEWLINES_PATTERN, match =>
+    match.startsWith('\n') ? '\n' : match,
+  )
 }
