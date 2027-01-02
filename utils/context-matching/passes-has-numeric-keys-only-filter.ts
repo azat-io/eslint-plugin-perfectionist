@@ -15,8 +15,9 @@ export function passesHasNumericKeysOnlyFilter({
   hasNumericKeysOnlyFilter: undefined | boolean
   hasNumericKeysOnly(): boolean
 }): boolean {
-  return (
-    hasNumericKeysOnlyFilter === undefined ||
-    hasNumericKeysOnly() === hasNumericKeysOnlyFilter
-  )
+  if (hasNumericKeysOnlyFilter === undefined) {
+    return true
+  }
+
+  return hasNumericKeysOnly() === hasNumericKeysOnlyFilter
 }
