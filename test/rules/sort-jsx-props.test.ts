@@ -947,6 +947,82 @@ describe('sort-jsx-props', () => {
       })
     })
 
+    it('preserves comments with their associated nodes', async () => {
+      await invalid({
+        output: dedent`
+          <Component
+            // Ignore this comment
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            a
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // B1
+            b
+          />
+        `,
+        code: dedent`
+          <Component
+            // Ignore this comment
+
+            // B1
+            b
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            a
+          />
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedJSXPropsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('moves comments before an element on the same line', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedJSXPropsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          <Component
+            /* a */ a
+            /* b */ b
+          />
+        `,
+        code: dedent`
+          <Component
+            /* b */ b
+            /* a */ a
+          />
+        `,
+        options: [options],
+      })
+    })
+
     it('ignores blank lines inside block comments', async () => {
       await valid({
         code: dedent`

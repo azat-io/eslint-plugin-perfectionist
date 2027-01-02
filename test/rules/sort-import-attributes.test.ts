@@ -546,6 +546,82 @@ describe('sort-import-attributes', () => {
       })
     })
 
+    it('preserves comments with their associated nodes', async () => {
+      await invalid({
+        output: dedent`
+          import data from 'module' with {
+            // Ignore this comment
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            a: 'a',
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // B1
+            b: 'b'
+          }
+        `,
+        code: dedent`
+          import data from 'module' with {
+            // Ignore this comment
+
+            // B1
+            b: 'b',
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            a: 'a'
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedImportAttributesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('moves comments before an element on the same line', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedImportAttributesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          import data from 'module' with {
+            /* a */ a: 'a',
+            /* b */ b: 'b'
+          }
+        `,
+        code: dedent`
+          import data from 'module' with {
+            /* b */ b: 'b',
+            /* a */ a: 'a'
+          }
+        `,
+        options: [options],
+      })
+    })
+
     it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`

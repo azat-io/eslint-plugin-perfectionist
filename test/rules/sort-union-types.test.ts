@@ -670,6 +670,56 @@ describe('sort-union-types', () => {
       })
     })
 
+    it('preserves comments with their associated nodes', async () => {
+      await invalid({
+        output: dedent`
+          type Type =
+            // Ignore this comment
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            | A
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // B1
+            | B
+        `,
+        code: dedent`
+          type Type =
+            // Ignore this comment
+
+            // B1
+            | B
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            | A
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedUnionTypesOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
     it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`

@@ -1066,6 +1066,78 @@ describe('sort-variable-declarations', () => {
       })
     })
 
+    it('preserves comments with their associated nodes', async () => {
+      await invalid({
+        output: dedent`
+          let
+            // Ignore this comment
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            a,
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // B1
+            b
+        `,
+        code: dedent`
+          let
+            // Ignore this comment
+
+            // B1
+            b,
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            a
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedVariableDeclarationsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('moves comments before an element on the same line', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedVariableDeclarationsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          let
+            /* a */ a,
+            /* b */ b
+        `,
+        code: dedent`
+          let
+            /* b */ b,
+            /* a */ a
+        `,
+        options: [options],
+      })
+    })
+
     it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`

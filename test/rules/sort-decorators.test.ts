@@ -1788,6 +1788,78 @@ describe('sort-decorators', () => {
       })
     })
 
+    it('preserves comments with their associated nodes', async () => {
+      await invalid({
+        output: dedent`
+          // Ignore this comment
+
+          // A4
+          // A3
+          /*
+           * A2
+           */
+          // A1
+          @a
+
+          /**
+           * Ignore this comment as well
+           */
+
+          // B1
+          @b
+          class Class {}
+        `,
+        code: dedent`
+          // Ignore this comment
+
+          // B1
+          @b
+
+          /**
+           * Ignore this comment as well
+           */
+
+          // A4
+          // A3
+          /*
+           * A2
+           */
+          // A1
+          @a
+          class Class {}
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedDecoratorsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('moves comments before an element on the same line', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedDecoratorsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          /* a */ @a
+          @b
+          class Class {}
+        `,
+        code: dedent`
+          @b
+          /* a */ @a
+          class Class {}
+        `,
+        options: [options],
+      })
+    })
+
     it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`

@@ -13131,6 +13131,26 @@ describe('sort-modules', () => {
       })
     })
 
+    it('moves comments before an element on the same line', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedModulesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          /* a */ function a() {}
+          /* b */ function b() {}
+        `,
+        code: dedent`
+          /* b */ function b() {}
+          /* a */ function a() {}
+        `,
+        options: [{ type: 'alphabetical' }],
+      })
+    })
+
     it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`

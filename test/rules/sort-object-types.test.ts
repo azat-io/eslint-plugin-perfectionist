@@ -1445,6 +1445,82 @@ describe('sort-object-types', () => {
       })
     })
 
+    it('preserves comments with their associated nodes', async () => {
+      await invalid({
+        output: dedent`
+          type Type = {
+            // Ignore this comment
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            a: string
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // B1
+            b: string
+          }
+        `,
+        code: dedent`
+          type Type = {
+            // Ignore this comment
+
+            // B1
+            b: string
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            a: string
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedObjectTypesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('moves comments before an element on the same line', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedObjectTypesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          type Type = {
+            /* a */ a: string
+            /* b */ b: string
+          }
+        `,
+        code: dedent`
+          type Type = {
+            /* b */ b: string
+            /* a */ a: string
+          }
+        `,
+        options: [options],
+      })
+    })
+
     it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`

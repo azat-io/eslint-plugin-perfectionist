@@ -867,6 +867,90 @@ describe('sort-switch-case', () => {
       })
     })
 
+    it('preserves comments with their associated nodes', async () => {
+      await invalid({
+        output: dedent`
+          switch (x) {
+            // Ignore this comment
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            case 'a':
+              break
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // B1
+            case 'b':
+              break
+          }
+        `,
+        code: dedent`
+          switch (x) {
+            // Ignore this comment
+
+            // B1
+            case 'b':
+              break
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            case 'a':
+              break
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedSwitchCaseOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('moves comments before an element on the same line', async () => {
+      await invalid({
+        output: dedent`
+          switch (x) {
+            /* a */ case 'a':
+              break
+            /* b */ case 'b':
+              break
+          }
+        `,
+        code: dedent`
+          switch (x) {
+            /* b */ case 'b':
+              break
+            /* a */ case 'a':
+              break
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedSwitchCaseOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
     it('keeps trailing comments attached when elements are reordered', async () => {
       await invalid({
         output: dedent`

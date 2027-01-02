@@ -12413,6 +12413,30 @@ describe('sort-objects', () => {
       })
     })
 
+    it('moves comments before an element on the same line', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedObjectsOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          let obj = {
+            /* a */ a: 1,
+            /* b */ b: 1
+          }
+        `,
+        code: dedent`
+          let obj = {
+            /* b */ b: 1,
+            /* a */ a: 1
+          }
+        `,
+        options: [{ type: 'alphabetical' }],
+      })
+    })
+
     it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`

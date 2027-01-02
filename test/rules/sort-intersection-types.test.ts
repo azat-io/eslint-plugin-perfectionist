@@ -386,6 +386,28 @@ describe('sort-intersection-types', () => {
         })
       })
 
+      it('moves comments before an operator on the same line', async () => {
+        await invalid({
+          errors: [
+            {
+              messageId: 'unexpectedIntersectionTypesOrder',
+              data: { right: 'A', left: 'B' },
+            },
+          ],
+          output: dedent`
+            type Type =
+              /* a */ & A
+              /* b */ & B
+          `,
+          code: dedent`
+            type Type =
+              /* b */ & B
+              /* a */ & A
+          `,
+          options: [options],
+        })
+      })
+
       it('moves comments while fixing newlines between groups', async () => {
         await invalid({
           errors: [
@@ -674,6 +696,56 @@ describe('sort-intersection-types', () => {
             type: 'alphabetical',
           },
         ],
+      })
+    })
+
+    it('preserves comments with their associated nodes', async () => {
+      await invalid({
+        output: dedent`
+          type Type =
+            // Ignore this comment
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            & A
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // B1
+            & B
+        `,
+        code: dedent`
+          type Type =
+            // Ignore this comment
+
+            // B1
+            & B
+
+            /**
+             * Ignore this comment as well
+             */
+
+            // A4
+            // A3
+            /*
+             * A2
+             */
+            // A1
+            & A
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedIntersectionTypesOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        options: [options],
       })
     })
 

@@ -6465,6 +6465,30 @@ describe('sort-enums', () => {
       })
     })
 
+    it('moves comments before an element on the same line', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedEnumsOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        output: dedent`
+          enum Enum {
+            /* a */ A = 'A',
+            /* b */ B = 'B'
+          }
+        `,
+        code: dedent`
+          enum Enum {
+            /* b */ B = 'B',
+            /* a */ A = 'A'
+          }
+        `,
+        options: [{ type: 'alphabetical' }],
+      })
+    })
+
     it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`

@@ -17701,6 +17701,30 @@ describe('sort-classes', () => {
       })
     })
 
+    it('moves comments before an element on the same line', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedClassesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          class Class {
+            /* a */ a = 'a'
+            /* b */ b = 'b'
+          }
+        `,
+        code: dedent`
+          class Class {
+            /* b */ b = 'b'
+            /* a */ a = 'a'
+          }
+        `,
+        options: [{ type: 'alphabetical' }],
+      })
+    })
+
     it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
