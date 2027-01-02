@@ -7,20 +7,19 @@ import type { SortingNode } from '../types/sorting-node'
 import type { Options } from './sort-switch-case/types'
 
 import { buildCaseBlockComparatorByOptionsComputer } from './sort-switch-case/build-case-block-comparator-by-options-computer'
-import { defaultComparatorByOptionsComputer } from '../utils/compare/default-comparator-by-options-computer'
-import { makeSingleNodeCommentAfterFixes } from '../utils/make-single-node-comment-after-fixes'
 import { buildCommonJsonSchemas } from '../utils/json-schemas/build-common-json-schemas'
 import { isConditionExpression } from './sort-switch-case/is-condition-expression'
 import { validateCustomSortConfig } from '../utils/validate-custom-sort-config'
-import { reportErrors, ORDER_ERROR, RIGHT, LEFT } from '../utils/report-errors'
+import { createEslintRule } from '../utils/create-eslint-rule'
+import { reportAllErrors } from '../utils/report-all-errors'
+import { ORDER_ERROR, RIGHT, LEFT } from '../utils/report-errors'
 import { createNodeIndexMap } from '../utils/create-node-index-map'
 import { createFixProvider } from '../utils/create-fix-provider'
-import { createEslintRule } from '../utils/create-eslint-rule'
+import { pairwise } from '../utils/pairwise'
 import { rangeToDiff } from '../utils/range-to-diff'
 import { getSettings } from '../utils/get-settings'
 import { isSortable } from '../utils/is-sortable'
 import { sortNodes } from '../utils/sort-nodes'
-import { pairwise } from '../utils/pairwise'
 import { complete } from '../utils/complete'
 
 interface SortSwitchCaseSortingNode extends SortingNode<TSESTree.SwitchCase> {
@@ -73,79 +72,8 @@ export default createEslintRule<Options, MessageId>({
         return
       }
 
-      let caseNameSortingNodeGroups = switchNode.cases.reduce(
-        (
-          accumulator: SortingNode[][],
-          caseNode: TSESTree.SwitchCase,
-          index: number,
-        ) => {
-          if (caseNode.test) {
-            accumulator.at(-1)!.push({
-              size: rangeToDiff(caseNode.test, sourceCode),
-              name: getCaseName(sourceCode, caseNode),
-              partitionId: accumulator.length,
-              isEslintDisabled: false,
-              node: caseNode.test,
-              group: 'unknown',
-            })
-          }
-          if (
-            caseNode.consequent.length > 0 &&
-            index !== switchNode.cases.length - 1
-          ) {
-            accumulator.push([])
-          }
-          return accumulator
-        },
-        [[]],
-      )
-
-      /**
-       * For each case group, ensure the nodes are in the correct order.
-       */
-      let hasUnsortedNodes = false
-      for (let caseNodesSortingNodeGroup of caseNameSortingNodeGroups) {
-        let sortedCaseNameSortingNodes = sortNodes({
-          comparatorByOptionsComputer: defaultComparatorByOptionsComputer,
-          nodes: caseNodesSortingNodeGroup,
-          ignoreEslintDisabledNodes: false,
-          options,
-        })
-        hasUnsortedNodes ||= sortedCaseNameSortingNodes.some(
-          (node, index) => node !== caseNodesSortingNodeGroup[index],
-        )
-
-        let nodeIndexMap = createNodeIndexMap(sortedCaseNameSortingNodes)
-        let getCaseNameFix = createFixProvider({
-          sortedNodes: sortedCaseNameSortingNodes,
-          nodes: caseNodesSortingNodeGroup,
-          sourceCode,
-        })
-
-        pairwise(caseNodesSortingNodeGroup, (left, right) => {
-          if (!left) {
-            return
-          }
-
-          let leftIndex = nodeIndexMap.get(left)!
-          let rightIndex = nodeIndexMap.get(right)!
-
-          if (leftIndex < rightIndex) {
-            return
-          }
-
-          reportErrors({
-            messageIds: [ORDER_ERROR_ID],
-            getFix: getCaseNameFix,
-            context,
-            right,
-            left,
-          })
-        })
-      }
-
       let sortingNodes: SortSwitchCaseSortingNode[] = switchNode.cases.map(
-        (caseNode: TSESTree.SwitchCase) => ({
+        caseNode => ({
           size:
             caseNode.test ?
               rangeToDiff(caseNode.test, sourceCode)
@@ -160,62 +88,28 @@ export default createEslintRule<Options, MessageId>({
         }),
       )
 
-      /* Ensure default is at the end. */
-      let sortingNodeGroupsForDefaultSort = reduceCaseSortingNodes(
+      /* Sort the labels of each run of fallthrough cases, default last. */
+      let labelGroups = reduceCaseSortingNodes(
         sortingNodes,
         caseNode => caseNode.node.consequent.length > 0,
       )
-      let sortingNodesGroupWithDefault = sortingNodeGroupsForDefaultSort.find(
-        caseNodeGroup => caseNodeGroup.some(node => node.isDefaultClause),
-      )
-      if (
-        sortingNodesGroupWithDefault &&
-        !sortingNodesGroupWithDefault.at(-1)!.isDefaultClause
-      ) {
-        let defaultCase = sortingNodesGroupWithDefault.find(
-          node => node.isDefaultClause,
-        )!
-        let lastCase = sortingNodesGroupWithDefault.at(-1)!
-        context.report({
-          fix: fixer => {
-            let punctuatorAfterLastCase = sourceCode.getTokenAfter(
-              lastCase.node.test!,
-            )!
-            let lastCaseRange = [
-              lastCase.node.range[0],
-              punctuatorAfterLastCase.range[1],
-            ] as const
-            return [
-              fixer.replaceText(
-                defaultCase.node,
-                sourceCode.text.slice(...lastCaseRange),
-              ),
-              fixer.replaceTextRange(
-                lastCaseRange,
-                sourceCode.getText(defaultCase.node),
-              ),
-              ...makeSingleNodeCommentAfterFixes({
-                tokenValueToIgnoreBefore: undefined,
-                sortedNode: punctuatorAfterLastCase,
-                node: defaultCase.node,
-                sourceCode,
-                fixer,
-              }),
-              ...makeSingleNodeCommentAfterFixes({
-                tokenValueToIgnoreBefore: undefined,
-                node: punctuatorAfterLastCase,
-                sortedNode: defaultCase.node,
-                sourceCode,
-                fixer,
-              }),
-            ]
-          },
-          data: {
-            [LEFT]: defaultCase.name,
-            [RIGHT]: lastCase.name,
-          },
-          messageId: ORDER_ERROR_ID,
-          node: defaultCase.node,
+      for (let labelGroup of labelGroups) {
+        reportCaseSortingNodes({
+          nodes: labelGroup.map(caseSortingNode => ({
+            ...caseSortingNode,
+            node: spanCases({
+              end: sourceCode.getTokenAfter(
+                caseSortingNode.node.test ??
+                  sourceCode.getFirstToken(caseSortingNode.node)!,
+                token => token.value === ':',
+              )!,
+              start: caseSortingNode.node,
+            }),
+            addSafetySemicolonWhenInline: false,
+          })),
+          lastBlockToKeepInPlace: null,
+          options,
+          context,
         })
       }
 
@@ -261,10 +155,7 @@ export default createEslintRule<Options, MessageId>({
         let left = leftBlock.cases.at(-1)!
         let right = rightBlock.cases[0]!
         context.report({
-          fix: fixer =>
-            hasUnsortedNodes ?
-              [] /* Raise errors but only sort on second iteration. */
-            : getBlockFix({ hasCommentAboveMissing: false, fixer }),
+          fix: fixer => getBlockFix({ hasCommentAboveMissing: false, fixer }),
           data: {
             [RIGHT]: right.name,
             [LEFT]: left.name,
@@ -297,6 +188,55 @@ export default createEslintRule<Options, MessageId>({
   defaultOptions: [defaultOptions],
   name: 'sort-switch-case',
 })
+
+/**
+ * Reports and fixes the order of switch case sorting nodes.
+ *
+ * Keeps `lastBlockToKeepInPlace` last and the default clause after all other
+ * nodes.
+ *
+ * @param props - Configuration object.
+ * @param props.lastBlockToKeepInPlace - Node that must stay last, if any.
+ * @param props.context - ESLint rule context.
+ * @param props.options - Sort type, order and comparison settings.
+ * @param props.nodes - Nodes in their current order.
+ */
+function reportCaseSortingNodes({
+  lastBlockToKeepInPlace,
+  context,
+  options,
+  nodes,
+}: {
+  lastBlockToKeepInPlace: SortSwitchCaseSortingNode | null
+  context: TSESLint.RuleContext<MessageId, Options>
+  options: Required<Options[number]>
+  nodes: SortSwitchCaseSortingNode[]
+}): void {
+  reportAllErrors<MessageId, SortSwitchCaseSortingNode>({
+    sortNodesExcludingEslintDisabled: ignoreEslintDisabledNodes =>
+      sortNodes({
+        comparatorByOptionsComputer: buildCaseBlockComparatorByOptionsComputer({
+          lastBlockToKeepInPlace,
+        }),
+        ignoreEslintDisabledNodes,
+        options,
+        nodes,
+      }),
+    options: {
+      newlinesBetween: 'ignore',
+      partitionByComment: false,
+      newlinesInside: 'ignore',
+      customGroups: [],
+      groups: [],
+    },
+    availableMessageIds: {
+      unexpectedGroupOrder: ORDER_ERROR_ID,
+      unexpectedOrder: ORDER_ERROR_ID,
+    },
+    context,
+    nodes,
+  })
+}
 
 /**
  * Groups consecutive switch case nodes into blocks for sorting.
@@ -369,6 +309,31 @@ function caseHasBreakOrReturn(caseNode: TSESTree.SwitchCase): boolean {
     : caseNode.consequent
 
   return statements.some(statementIsBreakOrReturn)
+}
+
+/**
+ * Builds a switch case spanning from `start` to the end of `end`.
+ *
+ * Lets a run of cases, or a case label without its statements, be moved as a
+ * single node.
+ *
+ * @param props - Configuration object.
+ * @param props.start - Case the span starts with.
+ * @param props.end - Node or token the span ends with.
+ * @returns A copy of `start` with the spanned range and location.
+ */
+function spanCases({
+  start,
+  end,
+}: {
+  end: TSESTree.SwitchCase | TSESTree.Token
+  start: TSESTree.SwitchCase
+}): TSESTree.SwitchCase {
+  return {
+    ...start,
+    loc: { start: start.loc.start, end: end.loc.end },
+    range: [start.range[0], end.range[1]],
+  }
 }
 
 /**
