@@ -16,9 +16,9 @@ import { getCommentsBefore } from './get-comments-before'
  */
 interface GetNodeRangeParameters {
   /**
-   * Optional configuration for comment handling.
+   * Configuration for comment handling.
    */
-  options: Pick<CommonPartitionOptions, 'partitionByComment'> | undefined
+  options: Pick<CommonPartitionOptions, 'partitionByComment'>
 
   /**
    * Decorators associated with this node that are not directly accessible via
@@ -172,7 +172,7 @@ function computeHighestCommentStart({
     let eslintDisabledRules = getEslintDisabledRules(comment.value)
     if (
       isPartitionComment({
-        partitionByComment: options?.partitionByComment ?? false,
+        partitionByComment: options.partitionByComment,
         comment,
       }) ||
       eslintDisabledRules?.eslintDisableDirective === 'eslint-disable' ||

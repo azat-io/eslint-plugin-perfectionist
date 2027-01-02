@@ -6,6 +6,7 @@ import type { SortingNode } from '../../types/sorting-node'
 
 import { createFixProvider } from '../../utils/create-fix-provider'
 import { makeFixes } from '../../utils/make-fixes'
+import type { MakeFixesParameters } from '../../utils/make-fixes'
 
 vi.mock('../../utils/make-fixes', () => ({ makeFixes: vi.fn() }))
 
@@ -63,17 +64,23 @@ describe('createFixProvider', () => {
 
   let fixer = {} as TSESLint.RuleFixer
 
-  function getMakeFixesParameters(): {
-    sourceCode: TSESLint.SourceCode
-    sortedNodes: SortingNode[]
-    nodes: SortingNode[]
-  } {
+  function getMakeFixesParameters(): Omit<
+    MakeFixesParameters<SortingNode>,
+    'hasCommentAboveMissing' | 'fixer'
+  > {
     let sourceCode: Partial<TSESLint.SourceCode> = { text: '0123456789' }
 
     return {
       sourceCode: sourceCode as TSESLint.SourceCode,
       sortedNodes: [],
       nodes: [],
+      options: {
+        customGroups: [],
+        groups: [],
+        newlinesBetween: 'ignore',
+        newlinesInside: 'ignore',
+        partitionByComment: false,
+      },
     }
   }
 })
