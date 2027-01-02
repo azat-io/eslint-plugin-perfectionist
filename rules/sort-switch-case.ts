@@ -238,11 +238,10 @@ export default createEslintRule<Options, MessageId>({
       let sortedBlocks = sortNodes({
         comparatorByOptionsComputer: buildCaseBlockComparatorByOptionsComputer({
           lastBlockToKeepInPlace,
-          options,
         }),
+        options: { ...options, fallbackSort: { type: 'unsorted' } },
         ignoreEslintDisabledNodes: false,
         nodes: caseBlocks,
-        options,
       })
       let blockIndexMap = createNodeIndexMap(sortedBlocks)
       let getBlockFix = createFixProvider({
