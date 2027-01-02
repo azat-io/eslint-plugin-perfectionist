@@ -9,6 +9,11 @@ import { makeSingleNodeCommentAfterFixes } from './make-single-node-comment-afte
  */
 interface MakeCommentAfterFixesParameters {
   /**
+   * Value of the token that separates the nodes, if they have one.
+   */
+  tokenValueToIgnoreBefore?: string
+
+  /**
    * ESLint source code object for accessing comments and tokens.
    */
   sourceCode: TSESLint.SourceCode
@@ -59,6 +64,7 @@ interface MakeCommentAfterFixesParameters {
  * @returns Array of ESLint fix operations to apply.
  */
 export function makeCommentAfterFixes({
+  tokenValueToIgnoreBefore,
   sortedNodes,
   sourceCode,
   fixer,
@@ -77,6 +83,7 @@ export function makeCommentAfterFixes({
 
     fixes.push(
       ...makeSingleNodeCommentAfterFixes({
+        tokenValueToIgnoreBefore,
         sortedNode,
         sourceCode,
         fixer,

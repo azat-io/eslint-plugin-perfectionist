@@ -136,6 +136,7 @@ export function makeFixes<T extends SortingNode>({
   })
 
   let commentAfterFixes = makeCommentAfterFixes({
+    tokenValueToIgnoreBefore,
     sortedNodes,
     sourceCode,
     nodes,

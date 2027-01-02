@@ -338,6 +338,32 @@ describe('sort-union-types', () => {
       })
     })
 
+    it('keeps a comment between an operator and a member on the same line', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedUnionTypesOrder',
+            data: { right: 'B', left: 'C' },
+          },
+          {
+            messageId: 'unexpectedUnionTypesOrder',
+            data: { right: 'A', left: 'B' },
+          },
+        ],
+        output: dedent`
+          type Type =
+            A | /* b */ B |
+            C
+        `,
+        code: dedent`
+          type Type =
+            C | /* b */ B |
+            A
+        `,
+        options: [options],
+      })
+    })
+
     describe('comments above operators', () => {
       it('moves comments to a first member without operator', async () => {
         await invalid({
