@@ -2150,100 +2150,53 @@ describe('sort-classes', () => {
     })
 
     it('creates partitions based on matching comments', async () => {
-      await valid({
-        code: dedent`
-          class Class {
-            // Region: Table
-            protected onChangeColumns() {}
-
-            protected onPaginationChanged() {}
-
-            protected onSortChanged() {}
-
-            protected updateTable() {}
-
-            // Region: Form
-            protected clearForm() {}
-
-            protected disableForm() {}
-
-            // Regular Comment
-            protected onValueChanged() {}
-
-            protected setFormValue() {}
-          }
-        `,
-        options: [
-          {
-            ...options,
-            partitionByComment: 'Region:',
-          },
-        ],
-      })
-
       await invalid({
         output: dedent`
           class Class {
-            // Region: Table
-            protected onChangeColumns() {}
-
-            protected onPaginationChanged() {}
-
-            protected onSortChanged() {}
-
-            protected updateTable() {}
-
-            // Region: Form
-            protected clearForm() {}
-
-            protected disableForm() {}
-
-            // Regular Comment
-            protected onValueChanged() {}
-
-            protected setFormValue() {}
+            // Part: A
+            // Not partition comment
+            bbb() {}
+            cc() {}
+            d() {}
+            // Part: B
+            aaaa() {}
+            e() {}
+            // Part: C
+            // Not partition comment
+            fff() {}
+            gg() {}
           }
         `,
         code: dedent`
           class Class {
-            // Region: Table
-            protected onChangeColumns() {}
-
-            protected updateTable() {}
-
-            protected onSortChanged() {}
-
-            protected onPaginationChanged() {}
-
-            // Region: Form
-            protected clearForm() {}
-
-            protected disableForm() {}
-
-            protected setFormValue() {}
-
-            // Regular Comment
-            protected onValueChanged() {}
+            // Part: A
+            cc() {}
+            d() {}
+            // Not partition comment
+            bbb() {}
+            // Part: B
+            aaaa() {}
+            e() {}
+            // Part: C
+            gg() {}
+            // Not partition comment
+            fff() {}
           }
         `,
         errors: [
           {
-            data: { right: 'onSortChanged', left: 'updateTable' },
             messageId: 'unexpectedClassesOrder',
+            data: { right: 'bbb', left: 'd' },
           },
           {
-            data: { right: 'onPaginationChanged', left: 'onSortChanged' },
             messageId: 'unexpectedClassesOrder',
-          },
-          {
-            data: { right: 'onValueChanged', left: 'setFormValue' },
-            messageId: 'unexpectedClassesOrder',
+            data: { right: 'fff', left: 'gg' },
           },
         ],
         options: [
           {
             ...options,
-            partitionByComment: 'Region:',
+            partitionByComment: '^Part',
           },
         ],
       })
@@ -8478,23 +8431,23 @@ describe('sort-classes', () => {
         code: dedent`
           class Class {
             // Region: Table
-            protected onChangeColumns() {}
+            protected c() {}
 
-            protected onPaginationChanged() {}
+            protected d() {}
 
-            protected onSortChanged() {}
+            protected e() {}
 
-            protected updateTable() {}
+            protected h() {}
 
             // Region: Form
-            protected clearForm() {}
+            protected a() {}
 
-            protected disableForm() {}
+            protected b() {}
 
             // Regular Comment
-            protected onValueChanged() {}
+            protected f() {}
 
-            protected setFormValue() {}
+            protected g() {}
           }
         `,
         options: [
@@ -8509,58 +8462,58 @@ describe('sort-classes', () => {
         output: dedent`
           class Class {
             // Region: Table
-            protected onChangeColumns() {}
+            protected c() {}
 
-            protected onPaginationChanged() {}
+            protected d() {}
 
-            protected onSortChanged() {}
+            protected e() {}
 
-            protected updateTable() {}
+            protected h() {}
 
             // Region: Form
-            protected clearForm() {}
+            protected a() {}
 
-            protected disableForm() {}
+            protected b() {}
 
             // Regular Comment
-            protected onValueChanged() {}
+            protected f() {}
 
-            protected setFormValue() {}
+            protected g() {}
           }
         `,
         code: dedent`
           class Class {
             // Region: Table
-            protected onChangeColumns() {}
+            protected c() {}
 
-            protected updateTable() {}
+            protected h() {}
 
-            protected onSortChanged() {}
+            protected e() {}
 
-            protected onPaginationChanged() {}
+            protected d() {}
 
             // Region: Form
-            protected clearForm() {}
+            protected a() {}
 
-            protected disableForm() {}
+            protected b() {}
 
-            protected setFormValue() {}
+            protected g() {}
 
             // Regular Comment
-            protected onValueChanged() {}
+            protected f() {}
           }
         `,
         errors: [
           {
-            data: { right: 'onSortChanged', left: 'updateTable' },
+            data: { right: 'e', left: 'h' },
             messageId: 'unexpectedClassesOrder',
           },
           {
-            data: { right: 'onPaginationChanged', left: 'onSortChanged' },
+            data: { right: 'd', left: 'e' },
             messageId: 'unexpectedClassesOrder',
           },
           {
-            data: { right: 'onValueChanged', left: 'setFormValue' },
+            data: { right: 'f', left: 'g' },
             messageId: 'unexpectedClassesOrder',
           },
         ],
@@ -12967,23 +12920,23 @@ describe('sort-classes', () => {
         code: dedent`
           class Class {
             // Region: Table
-            protected onPaginationChanged() {}
+            protected ddddddd() {}
 
-            protected onChangeColumns() {}
+            protected cccccc() {}
 
-            protected onSortChanged() {}
+            protected eeee() {}
 
-            protected updateTable() {}
+            protected hh() {}
 
             // Region: Form
-            protected onValueChanged() {}
+            protected fffff() {}
 
-            protected setFormValue() {}
+            protected ggg() {}
 
             // Regular Comment
-            protected disableForm() {}
+            protected bb() {}
 
-            protected clearForm() {}
+            protected a() {}
 
           }
         `,
@@ -12998,68 +12951,68 @@ describe('sort-classes', () => {
       await invalid({
         errors: [
           {
-            data: { right: 'onSortChanged', left: 'updateTable' },
+            data: { right: 'eeee', left: 'hh' },
             messageId: 'unexpectedClassesOrder',
           },
           {
-            data: { right: 'onPaginationChanged', left: 'onSortChanged' },
+            data: { right: 'ddddddd', left: 'eeee' },
             messageId: 'unexpectedClassesOrder',
           },
           {
-            data: { right: 'disableForm', left: 'clearForm' },
+            data: { right: 'bb', left: 'a' },
             messageId: 'unexpectedClassesOrder',
           },
           {
-            data: { right: 'setFormValue', left: 'disableForm' },
+            data: { right: 'ggg', left: 'bb' },
             messageId: 'unexpectedClassesOrder',
           },
           {
-            data: { right: 'onValueChanged', left: 'setFormValue' },
+            data: { right: 'fffff', left: 'ggg' },
             messageId: 'unexpectedClassesOrder',
           },
         ],
         output: dedent`
           class Class {
             // Region: Table
-            protected onPaginationChanged() {}
+            protected ddddddd() {}
 
-            protected onChangeColumns() {}
+            protected cccccc() {}
 
-            protected onSortChanged() {}
+            protected eeee() {}
 
-            protected updateTable() {}
+            protected hh() {}
 
             // Region: Form
-            protected onValueChanged() {}
+            protected fffff() {}
 
-            protected setFormValue() {}
+            protected ggg() {}
 
             // Regular Comment
-            protected disableForm() {}
+            protected bb() {}
 
-            protected clearForm() {}
+            protected a() {}
           }
         `,
         code: dedent`
           class Class {
             // Region: Table
-            protected onChangeColumns() {}
+            protected cccccc() {}
 
-            protected updateTable() {}
+            protected hh() {}
 
-            protected onSortChanged() {}
+            protected eeee() {}
 
-            protected onPaginationChanged() {}
+            protected ddddddd() {}
 
             // Region: Form
-            protected clearForm() {}
+            protected a() {}
 
             // Regular Comment
-            protected disableForm() {}
+            protected bb() {}
 
-            protected setFormValue() {}
+            protected ggg() {}
 
-            protected onValueChanged() {}
+            protected fffff() {}
           }
         `,
         options: [

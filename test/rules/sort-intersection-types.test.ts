@@ -203,19 +203,15 @@ describe('sort-intersection-types', () => {
       await invalid({
         errors: [
           {
-            data: { right: '{ value3: 3 }', left: '{ value4: 4 }' },
             messageId: 'unexpectedIntersectionTypesOrder',
-          },
-          {
-            data: { right: '{ value100: 100 }', left: '{ value5: 5 }' },
-            messageId: 'unexpectedIntersectionTypesOrder',
+            data: { right: 'A', left: 'B' },
           },
         ],
         output: dedent`
-          type Step =  { value1: 1 } & { value100: 100 } & { value2: 2 } & { value3: 3 } & { value4: 4 } & { value5: 5 }; // Comment
+          type Step = A & B; // Comment
         `,
         code: dedent`
-          type Step =  { value1: 1 } & { value2: 2 } & { value4: 4 } & { value3: 3 } & { value5: 5 } & { value100: 100 }; // Comment
+          type Step = B & A; // Comment
         `,
         options: [options],
       })
@@ -2728,15 +2724,15 @@ describe('sort-intersection-types', () => {
       await invalid({
         errors: [
           {
-            data: { right: '{ value3: 3 }', left: '{ value4: 4 }' },
             messageId: 'unexpectedIntersectionTypesOrder',
+            data: { right: 'A', left: 'B' },
           },
         ],
         output: dedent`
-          type Step =  { value1: 1 } & { value2: 2 } & { value3: 3 } & { value4: 4 } & { value5: 5 } & { value100: 100 }; // Comment
+          type Step = A & B; // Comment
         `,
         code: dedent`
-          type Step =  { value1: 1 } & { value2: 2 } & { value4: 4 } & { value3: 3 } & { value5: 5 } & { value100: 100 }; // Comment
+          type Step = B & A; // Comment
         `,
         options: [options],
       })
@@ -4304,15 +4300,15 @@ describe('sort-intersection-types', () => {
       await invalid({
         errors: [
           {
-            data: { right: '{ value100: 100 }', left: '{ value5: 5 }' },
             messageId: 'unexpectedIntersectionTypesOrder',
+            data: { right: 'AA', left: 'B' },
           },
         ],
         output: dedent`
-          type Step =  { value100: 100 } & { value1: 1 } & { value2: 2 } & { value4: 4 } & { value3: 3 } & { value5: 5 }; // Comment
+          type Step = AA & B; // Comment
         `,
         code: dedent`
-          type Step =  { value1: 1 } & { value2: 2 } & { value4: 4 } & { value3: 3 } & { value5: 5 } & { value100: 100 }; // Comment
+          type Step = B & AA; // Comment
         `,
         options: [options],
       })

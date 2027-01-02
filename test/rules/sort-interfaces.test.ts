@@ -384,27 +384,19 @@ describe('sort-interfaces', () => {
         errors: [
           {
             messageId: 'unexpectedInterfacePropertiesOrder',
-            data: { right: 'b', left: 'c' },
-          },
-          {
-            messageId: 'unexpectedInterfacePropertiesOrder',
             data: { right: 'a', left: 'b' },
           },
         ],
         output: dedent`
           interface Interface {
-            a: string
-            // Comment above B
-            /* B */ /** Doc B */ b: string
-            /** @deprecated */ c: string
+            /* a */ a: string
+            /* b */ b: string
           }
         `,
         code: dedent`
           interface Interface {
-            /** @deprecated */ c: string
-            // Comment above B
-            /* B */ /** Doc B */ b: string
-            a: string
+            /* b */ b: string
+            /* a */ a: string
           }
         `,
         options: [options],

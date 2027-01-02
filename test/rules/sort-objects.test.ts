@@ -1974,40 +1974,44 @@ describe('sort-objects', () => {
       await invalid({
         output: dedent`
           let Obj = {
-            // Part: 1
-            d: 'ddd',
-            e: 'ee',
-            // Part: 2
-            f: 'f',
-            // Part: 3
-            a: 'aaaaaa',
+            // Part: A
             // Not partition comment
-            b: 'bbbbb',
-            c: 'cccc',
+            bbb: 'bbb',
+            cc: 'cc',
+            d: 'd',
+            // Part: B
+            aaaa: 'aaaa',
+            e: 'e',
+            // Part: C
+            // Not partition comment
+            fff: 'fff',
+            gg: 'gg',
           }
         `,
         code: dedent`
           let Obj = {
-            // Part: 1
-            e: 'ee',
-            d: 'ddd',
-            // Part: 2
-            f: 'f',
-            // Part: 3
-            a: 'aaaaaa',
-            c: 'cccc',
+            // Part: A
+            cc: 'cc',
+            d: 'd',
             // Not partition comment
-            b: 'bbbbb',
+            bbb: 'bbb',
+            // Part: B
+            aaaa: 'aaaa',
+            e: 'e',
+            // Part: C
+            gg: 'gg',
+            // Not partition comment
+            fff: 'fff',
           }
         `,
         errors: [
           {
             messageId: 'unexpectedObjectsOrder',
-            data: { right: 'd', left: 'e' },
+            data: { right: 'bbb', left: 'd' },
           },
           {
             messageId: 'unexpectedObjectsOrder',
-            data: { right: 'b', left: 'c' },
+            data: { right: 'fff', left: 'gg' },
           },
         ],
         options: [
@@ -2041,41 +2045,41 @@ describe('sort-objects', () => {
     it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
-          let Object = {
+          let Obj = {
             /* Partition Comment */
-            // Part: 1
-            c: 'cc',
-            // Part: 2
-            a: 'aaaa',
-            b: 'bbb',
+            // Part: A
             d: 'd',
-            /* Part: 3 */
+            // Part: B
+            aaa: 'aaa',
+            bb: 'bb',
+            c: 'c',
+            /* Other */
             e: 'e',
           }
         `,
         code: dedent`
-          let Object = {
+          let Obj = {
             /* Partition Comment */
-            // Part: 1
-            c: 'cc',
-            // Part: 2
-            b: 'bbb',
-            a: 'aaaa',
+            // Part: A
             d: 'd',
-            /* Part: 3 */
+            // Part: B
+            aaa: 'aaa',
+            c: 'c',
+            bb: 'bb',
+            /* Other */
             e: 'e',
           }
         `,
-        errors: [
-          {
-            messageId: 'unexpectedObjectsOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
         options: [
           {
             ...options,
-            partitionByComment: ['Partition Comment', 'Part:'],
+            partitionByComment: ['Partition Comment', 'Part:', 'Other'],
+          },
+        ],
+        errors: [
+          {
+            messageId: 'unexpectedObjectsOrder',
+            data: { right: 'bb', left: 'c' },
           },
         ],
       })

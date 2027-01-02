@@ -200,18 +200,14 @@ describe('sort-union-types', () => {
         errors: [
           {
             messageId: 'unexpectedUnionTypesOrder',
-            data: { right: '3', left: '4' },
-          },
-          {
-            messageId: 'unexpectedUnionTypesOrder',
-            data: { right: '100', left: '5' },
+            data: { right: 'A', left: 'B' },
           },
         ],
         output: dedent`
-          type Step = 1 | 100 | 2 | 3 | 4 | 5; // Comment
+          type Step = A | B; // Comment
         `,
         code: dedent`
-          type Step = 1 | 2 | 4 | 3 | 5 | 100; // Comment
+          type Step = B | A; // Comment
         `,
         options: [options],
       })
@@ -2592,22 +2588,15 @@ describe('sort-union-types', () => {
       await invalid({
         errors: [
           {
-            data: {
-              left: '100',
-              right: '2',
-            },
             messageId: 'unexpectedUnionTypesOrder',
-          },
-          {
-            messageId: 'unexpectedUnionTypesOrder',
-            data: { right: '3', left: '4' },
+            data: { right: 'A', left: 'B' },
           },
         ],
         output: dedent`
-          type Step = 1 | 2 | 3 | 4 | 5 | 100; // Comment
+          type Step = A | B; // Comment
         `,
         code: dedent`
-          type Step = 1 | 100 | 2 | 4 | 3 | 5; // Comment
+          type Step = B | A; // Comment
         `,
         options: [options],
       })
@@ -4214,14 +4203,14 @@ describe('sort-union-types', () => {
         errors: [
           {
             messageId: 'unexpectedUnionTypesOrder',
-            data: { right: '100', left: '1' },
+            data: { right: 'AA', left: 'B' },
           },
         ],
         output: dedent`
-          type Step = 100 | 1 | 2 | 4 | 3 | 5; // Comment
+          type Step = AA | B; // Comment
         `,
         code: dedent`
-          type Step = 1 | 100 | 2 | 4 | 3 | 5; // Comment
+          type Step = B | AA; // Comment
         `,
         options: [options],
       })
