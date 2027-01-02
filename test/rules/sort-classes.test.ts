@@ -2202,6 +2202,63 @@ describe('sort-classes', () => {
       })
     })
 
+    it('treats every comment as partition boundary when set to true', async () => {
+      await valid({
+        code: dedent`
+          class Class {
+            // Comment
+            b() {}
+            // Other comment
+            a() {}
+          }
+        `,
+        options: [{ partitionByComment: true, type: 'alphabetical' }],
+      })
+    })
+
+    it('supports multiple partition comment patterns', async () => {
+      await invalid({
+        output: dedent`
+          class Class {
+            /* Partition Comment */
+            // Part: A
+            d() {}
+            // Part: B
+            aaa() {}
+            bb() {}
+            c() {}
+            /* Other */
+            e() {}
+          }
+        `,
+        code: dedent`
+          class Class {
+            /* Partition Comment */
+            // Part: A
+            d() {}
+            // Part: B
+            aaa() {}
+            c() {}
+            bb() {}
+            /* Other */
+            e() {}
+          }
+        `,
+        options: [
+          {
+            partitionByComment: ['Partition Comment', 'Part:', 'Other'],
+            type: 'alphabetical',
+          },
+        ],
+        errors: [
+          {
+            messageId: 'unexpectedClassesOrder',
+            data: { right: 'bb', left: 'c' },
+          },
+        ],
+      })
+    })
+
     it('supports regex patterns for partition comments', async () => {
       await valid({
         code: dedent`

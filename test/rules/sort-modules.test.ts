@@ -13118,6 +13118,57 @@ describe('sort-modules', () => {
       })
     })
 
+    it('treats every comment as partition boundary when set to true', async () => {
+      await valid({
+        code: dedent`
+          // Comment
+          function b() {}
+          // Other comment
+          function a() {}
+        `,
+        options: [{ partitionByComment: true, type: 'alphabetical' }],
+      })
+    })
+
+    it('supports multiple partition comment patterns', async () => {
+      await invalid({
+        output: dedent`
+          /* Partition Comment */
+          // Part: A
+          function d() {}
+          // Part: B
+          function aaa() {}
+          function bb() {}
+          function c() {}
+          /* Other */
+          function e() {}
+        `,
+        code: dedent`
+          /* Partition Comment */
+          // Part: A
+          function d() {}
+          // Part: B
+          function aaa() {}
+          function c() {}
+          function bb() {}
+          /* Other */
+          function e() {}
+        `,
+        options: [
+          {
+            partitionByComment: ['Partition Comment', 'Part:', 'Other'],
+            type: 'alphabetical',
+          },
+        ],
+        errors: [
+          {
+            messageId: 'unexpectedModulesOrder',
+            data: { right: 'bb', left: 'c' },
+          },
+        ],
+      })
+    })
+
     it('supports regex patterns for partition comments', async () => {
       await valid({
         code: dedent`

@@ -298,6 +298,65 @@ describe('sort-exports', () => {
       })
     })
 
+    it('ignores block comments when line comments are specified', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedExportsOrder',
+            data: { right: './a', left: './b' },
+          },
+        ],
+        output: dedent`
+          /* Comment */
+          export * from './a'
+          export * from './b'
+        `,
+        code: dedent`
+          export * from './b'
+          /* Comment */
+          export * from './a'
+        `,
+        options: [{ ...options, partitionByComment: { line: true } }],
+      })
+    })
+
+    it('uses line comments as partition boundaries', async () => {
+      await valid({
+        code: dedent`
+          export * from './b'
+          // Comment
+          export * from './a'
+        `,
+        options: [{ ...options, partitionByComment: { line: true } }],
+      })
+    })
+
+    it('matches specific line comment patterns', async () => {
+      await valid({
+        code: dedent`
+          export * from './c'
+          // b
+          export * from './b'
+          // a
+          export * from './a'
+        `,
+        options: [{ ...options, partitionByComment: { line: ['a', 'b'] } }],
+      })
+    })
+
+    it('supports regex patterns for line comments', async () => {
+      await valid({
+        code: dedent`
+          export * from './b'
+          // I am a partition comment because I don't have f o o
+          export * from './a'
+        `,
+        options: [
+          { ...options, partitionByComment: { line: ['^(?!.*foo).*$'] } },
+        ],
+      })
+    })
+
     it('ignores line comments when block comments are specified', async () => {
       await invalid({
         options: [

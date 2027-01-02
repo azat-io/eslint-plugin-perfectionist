@@ -430,6 +430,21 @@ describe('sort-named-imports', () => {
       })
     })
 
+    it('supports regex patterns for partition comments', async () => {
+      await valid({
+        code: dedent`
+          import {
+            E,
+            F,
+            // I am a partition comment because I don't have f o o
+            A,
+            B
+          } from 'module'
+        `,
+        options: [{ ...options, partitionByComment: ['^(?!.*foo).*$'] }],
+      })
+    })
+
     it('ignores block comments when line comments are specified', async () => {
       await invalid({
         options: [

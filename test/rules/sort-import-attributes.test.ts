@@ -418,40 +418,264 @@ describe('sort-import-attributes', () => {
 
     it('creates partitions based on matching comments', async () => {
       await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedImportAttributesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-          {
-            messageId: 'unexpectedImportAttributesOrder',
-            data: { right: 'c', left: 'd' },
-          },
-        ],
         output: dedent`
           import data from 'module' with {
-            a: 'a',
-            b: 'b',
-            // Part: Section
-            c: 'c',
+            // Part: A
+            // Not partition comment
+            bbb: 'bbb',
+            cc: 'cc',
             d: 'd',
+            // Part: B
+            aaaa: 'aaaa',
+            e: 'e',
+            // Part: C
+            // Not partition comment
+            fff: 'fff',
+            gg: 'gg',
           }
         `,
         code: dedent`
           import data from 'module' with {
-            b: 'b',
-            a: 'a',
-            // Part: Section
+            // Part: A
+            cc: 'cc',
             d: 'd',
-            c: 'c',
+            // Not partition comment
+            bbb: 'bbb',
+            // Part: B
+            aaaa: 'aaaa',
+            e: 'e',
+            // Part: C
+            gg: 'gg',
+            // Not partition comment
+            fff: 'fff',
           }
         `,
+        errors: [
+          {
+            messageId: 'unexpectedImportAttributesOrder',
+            data: { right: 'bbb', left: 'd' },
+          },
+          {
+            messageId: 'unexpectedImportAttributesOrder',
+            data: { right: 'fff', left: 'gg' },
+          },
+        ],
         options: [
           {
             ...options,
             partitionByComment: '^Part',
             newlinesBetween: 'ignore',
           },
+        ],
+      })
+    })
+
+    it('treats every comment as partition boundary when set to true', async () => {
+      await valid({
+        code: dedent`
+          import data from 'module' with {
+            // Comment
+            b: 'b',
+            // Other comment
+            a: 'a'
+          }
+        `,
+        options: [{ ...options, partitionByComment: true }],
+      })
+    })
+
+    it('supports multiple partition comment patterns', async () => {
+      await invalid({
+        output: dedent`
+          import data from 'module' with {
+            /* Partition Comment */
+            // Part: A
+            d: 'd',
+            // Part: B
+            aaa: 'aaa',
+            bb: 'bb',
+            c: 'c',
+            /* Other */
+            e: 'e',
+          }
+        `,
+        code: dedent`
+          import data from 'module' with {
+            /* Partition Comment */
+            // Part: A
+            d: 'd',
+            // Part: B
+            aaa: 'aaa',
+            c: 'c',
+            bb: 'bb',
+            /* Other */
+            e: 'e',
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedImportAttributesOrder',
+            data: { right: 'bb', left: 'c' },
+          },
+        ],
+        options: [
+          {
+            ...options,
+            partitionByComment: ['Partition Comment', 'Part:', 'Other'],
+          },
+        ],
+      })
+    })
+
+    it('supports regex patterns for partition comments', async () => {
+      await valid({
+        code: dedent`
+          import data from 'module' with {
+            e: 'e',
+            f: 'f',
+            // I am a partition comment because I don't have f o o
+            a: 'a',
+            b: 'b'
+          }
+        `,
+        options: [{ ...options, partitionByComment: ['^(?!.*foo).*$'] }],
+      })
+    })
+
+    it('ignores block comments when line comments are specified', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedImportAttributesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          import data from 'module' with {
+            /* Comment */
+            a: 'a',
+            b: 'b'
+          }
+        `,
+        code: dedent`
+          import data from 'module' with {
+            b: 'b',
+            /* Comment */
+            a: 'a'
+          }
+        `,
+        options: [{ ...options, partitionByComment: { line: true } }],
+      })
+    })
+
+    it('uses line comments as partition boundaries', async () => {
+      await valid({
+        code: dedent`
+          import data from 'module' with {
+            b: 'b',
+            // Comment
+            a: 'a'
+          }
+        `,
+        options: [{ ...options, partitionByComment: { line: true } }],
+      })
+    })
+
+    it('matches specific line comment patterns', async () => {
+      await valid({
+        code: dedent`
+          import data from 'module' with {
+            c: 'c',
+            // b
+            b: 'b',
+            // a
+            a: 'a'
+          }
+        `,
+        options: [{ ...options, partitionByComment: { line: ['a', 'b'] } }],
+      })
+    })
+
+    it('supports regex patterns for line comments', async () => {
+      await valid({
+        code: dedent`
+          import data from 'module' with {
+            b: 'b',
+            // I am a partition comment because I don't have f o o
+            a: 'a'
+          }
+        `,
+        options: [
+          { ...options, partitionByComment: { line: ['^(?!.*foo).*$'] } },
+        ],
+      })
+    })
+
+    it('ignores line comments when block comments are specified', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedImportAttributesOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          import data from 'module' with {
+            // Comment
+            a: 'a',
+            b: 'b'
+          }
+        `,
+        code: dedent`
+          import data from 'module' with {
+            b: 'b',
+            // Comment
+            a: 'a'
+          }
+        `,
+        options: [{ ...options, partitionByComment: { block: true } }],
+      })
+    })
+
+    it('uses block comments as partition boundaries', async () => {
+      await valid({
+        code: dedent`
+          import data from 'module' with {
+            b: 'b',
+            /* Comment */
+            a: 'a'
+          }
+        `,
+        options: [{ ...options, partitionByComment: { block: true } }],
+      })
+    })
+
+    it('matches specific block comment patterns', async () => {
+      await valid({
+        code: dedent`
+          import data from 'module' with {
+            c: 'c',
+            /* b */
+            b: 'b',
+            /* a */
+            a: 'a'
+          }
+        `,
+        options: [{ ...options, partitionByComment: { block: ['a', 'b'] } }],
+      })
+    })
+
+    it('supports regex patterns for block comments', async () => {
+      await valid({
+        code: dedent`
+          import data from 'module' with {
+            b: 'b',
+            /* I am a partition comment because I don't have f o o */
+            a: 'a'
+          }
+        `,
+        options: [
+          { ...options, partitionByComment: { block: ['^(?!.*foo).*$'] } },
         ],
       })
     })
