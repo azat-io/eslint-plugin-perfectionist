@@ -101,7 +101,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('allows to use partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         errors: [
           {
@@ -160,7 +160,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('allows to use all comments as parts', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           export {
@@ -179,7 +179,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('allows to use multiple partition comments', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           export {
@@ -222,7 +222,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('allows to use regex for partition comments', async () => {
+    it('supports regex patterns for partition comments', async () => {
       await valid({
         code: dedent`
           export {
@@ -242,7 +242,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('ignores block comments when partitioning by line comments', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -275,7 +275,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('treats all line comments as partitions with object config', async () => {
+    it('uses line comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -295,7 +295,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('uses specific line comments as partitions with object config', async () => {
+    it('matches specific line comment patterns', async () => {
       await valid({
         options: [
           {
@@ -317,7 +317,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('matches line comments by regex with object config', async () => {
+    it('supports regex patterns for line comments', async () => {
       await valid({
         options: [
           {
@@ -337,7 +337,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('ignores line comments when partitioning by block comments', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -370,7 +370,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('treats all block comments as partitions with object config', async () => {
+    it('uses block comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -390,7 +390,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('uses specific block comments as partitions with object config', async () => {
+    it('matches specific block comment patterns', async () => {
       await valid({
         options: [
           {
@@ -412,7 +412,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('matches block comments by regex with object config', async () => {
+    it('supports regex patterns for block comments', async () => {
       await valid({
         options: [
           {
@@ -2031,7 +2031,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('allows to use partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         errors: [
           {
@@ -2090,7 +2090,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('allows to use all comments as parts', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           export {
@@ -2109,7 +2109,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('allows to use multiple partition comments', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           export {
@@ -2152,7 +2152,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('allows to use regex for partition comments', async () => {
+    it('supports regex patterns for partition comments', async () => {
       await valid({
         code: dedent`
           export {
@@ -2172,7 +2172,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('ignores block comments when partitioning by line comments', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -2205,7 +2205,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('treats all line comments as partitions with object config', async () => {
+    it('uses line comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -2225,7 +2225,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('uses specific line comments as partitions with object config', async () => {
+    it('matches specific line comment patterns', async () => {
       await valid({
         options: [
           {
@@ -2247,7 +2247,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('matches line comments by regex with object config', async () => {
+    it('supports regex patterns for line comments', async () => {
       await valid({
         options: [
           {
@@ -2267,7 +2267,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('ignores line comments when partitioning by block comments', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -2300,7 +2300,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('treats all block comments as partitions with object config', async () => {
+    it('uses block comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -2320,7 +2320,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('uses specific block comments as partitions with object config', async () => {
+    it('matches specific block comment patterns', async () => {
       await valid({
         options: [
           {
@@ -2342,7 +2342,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('matches block comments by regex with object config', async () => {
+    it('supports regex patterns for block comments', async () => {
       await valid({
         options: [
           {
@@ -3308,7 +3308,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('allows to use partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         errors: [
           {
@@ -3367,7 +3367,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('allows to use all comments as parts', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           export {
@@ -3386,7 +3386,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('allows to use multiple partition comments', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           export {
@@ -3429,7 +3429,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('allows to use regex for partition comments', async () => {
+    it('supports regex patterns for partition comments', async () => {
       await valid({
         code: dedent`
           export {
@@ -3449,7 +3449,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('ignores block comments when partitioning by line comments', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         errors: [
           {
@@ -3482,7 +3482,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('treats all line comments as partitions with object config', async () => {
+    it('uses line comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -3502,7 +3502,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('uses specific line comments as partitions with object config', async () => {
+    it('matches specific line comment patterns', async () => {
       await valid({
         options: [
           {
@@ -3524,7 +3524,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('matches line comments by regex with object config', async () => {
+    it('supports regex patterns for line comments', async () => {
       await valid({
         options: [
           {
@@ -3544,7 +3544,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('ignores line comments when partitioning by block comments', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -3577,7 +3577,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('treats all block comments as partitions with object config', async () => {
+    it('uses block comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -3597,7 +3597,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('uses specific block comments as partitions with object config', async () => {
+    it('matches specific block comment patterns', async () => {
       await valid({
         options: [
           {
@@ -3619,7 +3619,7 @@ describe('sort-named-exports', () => {
       })
     })
 
-    it('matches block comments by regex with object config', async () => {
+    it('supports regex patterns for block comments', async () => {
       await valid({
         options: [
           {

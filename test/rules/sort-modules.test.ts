@@ -13051,7 +13051,7 @@ describe('sort-modules', () => {
       })
     })
 
-    it('handles partition comments correctly', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           // Ignore this comment

@@ -1445,7 +1445,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           type Type = {
@@ -1498,7 +1498,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use all comments as parts', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           type Type = {
@@ -1517,7 +1517,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use multiple partition comments', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           type Type = {
@@ -1560,7 +1560,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use regex for partition comments', async () => {
+    it('supports regex patterns for partition comments', async () => {
       await valid({
         code: dedent`
           type Type = {
@@ -1580,7 +1580,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('ignores block comments', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -1613,7 +1613,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use all line comments as parts', async () => {
+    it('uses line comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -1633,7 +1633,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use multiple partition line comments', async () => {
+    it('matches specific line comment patterns', async () => {
       await valid({
         code: dedent`
           type Type = {
@@ -1655,7 +1655,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use regex for partition line comments', async () => {
+    it('supports regex patterns for line comments', async () => {
       await valid({
         code: dedent`
           type Type = {
@@ -1675,7 +1675,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('ignores line comments', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -1708,7 +1708,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use all block comments as parts', async () => {
+    it('uses block comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -1728,7 +1728,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use multiple partition block comments', async () => {
+    it('matches specific block comment patterns', async () => {
       await valid({
         code: dedent`
           type Type = {
@@ -1750,7 +1750,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use regex for partition block comments', async () => {
+    it('supports regex patterns for block comments', async () => {
       await valid({
         code: dedent`
           type Type = {
@@ -5274,7 +5274,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           type Type = {
@@ -5327,7 +5327,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use all comments as parts', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           type Type = {
@@ -5346,7 +5346,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use multiple partition comments', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           type Type = {
@@ -5389,7 +5389,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use regex for partition comments', async () => {
+    it('supports regex patterns for partition comments', async () => {
       await valid({
         code: dedent`
           type Type = {
@@ -5409,7 +5409,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('ignores block comments', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -5442,7 +5442,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use all line comments as parts', async () => {
+    it('uses line comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -5462,7 +5462,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use multiple partition line comments', async () => {
+    it('matches specific line comment patterns', async () => {
       await valid({
         code: dedent`
           type Type = {
@@ -5484,7 +5484,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use regex for partition line comments', async () => {
+    it('supports regex patterns for line comments', async () => {
       await valid({
         code: dedent`
           type Type = {
@@ -5504,7 +5504,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('ignores line comments', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -5537,7 +5537,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use all block comments as parts', async () => {
+    it('uses block comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -5557,7 +5557,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use multiple partition block comments', async () => {
+    it('matches specific block comment patterns', async () => {
       await valid({
         code: dedent`
           type Type = {
@@ -5579,7 +5579,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use regex for partition block comments', async () => {
+    it('supports regex patterns for block comments', async () => {
       await valid({
         code: dedent`
           type Type = {
@@ -7636,7 +7636,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           type Type = {
@@ -7685,7 +7685,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use all comments as parts', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           type Type = {
@@ -7704,7 +7704,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use multiple partition comments', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           type Type = {
@@ -7747,7 +7747,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use regex for partition comments', async () => {
+    it('supports regex patterns for partition comments', async () => {
       await valid({
         code: dedent`
           type Type = {
@@ -7767,7 +7767,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('ignores block comments', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -7800,7 +7800,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use all line comments as parts', async () => {
+    it('uses line comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -7820,7 +7820,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use multiple partition line comments', async () => {
+    it('matches specific line comment patterns', async () => {
       await valid({
         code: dedent`
           type Type = {
@@ -7842,7 +7842,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use regex for partition line comments', async () => {
+    it('supports regex patterns for line comments', async () => {
       await valid({
         code: dedent`
           type Type = {
@@ -7862,7 +7862,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('ignores line comments', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -7895,7 +7895,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use all block comments as parts', async () => {
+    it('uses block comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -7915,7 +7915,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use multiple partition block comments', async () => {
+    it('matches specific block comment patterns', async () => {
       await valid({
         code: dedent`
           type Type = {
@@ -7937,7 +7937,7 @@ describe('sort-object-types', () => {
       })
     })
 
-    it('allows to use regex for partition block comments', async () => {
+    it('supports regex patterns for block comments', async () => {
       await valid({
         code: dedent`
           type Type = {

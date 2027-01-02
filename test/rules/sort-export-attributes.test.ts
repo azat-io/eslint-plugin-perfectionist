@@ -373,7 +373,7 @@ describe('sort-export-attributes', () => {
       })
     })
 
-    it('allows partitioning by comment patterns', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         errors: [
           {
@@ -1036,7 +1036,7 @@ describe('sort-export-attributes', () => {
       })
     })
 
-    it('allows partitioning by comment patterns', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         errors: [
           {
@@ -1311,7 +1311,7 @@ describe('sort-export-attributes', () => {
       })
     })
 
-    it('allows partitioning by comment patterns', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         errors: [
           {

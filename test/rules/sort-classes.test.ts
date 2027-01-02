@@ -2149,7 +2149,7 @@ describe('sort-classes', () => {
       })
     })
 
-    it('sorts class members with partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await valid({
         code: dedent`
           class Class {
@@ -8473,7 +8473,7 @@ describe('sort-classes', () => {
       })
     })
 
-    it('sorts class members with partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await valid({
         code: dedent`
           class Class {
@@ -12962,7 +12962,7 @@ describe('sort-classes', () => {
       })
     })
 
-    it('sorts class members with partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await valid({
         code: dedent`
           class Class {
@@ -17407,7 +17407,7 @@ describe('sort-classes', () => {
       })
     })
 
-    it('handles partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           class Class {
@@ -17478,7 +17478,7 @@ describe('sort-classes', () => {
       })
     })
 
-    it('allows to use regex for partition comments', async () => {
+    it('supports regex patterns for partition comments', async () => {
       await valid({
         code: dedent`
           class Class {
@@ -17498,7 +17498,7 @@ describe('sort-classes', () => {
       })
     })
 
-    it('ignores block comments', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         errors: [
           {
@@ -17530,7 +17530,7 @@ describe('sort-classes', () => {
       })
     })
 
-    it('allows to use all comments as parts', async () => {
+    it('uses line comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -17549,7 +17549,7 @@ describe('sort-classes', () => {
       })
     })
 
-    it('allows to use multiple partition comments', async () => {
+    it('matches specific line comment patterns', async () => {
       await valid({
         code: dedent`
           class Class {
@@ -17570,7 +17570,7 @@ describe('sort-classes', () => {
       })
     })
 
-    it('allows to use regex for partition comments with line option', async () => {
+    it('supports regex patterns for line comments', async () => {
       await valid({
         code: dedent`
           class Class {
@@ -17589,7 +17589,7 @@ describe('sort-classes', () => {
       })
     })
 
-    it('ignores line comments', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         errors: [
           {
@@ -17621,7 +17621,7 @@ describe('sort-classes', () => {
       })
     })
 
-    it('allows to use all comments as parts with block option', async () => {
+    it('uses block comments as partition boundaries', async () => {
       await valid({
         code: dedent`
           class Class {
@@ -17640,7 +17640,7 @@ describe('sort-classes', () => {
       })
     })
 
-    it('allows to use multiple partition comments with block option', async () => {
+    it('matches specific block comment patterns', async () => {
       await valid({
         code: dedent`
           class Class {
@@ -17661,7 +17661,7 @@ describe('sort-classes', () => {
       })
     })
 
-    it('allows to use regex for partition comments with block option', async () => {
+    it('supports regex patterns for block comments', async () => {
       await valid({
         code: dedent`
           class Class {

@@ -724,7 +724,7 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('allows to use partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           type T =
@@ -824,7 +824,7 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('allows to use all comments as parts', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           type T =
@@ -842,7 +842,7 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('allows to use multiple partition comments', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           type T =
@@ -883,7 +883,7 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('allows to use regex for partition comments', async () => {
+    it('supports regex patterns for partition comments', async () => {
       await valid({
         code: dedent`
           type T =
@@ -2941,7 +2941,7 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('allows to use partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           type T =
@@ -3041,7 +3041,7 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('allows to use all comments as parts', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           type T =
@@ -3059,7 +3059,7 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('allows to use multiple partition comments', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           type T =
@@ -3100,7 +3100,7 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('allows to use regex for partition comments', async () => {
+    it('supports regex patterns for partition comments', async () => {
       await valid({
         code: dedent`
           type T =
@@ -4517,7 +4517,7 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('allows to use partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           type T =
@@ -4617,7 +4617,7 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('allows to use all comments as parts', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           type T =
@@ -4635,7 +4635,7 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('allows to use multiple partition comments', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           type T =
@@ -4676,7 +4676,7 @@ describe('sort-intersection-types', () => {
       })
     })
 
-    it('allows to use regex for partition comments', async () => {
+    it('supports regex patterns for partition comments', async () => {
       await valid({
         code: dedent`
           type T =

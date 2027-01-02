@@ -1314,7 +1314,7 @@ describe('sort-heritage-clauses', () => {
       })
     })
 
-    it('sorts heritageClauses within partition comment boundaries', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           class Class implements
@@ -1367,7 +1367,7 @@ describe('sort-heritage-clauses', () => {
       })
     })
 
-    it('treats all comments as partition boundaries', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           class Class implements
@@ -1449,7 +1449,7 @@ describe('sort-heritage-clauses', () => {
       })
     })
 
-    it('ignores block comments when line comments are partition boundaries', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         errors: [
           {
@@ -1524,7 +1524,7 @@ describe('sort-heritage-clauses', () => {
       })
     })
 
-    it('supports regex patterns for line comment partitions', async () => {
+    it('supports regex patterns for line comments', async () => {
       await valid({
         code: dedent`
           class Class implements
@@ -1544,7 +1544,7 @@ describe('sort-heritage-clauses', () => {
       })
     })
 
-    it('ignores line comments when block comments are partition boundaries', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         errors: [
           {
@@ -1619,7 +1619,7 @@ describe('sort-heritage-clauses', () => {
       })
     })
 
-    it('supports regex patterns for block comment partitions', async () => {
+    it('supports regex patterns for block comments', async () => {
       await valid({
         code: dedent`
           class Class implements

@@ -1970,7 +1970,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows using partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           let Obj = {
@@ -2019,7 +2019,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows treating all comments as partitions', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -2038,7 +2038,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows using multiple partition comments', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           let Object = {
@@ -2081,7 +2081,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows using regex patterns for partition comments', async () => {
+    it('supports regex patterns for partition comments', async () => {
       await valid({
         code: dedent`
           let obj = {
@@ -2101,7 +2101,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('ignores block comments when using line partition option', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -2134,7 +2134,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('treats line comments as partitions when line option is enabled', async () => {
+    it('uses line comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -2154,7 +2154,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows multiple line partition comments with specific patterns', async () => {
+    it('matches specific line comment patterns', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -2176,7 +2176,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows regex patterns for line partition comments', async () => {
+    it('supports regex patterns for line comments', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -2196,7 +2196,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('ignores line comments when using block partition option', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -2229,7 +2229,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('treats block comments as partitions when block option is enabled', async () => {
+    it('uses block comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -2249,7 +2249,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows multiple block partition comments with specific patterns', async () => {
+    it('matches specific block comment patterns', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -2271,7 +2271,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows regex patterns for block partition comments', async () => {
+    it('supports regex patterns for block comments', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -6941,7 +6941,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows using partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           let Obj = {
@@ -6990,7 +6990,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows treating all comments as partitions', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -7009,7 +7009,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows using multiple partition comments', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           let Object = {
@@ -7052,7 +7052,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows using regex patterns for partition comments', async () => {
+    it('supports regex patterns for partition comments', async () => {
       await valid({
         code: dedent`
           let obj = {
@@ -7072,7 +7072,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('ignores block comments when using line partition option', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -7105,7 +7105,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('treats line comments as partitions when line option is enabled', async () => {
+    it('uses line comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -7125,7 +7125,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows multiple line partition comments with specific patterns', async () => {
+    it('matches specific line comment patterns', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -7147,7 +7147,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows regex patterns for line partition comments', async () => {
+    it('supports regex patterns for line comments', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -7167,7 +7167,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('ignores line comments when using block partition option', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -7200,7 +7200,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('treats block comments as partitions when block option is enabled', async () => {
+    it('uses block comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -7220,7 +7220,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows multiple block partition comments with specific patterns', async () => {
+    it('matches specific block comment patterns', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -7242,7 +7242,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows regex patterns for block partition comments', async () => {
+    it('supports regex patterns for block comments', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -9790,7 +9790,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows using partition comments', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           let Obj = {
@@ -9839,7 +9839,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows treating all comments as partitions', async () => {
+    it('treats every comment as partition boundary when set to true', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -9858,7 +9858,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows using multiple partition comments', async () => {
+    it('supports multiple partition comment patterns', async () => {
       await invalid({
         output: dedent`
           let Object = {
@@ -9901,7 +9901,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows using regex patterns for partition comments', async () => {
+    it('supports regex patterns for partition comments', async () => {
       await valid({
         code: dedent`
           let obj = {
@@ -9921,7 +9921,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('ignores block comments when using line partition option', async () => {
+    it('ignores block comments when line comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -9954,7 +9954,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('treats line comments as partitions when line option is enabled', async () => {
+    it('uses line comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -9974,7 +9974,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows multiple line partition comments with specific patterns', async () => {
+    it('matches specific line comment patterns', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -9996,7 +9996,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows regex patterns for line partition comments', async () => {
+    it('supports regex patterns for line comments', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -10016,7 +10016,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('ignores line comments when using block partition option', async () => {
+    it('ignores line comments when block comments are specified', async () => {
       await invalid({
         options: [
           {
@@ -10049,7 +10049,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('treats block comments as partitions when block option is enabled', async () => {
+    it('uses block comments as partition boundaries', async () => {
       await valid({
         options: [
           {
@@ -10069,7 +10069,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows multiple block partition comments with specific patterns', async () => {
+    it('matches specific block comment patterns', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -10091,7 +10091,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('allows regex patterns for block partition comments', async () => {
+    it('supports regex patterns for block comments', async () => {
       await valid({
         code: dedent`
           let Obj = {
@@ -12327,7 +12327,7 @@ describe('sort-objects', () => {
       })
     })
 
-    it('respects partition comments when sorting', async () => {
+    it('creates partitions based on matching comments', async () => {
       await invalid({
         output: dedent`
           let obj = {
