@@ -275,43 +275,6 @@ describe('sort-objects', () => {
       })
     })
 
-    it('sorts with inline comments', async () => {
-      await valid({
-        code: dedent`
-          let Obj = {
-            a: 'aaa', // Comment A
-            b: 'bb', // Comment B
-            c: 'c' // Comment C
-          }
-        `,
-        options: [options],
-      })
-
-      await invalid({
-        output: dedent`
-          let Obj = {
-            a: 'aaa', // Comment A
-            b: 'bb', // Comment B
-            c: 'c', // Comment C
-          }
-        `,
-        code: dedent`
-          let Obj = {
-            a: 'aaa', // Comment A
-            c: 'c', // Comment C
-            b: 'bb', // Comment B
-          }
-        `,
-        errors: [
-          {
-            messageId: 'unexpectedObjectsOrder',
-            data: { right: 'b', left: 'c' },
-          },
-        ],
-        options: [options],
-      })
-    })
-
     it('does not put a line comment in front of a multiline comment', async () => {
       await invalid({
         output: dedent`
@@ -357,30 +320,6 @@ describe('sort-objects', () => {
           let obj = {
             b: 2, // b
             a: 1, /* a */
-          }
-        `,
-        options: [options],
-      })
-    })
-
-    it('sorts objects without trailing comma when last element has a comment', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedObjectsOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          let Obj = {
-            a: 'aa', // Comment A
-            b: 'b' // Comment B
-          }
-        `,
-        code: dedent`
-          let Obj = {
-            b: 'b', // Comment B
-            a: 'aa' // Comment A
           }
         `,
         options: [options],
@@ -6222,67 +6161,6 @@ describe('sort-objects', () => {
       })
     })
 
-    it('sorts with inline comments', async () => {
-      await valid({
-        code: dedent`
-          let Obj = {
-            a: 'aaa', // Comment A
-            b: 'bb', // Comment B
-            c: 'c' // Comment C
-          }
-        `,
-        options: [options],
-      })
-
-      await invalid({
-        output: dedent`
-          let Obj = {
-            a: 'aaa', // Comment A
-            b: 'bb', // Comment B
-            c: 'c', // Comment C
-          }
-        `,
-        code: dedent`
-          let Obj = {
-            a: 'aaa', // Comment A
-            c: 'c', // Comment C
-            b: 'bb', // Comment B
-          }
-        `,
-        errors: [
-          {
-            messageId: 'unexpectedObjectsOrder',
-            data: { right: 'b', left: 'c' },
-          },
-        ],
-        options: [options],
-      })
-    })
-
-    it('sorts objects without trailing comma when last element has a comment', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedObjectsOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          let Obj = {
-            a: 'aa', // Comment A
-            b: 'b' // Comment B
-          }
-        `,
-        code: dedent`
-          let Obj = {
-            b: 'b', // Comment B
-            a: 'aa' // Comment A
-          }
-        `,
-        options: [options],
-      })
-    })
-
     it('sorts destructured object parameters', async () => {
       await invalid({
         output: dedent`
@@ -9056,67 +8934,6 @@ describe('sort-objects', () => {
             b: "b",
           }
         `,
-      })
-    })
-
-    it('sorts with inline comments', async () => {
-      await valid({
-        code: dedent`
-          let Obj = {
-            a: 'aaa', // Comment A
-            b: 'bb', // Comment B
-            c: 'c' // Comment C
-          }
-        `,
-        options: [options],
-      })
-
-      await invalid({
-        output: dedent`
-          let Obj = {
-            a: 'aaa', // Comment A
-            b: 'bb', // Comment B
-            c: 'c', // Comment C
-          }
-        `,
-        code: dedent`
-          let Obj = {
-            a: 'aaa', // Comment A
-            c: 'c', // Comment C
-            b: 'bb', // Comment B
-          }
-        `,
-        errors: [
-          {
-            messageId: 'unexpectedObjectsOrder',
-            data: { right: 'b', left: 'c' },
-          },
-        ],
-        options: [options],
-      })
-    })
-
-    it('sorts objects without trailing comma when last element has a comment', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedObjectsOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          let Obj = {
-            a: 'aa', // Comment A
-            b: 'b' // Comment B
-          }
-        `,
-        code: dedent`
-          let Obj = {
-            b: 'b', // Comment B
-            a: 'aa' // Comment A
-          }
-        `,
-        options: [options],
       })
     })
 

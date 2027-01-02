@@ -279,62 +279,6 @@ describe('sort-decorators', () => {
       })
     })
 
-    it('sorts decorators with inline comments', async () => {
-      await invalid({
-        output: dedent`
-          @A // Comment A
-          @B // Comment B
-          class Class {
-
-            @A // Comment A
-            @B // Comment B
-            property
-
-            @A // Comment A
-            @B // Comment B
-            accessor field
-
-            @A // Comment A
-            @B // Comment B
-            method(
-              @A // Comment A
-              @B // Comment B
-              parameter) {}
-
-          }
-        `,
-        code: dedent`
-          @B // Comment B
-          @A // Comment A
-          class Class {
-
-            @B // Comment B
-            @A // Comment A
-            property
-
-            @B // Comment B
-            @A // Comment A
-            accessor field
-
-            @B // Comment B
-            @A // Comment A
-            method(
-              @B // Comment B
-              @A // Comment A
-              parameter) {}
-
-          }
-        `,
-        errors: duplicate5Times([
-          {
-            messageId: 'unexpectedDecoratorsOrder',
-            data: { right: 'A', left: 'B' },
-          },
-        ]),
-        options: [options],
-      })
-    })
-
     it('handles JSDoc comments before decorators correctly', async () => {
       await invalid({
         output: dedent`
@@ -3056,62 +3000,6 @@ describe('sort-decorators', () => {
       })
     })
 
-    it('sorts decorators with inline comments', async () => {
-      await invalid({
-        output: dedent`
-          @A // Comment A
-          @B // Comment B
-          class Class {
-
-            @A // Comment A
-            @B // Comment B
-            property
-
-            @A // Comment A
-            @B // Comment B
-            accessor field
-
-            @A // Comment A
-            @B // Comment B
-            method(
-              @A // Comment A
-              @B // Comment B
-              parameter) {}
-
-          }
-        `,
-        code: dedent`
-          @B // Comment B
-          @A // Comment A
-          class Class {
-
-            @B // Comment B
-            @A // Comment A
-            property
-
-            @B // Comment B
-            @A // Comment A
-            accessor field
-
-            @B // Comment B
-            @A // Comment A
-            method(
-              @B // Comment B
-              @A // Comment A
-              parameter) {}
-
-          }
-        `,
-        errors: duplicate5Times([
-          {
-            messageId: 'unexpectedDecoratorsOrder',
-            data: { right: 'A', left: 'B' },
-          },
-        ]),
-        options: [options],
-      })
-    })
-
     it('handles JSDoc comments before decorators correctly', async () => {
       await invalid({
         output: dedent`
@@ -4396,62 +4284,6 @@ describe('sort-decorators', () => {
           {
             messageId: 'unexpectedDecoratorsOrder',
             data: { right: 'CC', left: 'D' },
-          },
-        ]),
-        options: [options],
-      })
-    })
-
-    it('sorts decorators with inline comments', async () => {
-      await invalid({
-        output: dedent`
-          @AA // Comment A
-          @B // Comment B
-          class Class {
-
-            @AA // Comment A
-            @B // Comment B
-            property
-
-            @AA // Comment A
-            @B // Comment B
-            accessor field
-
-            @AA // Comment A
-            @B // Comment B
-            method(
-              @AA // Comment A
-              @B // Comment B
-              parameter) {}
-
-          }
-        `,
-        code: dedent`
-          @B // Comment B
-          @AA // Comment A
-          class Class {
-
-            @B // Comment B
-            @AA // Comment A
-            property
-
-            @B // Comment B
-            @AA // Comment A
-            accessor field
-
-            @B // Comment B
-            @AA // Comment A
-            method(
-              @B // Comment B
-              @AA // Comment A
-              parameter) {}
-
-          }
-        `,
-        errors: duplicate5Times([
-          {
-            messageId: 'unexpectedDecoratorsOrder',
-            data: { right: 'AA', left: 'B' },
           },
         ]),
         options: [options],

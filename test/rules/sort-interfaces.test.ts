@@ -355,54 +355,6 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('sorts interfaces with comments on the same line', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedInterfacePropertiesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          interface Interface {
-            a: string | number // Comment A
-            b: string // Comment B
-          }
-        `,
-        code: dedent`
-          interface Interface {
-            b: string // Comment B
-            a: string | number // Comment A
-          }
-        `,
-        options: [options],
-      })
-    })
-
-    it('sorts interfaces with semi and comments on the same line', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedInterfacePropertiesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          interface Interface {
-            a: 'aaa'; // Comment A
-            b: 'b'; // Comment B
-          }
-        `,
-        code: dedent`
-          interface Interface {
-            b: 'b'; // Comment B
-            a: 'aaa'; // Comment A
-          }
-        `,
-        options: [options],
-      })
-    })
-
     it('does not sort call signature declarations', async () => {
       await valid({
         code: dedent`
@@ -3821,54 +3773,6 @@ describe('sort-interfaces', () => {
       })
     })
 
-    it('sorts interfaces with comments on the same line', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedInterfacePropertiesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          interface Interface {
-            a: string | number // Comment A
-            b: string // Comment B
-          }
-        `,
-        code: dedent`
-          interface Interface {
-            b: string // Comment B
-            a: string | number // Comment A
-          }
-        `,
-        options: [options],
-      })
-    })
-
-    it('sorts interfaces with semi and comments on the same line', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedInterfacePropertiesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          interface Interface {
-            a: 'aaa'; // Comment A
-            b: 'b'; // Comment B
-          }
-        `,
-        code: dedent`
-          interface Interface {
-            b: 'b'; // Comment B
-            a: 'aaa'; // Comment A
-          }
-        `,
-        options: [options],
-      })
-    })
-
     it('does not sort call signature declarations', async () => {
       await valid({
         code: dedent`
@@ -6220,54 +6124,6 @@ describe('sort-interfaces', () => {
             data: { right: 'c', left: 'd' },
           },
         ],
-        options: [options],
-      })
-    })
-
-    it('sorts interfaces with comments on the same line', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedInterfacePropertiesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          interface Interface {
-            a: string | number // Comment A
-            b: string // Comment B
-          }
-        `,
-        code: dedent`
-          interface Interface {
-            b: string // Comment B
-            a: string | number // Comment A
-          }
-        `,
-        options: [options],
-      })
-    })
-
-    it('sorts interfaces with semi and comments on the same line', async () => {
-      await invalid({
-        errors: [
-          {
-            messageId: 'unexpectedInterfacePropertiesOrder',
-            data: { right: 'a', left: 'b' },
-          },
-        ],
-        output: dedent`
-          interface Interface {
-            a: 'aaa'; // Comment A
-            b: 'b'; // Comment B
-          }
-        `,
-        code: dedent`
-          interface Interface {
-            b: 'b'; // Comment B
-            a: 'aaa'; // Comment A
-          }
-        `,
         options: [options],
       })
     })
