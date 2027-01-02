@@ -12,10 +12,7 @@ import { isConditionExpression } from './sort-switch-case/is-condition-expressio
 import { validateCustomSortConfig } from '../utils/validate-custom-sort-config'
 import { createEslintRule } from '../utils/create-eslint-rule'
 import { reportAllErrors } from '../utils/report-all-errors'
-import { ORDER_ERROR, RIGHT, LEFT } from '../utils/report-errors'
-import { createNodeIndexMap } from '../utils/create-node-index-map'
-import { createFixProvider } from '../utils/create-fix-provider'
-import { pairwise } from '../utils/pairwise'
+import { ORDER_ERROR } from '../utils/report-errors'
 import { rangeToDiff } from '../utils/range-to-diff'
 import { getSettings } from '../utils/get-settings'
 import { isSortable } from '../utils/is-sortable'
@@ -24,10 +21,6 @@ import { complete } from '../utils/complete'
 
 interface SortSwitchCaseSortingNode extends SortingNode<TSESTree.SwitchCase> {
   isDefaultClause: boolean
-}
-
-interface SortSwitchCaseBlock extends SortSwitchCaseSortingNode {
-  cases: SortSwitchCaseSortingNode[]
 }
 
 const ORDER_ERROR_ID = 'unexpectedSwitchCaseOrder'
@@ -79,7 +72,6 @@ export default createEslintRule<Options, MessageId>({
               rangeToDiff(caseNode.test, sourceCode)
             : 'default'.length,
           name: getCaseName(sourceCode, caseNode),
-          addSafetySemicolonWhenInline: caseNode.consequent.length > 0,
           isDefaultClause: !caseNode.test,
           isEslintDisabled: false,
           group: 'unknown',
@@ -105,7 +97,6 @@ export default createEslintRule<Options, MessageId>({
               )!,
               start: caseSortingNode.node,
             }),
-            addSafetySemicolonWhenInline: false,
           })),
           lastBlockToKeepInPlace: null,
           options,
@@ -113,56 +104,22 @@ export default createEslintRule<Options, MessageId>({
         })
       }
 
-      /* Ensure case blocks are in the correct order. */
-      let caseBlocks: SortSwitchCaseBlock[] = reduceCaseSortingNodes(
-        sortingNodes,
-        caseNode => caseHasBreakOrReturn(caseNode.node),
+      /* Sort the case blocks, keeping a last block without break in place. */
+      let blocks = reduceCaseSortingNodes(sortingNodes, caseNode =>
+        caseHasBreakOrReturn(caseNode.node),
       ).map(cases => ({
         ...cases[0]!,
+        node: spanCases({ end: cases.at(-1)!.node, start: cases[0]!.node }),
         isDefaultClause: cases.some(caseNode => caseNode.isDefaultClause),
-        cases,
+        addSafetySemicolonWhenInline: true,
       }))
-      /**
-       * If the last case does not have a return/break, leave its group at its
-       * place.
-       */
-      let lastBlock = caseBlocks.at(-1)!
-      let lastBlockToKeepInPlace =
-        caseHasBreakOrReturn(lastBlock.cases.at(-1)!.node) ? null : lastBlock
-      let sortedBlocks = sortNodes({
-        comparatorByOptionsComputer: buildCaseBlockComparatorByOptionsComputer({
-          lastBlockToKeepInPlace,
-        }),
+      let lastBlock = blocks.at(-1)!
+      reportCaseSortingNodes({
+        lastBlockToKeepInPlace:
+          caseHasBreakOrReturn(switchNode.cases.at(-1)!) ? null : lastBlock,
         options: { ...options, fallbackSort: { type: 'unsorted' } },
-        ignoreEslintDisabledNodes: false,
-        nodes: caseBlocks,
-      })
-      let blockIndexMap = createNodeIndexMap(sortedBlocks)
-      let getBlockFix = createFixProvider({
-        sortedNodes: sortedBlocks.flatMap(block => block.cases),
-        nodes: sortingNodes,
-        sourceCode,
-      })
-      pairwise(caseBlocks, (leftBlock, rightBlock) => {
-        if (!leftBlock) {
-          return
-        }
-
-        if (blockIndexMap.get(leftBlock)! < blockIndexMap.get(rightBlock)!) {
-          return
-        }
-
-        let left = leftBlock.cases.at(-1)!
-        let right = rightBlock.cases[0]!
-        context.report({
-          fix: fixer => getBlockFix({ hasCommentAboveMissing: false, fixer }),
-          data: {
-            [RIGHT]: right.name,
-            [LEFT]: left.name,
-          },
-          messageId: ORDER_ERROR_ID,
-          node: right.node,
-        })
+        nodes: blocks,
+        context,
       })
     },
   }),

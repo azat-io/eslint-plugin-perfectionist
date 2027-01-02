@@ -5,11 +5,11 @@ import type { SortingNode } from '../types/sorting-node'
 
 const NODE_DEPENDENT_ON_RIGHT = 'nodeDependentOnRight'
 
-export const RIGHT = 'right'
+const RIGHT = 'right'
 
 const RIGHT_GROUP = 'rightGroup'
 
-export const LEFT = 'left'
+const LEFT = 'left'
 
 const LEFT_GROUP = 'leftGroup'
 

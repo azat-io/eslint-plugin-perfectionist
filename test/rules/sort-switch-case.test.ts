@@ -439,7 +439,7 @@ describe('sort-switch-case', () => {
           },
           {
             messageId: 'unexpectedSwitchCaseOrder',
-            data: { right: 'bbbbb', left: 'f' },
+            data: { right: 'bbbbb', left: 'ee' },
           },
         ],
         options: [options],
@@ -527,7 +527,7 @@ describe('sort-switch-case', () => {
         errors: [
           {
             messageId: 'unexpectedSwitchCaseOrder',
-            data: { right: 'wwww', left: 'z' },
+            data: { right: 'wwww', left: 'yy' },
           },
         ],
         options: [options],
@@ -605,7 +605,7 @@ describe('sort-switch-case', () => {
           },
           {
             messageId: 'unexpectedSwitchCaseOrder',
-            data: { right: 'CCC', left: 'DD' },
+            data: { right: 'CCC', left: 'E' },
           },
           {
             messageId: 'unexpectedSwitchCaseOrder',
@@ -977,7 +977,7 @@ describe('sort-switch-case', () => {
           },
           {
             messageId: 'unexpectedSwitchCaseOrder',
-            data: { right: 'a', left: 'b' },
+            data: { left: 'default', right: 'a' },
           },
         ],
         output: dedent`
@@ -1605,7 +1605,7 @@ describe('sort-switch-case', () => {
           },
           {
             messageId: 'unexpectedSwitchCaseOrder',
-            data: { right: 'bbbbb', left: 'f' },
+            data: { right: 'bbbbb', left: 'ee' },
           },
         ],
         options: [options],
@@ -1657,7 +1657,7 @@ describe('sort-switch-case', () => {
         errors: [
           {
             messageId: 'unexpectedSwitchCaseOrder',
-            data: { right: 'wwww', left: 'z' },
+            data: { right: 'wwww', left: 'yy' },
           },
         ],
         options: [options],
@@ -1735,7 +1735,7 @@ describe('sort-switch-case', () => {
           },
           {
             messageId: 'unexpectedSwitchCaseOrder',
-            data: { right: 'CCC', left: 'DD' },
+            data: { right: 'CCC', left: 'E' },
           },
           {
             messageId: 'unexpectedSwitchCaseOrder',
@@ -2059,7 +2059,7 @@ describe('sort-switch-case', () => {
           },
           {
             messageId: 'unexpectedSwitchCaseOrder',
-            data: { right: 'a', left: 'b' },
+            data: { left: 'default', right: 'a' },
           },
         ],
         output: dedent`
@@ -2627,7 +2627,7 @@ describe('sort-switch-case', () => {
           },
           {
             messageId: 'unexpectedSwitchCaseOrder',
-            data: { right: 'bbbbb', left: 'f' },
+            data: { right: 'bbbbb', left: 'ee' },
           },
         ],
         options: [options],
@@ -2679,7 +2679,7 @@ describe('sort-switch-case', () => {
         errors: [
           {
             messageId: 'unexpectedSwitchCaseOrder',
-            data: { right: 'wwww', left: 'z' },
+            data: { right: 'wwww', left: 'yy' },
           },
         ],
         options: [options],
@@ -2757,7 +2757,7 @@ describe('sort-switch-case', () => {
           },
           {
             messageId: 'unexpectedSwitchCaseOrder',
-            data: { right: 'CCC', left: 'DD' },
+            data: { right: 'CCC', left: 'E' },
           },
           {
             messageId: 'unexpectedSwitchCaseOrder',
@@ -3081,7 +3081,7 @@ describe('sort-switch-case', () => {
           },
           {
             messageId: 'unexpectedSwitchCaseOrder',
-            data: { right: 'a', left: 'b' },
+            data: { left: 'default', right: 'a' },
           },
         ],
         output: dedent`
@@ -3420,7 +3420,7 @@ describe('sort-switch-case', () => {
           },
           {
             messageId: 'unexpectedSwitchCaseOrder',
-            data: { right: 'bbbbb', left: 'f' },
+            data: { right: 'bbbbb', left: 'ee' },
           },
         ],
         options: [options],
