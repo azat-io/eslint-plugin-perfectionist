@@ -358,8 +358,10 @@ export function reportAllErrors<
  * dependency in the current order. This is important for maintaining logical
  * ordering in code where some elements reference others.
  *
- * Nodes in circular dependencies are excluded from this check as they cannot be
- * properly ordered.
+ * A node in a circular dependency is never reported as a dependency that
+ * appears too late: in its cycle, at least one dependency on a later node
+ * cannot be evaluated eagerly, so moving the node earlier could break the
+ * code.
  *
  * @example
  *
@@ -396,11 +398,8 @@ function computeFirstUnorderedDependentNodeByNode<
       )
     }
     let firstDependentNode = nodes[firstDependentNodeIndex]
-    if (firstDependentNode) {
+    if (firstDependentNode && !nodesInCircularDependencies.has(node)) {
       firstUnorderedDependentNodeByNode.set(node, firstDependentNode)
-    }
-    if (nodesInCircularDependencies.has(node)) {
-      continue
     }
     for (let dependency of node.dependencies) {
       if (!firstDependentNodeIndexByDependency.has(dependency)) {

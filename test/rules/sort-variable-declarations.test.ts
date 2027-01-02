@@ -791,6 +791,82 @@ describe('sort-variable-declarations', () => {
           })
         })
 
+        describe('dependency cycles', () => {
+          it('keeps a variable after an earlier variable of its cycle', async () => {
+            await valid({
+              options: [
+                {
+                  ...options,
+                  useExperimentalDependencyDetection,
+                },
+              ],
+              code: dedent`
+                var b = a,
+                    a = b;
+              `,
+            })
+          })
+
+          it('keeps a cycle before a variable depending on one of its members', async () => {
+            await valid({
+              options: [
+                {
+                  ...options,
+                  useExperimentalDependencyDetection,
+                },
+              ],
+              code: dedent`
+                var b = c,
+                    c = b,
+                    a = b;
+              `,
+            })
+          })
+
+          it('does not report dependencies on later variables of a cycle', async () => {
+            await valid({
+              options: [
+                {
+                  ...options,
+                  useExperimentalDependencyDetection,
+                },
+              ],
+              code: dedent`
+                var a = b,
+                    b = c,
+                    c = b;
+              `,
+            })
+          })
+
+          it('reports dependencies of a cycle on later variables outside of it', async () => {
+            await invalid({
+              errors: [
+                {
+                  messageId: 'unexpectedVariableDeclarationsDependencyOrder',
+                  data: { nodeDependentOnRight: 'a', right: 'c' },
+                },
+              ],
+              options: [
+                {
+                  ...options,
+                  useExperimentalDependencyDetection,
+                },
+              ],
+              output: dedent`
+                var b = a,
+                    c,
+                    a = b + c;
+              `,
+              code: dedent`
+                var b = a,
+                    a = b + c,
+                    c;
+              `,
+            })
+          })
+        })
+
         it('prioritizes dependencies over group configuration', async () => {
           await valid({
             options: [

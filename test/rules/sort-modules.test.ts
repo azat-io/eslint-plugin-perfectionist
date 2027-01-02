@@ -2853,20 +2853,7 @@ describe('sort-modules', () => {
         })
 
         it('detects and handles circular dependencies', async () => {
-          await invalid({
-            output: dedent`
-              class A {
-                static a = B.b
-              }
-
-              class B {
-                static b = C.c
-              }
-
-              class C {
-                static c = A.a
-              }
-            `,
+          await valid({
             code: dedent`
               class B {
                 static b = C.c
@@ -2880,12 +2867,6 @@ describe('sort-modules', () => {
                 static c = A.a
               }
             `,
-            errors: [
-              {
-                messageId: 'unexpectedModulesOrder',
-                data: { right: 'A', left: 'B' },
-              },
-            ],
             options: [
               {
                 ...options,
@@ -2991,6 +2972,118 @@ describe('sort-modules', () => {
     testDependencyDetection(false)
 
     describe('experimental detection specific', () => {
+      describe('dependency cycles', () => {
+        it('keeps a base class before its subclass', async () => {
+          await valid({
+            code: dedent`
+              @Decorator(() => A)
+              class B {}
+              class A extends B {}
+            `,
+            options: [options],
+          })
+        })
+
+        it('sorts nodes outside a cycle', async () => {
+          await invalid({
+            output: dedent`
+              @Decorator(() => A)
+              class B {}
+              class A extends B {}
+              class C {}
+              class D {}
+            `,
+            code: dedent`
+              @Decorator(() => A)
+              class B {}
+              class A extends B {}
+              class D {}
+              class C {}
+            `,
+            errors: [
+              {
+                messageId: 'unexpectedModulesOrder',
+                data: { right: 'C', left: 'D' },
+              },
+            ],
+            options: [options],
+          })
+        })
+
+        it('keeps base classes before their subclasses in overlapping cycles', async () => {
+          await valid({
+            code: dedent`
+              @Decorator(() => B, () => C)
+              class A {}
+              class B extends A {}
+              class C extends B {}
+            `,
+            options: [options],
+          })
+        })
+
+        it('does not report dependencies on later nodes of a cycle', async () => {
+          await valid({
+            code: dedent`
+              @Decorator(() => B)
+              class A {}
+              @Decorator(() => C)
+              class B {}
+              @Decorator(() => B)
+              class C {}
+            `,
+            options: [options],
+          })
+        })
+
+        it('reports dependencies of a cycle on later nodes outside of it', async () => {
+          await invalid({
+            output: dedent`
+              class C {}
+              @Decorator(() => B)
+              class A {
+                static c = C.name
+              }
+              class B extends A {}
+            `,
+            code: dedent`
+              @Decorator(() => B)
+              class A {
+                static c = C.name
+              }
+              class B extends A {}
+              class C {}
+            `,
+            errors: [
+              {
+                data: { nodeDependentOnRight: 'A', right: 'C' },
+                messageId: 'unexpectedModulesDependencyOrder',
+              },
+            ],
+            options: [options],
+          })
+        })
+
+        it('keeps a cycle before a class depending on one of its members', async () => {
+          await valid({
+            code: dedent`
+              @Decorator(() => C)
+              class B {
+                static f() {
+                  return C
+                }
+              }
+              class C extends B {}
+              class D {
+                static d = B.f()
+              }
+              class A extends D {}
+            `,
+            options: [options],
+          })
+        })
+      })
+
       it('detects dependencies in method decorators', async () => {
         await invalid({
           errors: [
@@ -7965,20 +8058,7 @@ describe('sort-modules', () => {
     })
 
     it('detects and handles circular dependencies', async () => {
-      await invalid({
-        output: dedent`
-          class A {
-            static a = B.b
-          }
-
-          class B {
-            static b = C.c
-          }
-
-          class C {
-            static c = A.a
-          }
-        `,
+      await valid({
         code: dedent`
           class B {
             static b = C.c
@@ -7992,12 +8072,6 @@ describe('sort-modules', () => {
             static c = A.a
           }
         `,
-        errors: [
-          {
-            messageId: 'unexpectedModulesOrder',
-            data: { right: 'A', left: 'B' },
-          },
-        ],
         options: [options],
       })
     })
@@ -10455,20 +10529,7 @@ describe('sort-modules', () => {
     })
 
     it('detects and handles circular dependencies', async () => {
-      await invalid({
-        output: dedent`
-          class AAA {
-            static a = BB.b
-          }
-
-          class C {
-            static c = AAA.a
-          }
-
-          class BB {
-            static b = C.c
-          }
-        `,
+      await valid({
         code: dedent`
           class BB {
             static b = C.c
@@ -10482,12 +10543,6 @@ describe('sort-modules', () => {
             static c = AAA.a
           }
         `,
-        errors: [
-          {
-            messageId: 'unexpectedModulesOrder',
-            data: { right: 'AAA', left: 'BB' },
-          },
-        ],
         options: [options],
       })
     })
