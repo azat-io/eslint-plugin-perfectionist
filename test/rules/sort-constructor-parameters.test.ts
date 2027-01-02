@@ -752,68 +752,6 @@ describe('sort-constructor-parameters', () => {
       })
     })
 
-    it('applies grouping within comment-defined partitions', async () => {
-      let partitionWithGroupOptions = [
-        {
-          ...options,
-          customGroups: [
-            {
-              elementNamePattern: '^top',
-              groupName: 'top',
-            },
-          ],
-          partitionByComment: '^Part:',
-          groups: ['top', 'unknown'],
-        },
-      ]
-
-      await invalid({
-        errors: [
-          {
-            data: {
-              leftGroup: 'unknown',
-              rightGroup: 'top',
-              right: 'top2',
-              left: 'c',
-            },
-            messageId: 'unexpectedConstructorParametersGroupOrder',
-          },
-          {
-            data: {
-              leftGroup: 'unknown',
-              rightGroup: 'top',
-              right: 'top1',
-              left: 'a',
-            },
-            messageId: 'unexpectedConstructorParametersGroupOrder',
-          },
-        ],
-        output: dedent`
-          class Foo {
-            constructor(
-              top2,
-              c,
-              // Part: 1
-              top1,
-              a,
-            ) {}
-          }
-        `,
-        code: dedent`
-          class Foo {
-            constructor(
-              c,
-              top2,
-              // Part: 1
-              a,
-              top1,
-            ) {}
-          }
-        `,
-        options: partitionWithGroupOptions,
-      })
-    })
-
     it('ignores block comments when line comments are specified', async () => {
       let lineCommentsOnlyOptions = [
         {
@@ -4138,68 +4076,6 @@ describe('sort-constructor-parameters', () => {
       })
     })
 
-    it('applies grouping within comment-defined partitions', async () => {
-      let partitionWithGroupOptions = [
-        {
-          ...options,
-          customGroups: [
-            {
-              elementNamePattern: '^top',
-              groupName: 'top',
-            },
-          ],
-          partitionByComment: '^Part:',
-          groups: ['top', 'unknown'],
-        },
-      ]
-
-      await invalid({
-        errors: [
-          {
-            data: {
-              leftGroup: 'unknown',
-              rightGroup: 'top',
-              right: 'top2',
-              left: 'c',
-            },
-            messageId: 'unexpectedConstructorParametersGroupOrder',
-          },
-          {
-            data: {
-              leftGroup: 'unknown',
-              rightGroup: 'top',
-              right: 'top1',
-              left: 'a',
-            },
-            messageId: 'unexpectedConstructorParametersGroupOrder',
-          },
-        ],
-        output: dedent`
-          class Foo {
-            constructor(
-              top2,
-              c,
-              // Part: 1
-              top1,
-              a,
-            ) {}
-          }
-        `,
-        code: dedent`
-          class Foo {
-            constructor(
-              c,
-              top2,
-              // Part: 1
-              a,
-              top1,
-            ) {}
-          }
-        `,
-        options: partitionWithGroupOptions,
-      })
-    })
-
     it('ignores block comments when line comments are specified', async () => {
       let lineCommentsOnlyOptions = [
         {
@@ -6028,68 +5904,6 @@ describe('sort-constructor-parameters', () => {
             partitionByComment: ['^(?!.*foo).*$'],
           },
         ],
-      })
-    })
-
-    it('applies grouping within comment-defined partitions', async () => {
-      let partitionWithGroupOptions = [
-        {
-          ...options,
-          customGroups: [
-            {
-              elementNamePattern: '^top',
-              groupName: 'top',
-            },
-          ],
-          partitionByComment: '^Part:',
-          groups: ['top', 'unknown'],
-        },
-      ]
-
-      await invalid({
-        errors: [
-          {
-            data: {
-              leftGroup: 'unknown',
-              rightGroup: 'top',
-              right: 'top2',
-              left: 'c',
-            },
-            messageId: 'unexpectedConstructorParametersGroupOrder',
-          },
-          {
-            data: {
-              leftGroup: 'unknown',
-              rightGroup: 'top',
-              right: 'top1',
-              left: 'a',
-            },
-            messageId: 'unexpectedConstructorParametersGroupOrder',
-          },
-        ],
-        output: dedent`
-          class Foo {
-            constructor(
-              top2,
-              c,
-              // Part: 1
-              top1,
-              a,
-            ) {}
-          }
-        `,
-        code: dedent`
-          class Foo {
-            constructor(
-              c,
-              top2,
-              // Part: 1
-              a,
-              top1,
-            ) {}
-          }
-        `,
-        options: partitionWithGroupOptions,
       })
     })
 

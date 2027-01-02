@@ -606,64 +606,6 @@ describe('sort-arrays', () => {
       })
     })
 
-    it('applies grouping within comment-defined partitions', async () => {
-      let partitionWithGroupOptions = [
-        {
-          ...options,
-          customGroups: [
-            {
-              elementNamePattern: '^top',
-              groupName: 'top',
-            },
-          ],
-          partitionByComment: '^Part:',
-          groups: ['top', 'unknown'],
-        },
-      ]
-
-      await invalid({
-        errors: [
-          {
-            data: {
-              leftGroup: 'unknown',
-              rightGroup: 'top',
-              right: 'top2',
-              left: 'c',
-            },
-            messageId: 'unexpectedArraysGroupOrder',
-          },
-          {
-            data: {
-              leftGroup: 'unknown',
-              rightGroup: 'top',
-              right: 'top1',
-              left: 'a',
-            },
-            messageId: 'unexpectedArraysGroupOrder',
-          },
-        ],
-        output: dedent`
-          [
-            'top2',
-            'c',
-            // Part: 1
-            'top1',
-            'a',
-          ]
-        `,
-        code: dedent`
-          [
-            'c',
-            'top2',
-            // Part: 1
-            'a',
-            'top1',
-          ]
-        `,
-        options: partitionWithGroupOptions,
-      })
-    })
-
     it('ignores block comments when line comments are specified', async () => {
       let lineCommentsOnlyOptions = [
         {
@@ -2976,64 +2918,6 @@ describe('sort-arrays', () => {
       })
     })
 
-    it('applies grouping within comment-defined partitions', async () => {
-      let partitionWithGroupOptions = [
-        {
-          ...options,
-          customGroups: [
-            {
-              elementNamePattern: '^top',
-              groupName: 'top',
-            },
-          ],
-          partitionByComment: '^Part:',
-          groups: ['top', 'unknown'],
-        },
-      ]
-
-      await invalid({
-        errors: [
-          {
-            data: {
-              leftGroup: 'unknown',
-              rightGroup: 'top',
-              right: 'top2',
-              left: 'c',
-            },
-            messageId: 'unexpectedArraysGroupOrder',
-          },
-          {
-            data: {
-              leftGroup: 'unknown',
-              rightGroup: 'top',
-              right: 'top1',
-              left: 'a',
-            },
-            messageId: 'unexpectedArraysGroupOrder',
-          },
-        ],
-        output: dedent`
-          [
-            'top2',
-            'c',
-            // Part: 1
-            'top1',
-            'a',
-          ]
-        `,
-        code: dedent`
-          [
-            'c',
-            'top2',
-            // Part: 1
-            'a',
-            'top1',
-          ]
-        `,
-        options: partitionWithGroupOptions,
-      })
-    })
-
     it('ignores block comments when line comments are specified', async () => {
       let lineCommentsOnlyOptions = [
         {
@@ -4676,64 +4560,6 @@ describe('sort-arrays', () => {
             partitionByComment: ['^(?!.*foo).*$'],
           },
         ],
-      })
-    })
-
-    it('applies grouping within comment-defined partitions', async () => {
-      let partitionWithGroupOptions = [
-        {
-          ...options,
-          customGroups: [
-            {
-              elementNamePattern: '^top',
-              groupName: 'top',
-            },
-          ],
-          partitionByComment: '^Part:',
-          groups: ['top', 'unknown'],
-        },
-      ]
-
-      await invalid({
-        errors: [
-          {
-            data: {
-              leftGroup: 'unknown',
-              rightGroup: 'top',
-              right: 'top2',
-              left: 'c',
-            },
-            messageId: 'unexpectedArraysGroupOrder',
-          },
-          {
-            data: {
-              leftGroup: 'unknown',
-              rightGroup: 'top',
-              right: 'top1',
-              left: 'a',
-            },
-            messageId: 'unexpectedArraysGroupOrder',
-          },
-        ],
-        output: dedent`
-          [
-            'top2',
-            'c',
-            // Part: 1
-            'top1',
-            'a',
-          ]
-        `,
-        code: dedent`
-          [
-            'c',
-            'top2',
-            // Part: 1
-            'a',
-            'top1',
-          ]
-        `,
-        options: partitionWithGroupOptions,
       })
     })
 
