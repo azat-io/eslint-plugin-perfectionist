@@ -14,9 +14,9 @@ import { getNodeRange } from './get-node-range'
  */
 interface MakeOrderFixesParameters {
   /**
-   * Optional configuration options.
+   * Configuration options.
    */
-  options?: Pick<CommonPartitionOptions, 'partitionByComment'>
+  options: Pick<CommonPartitionOptions, 'partitionByComment'>
 
   /**
    * Whether to ignore the highest block comment for the first node. Useful for

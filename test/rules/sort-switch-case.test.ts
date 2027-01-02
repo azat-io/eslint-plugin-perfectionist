@@ -439,7 +439,7 @@ describe('sort-switch-case', () => {
           },
           {
             messageId: 'unexpectedSwitchCaseOrder',
-            data: { right: 'bbbbb', left: 'f' },
+            data: { right: 'bbbbb', left: 'ee' },
           },
         ],
         options: [options],
@@ -527,7 +527,7 @@ describe('sort-switch-case', () => {
         errors: [
           {
             messageId: 'unexpectedSwitchCaseOrder',
-            data: { right: 'wwww', left: 'z' },
+            data: { right: 'wwww', left: 'yy' },
           },
         ],
         options: [options],
@@ -605,7 +605,7 @@ describe('sort-switch-case', () => {
           },
           {
             messageId: 'unexpectedSwitchCaseOrder',
-            data: { right: 'CCC', left: 'DD' },
+            data: { right: 'CCC', left: 'E' },
           },
           {
             messageId: 'unexpectedSwitchCaseOrder',
@@ -867,6 +867,54 @@ describe('sort-switch-case', () => {
       })
     })
 
+    it('does not add a semicolon after inline case labels', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedSwitchCaseOrder',
+            data: { right: 'b', left: 'c' },
+          },
+          {
+            messageId: 'unexpectedSwitchCaseOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          switch (x) { case 'a': case 'b': break; case 'c': break; }
+        `,
+        code: dedent`
+          switch (x) { case 'c': break; case 'b': case 'a': break }
+        `,
+        options: [options],
+      })
+    })
+
+    it('sorts parenthesized case labels', async () => {
+      await invalid({
+        errors: [
+          {
+            messageId: 'unexpectedSwitchCaseOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          switch (x) {
+            case 'a':
+            case ('b'):
+              break
+          }
+        `,
+        code: dedent`
+          switch (x) {
+            case ('b'):
+            case 'a':
+              break
+          }
+        `,
+        options: [options],
+      })
+    })
+
     it('handles comments', async () => {
       await invalid({
         output: dedent`
@@ -919,7 +967,7 @@ describe('sort-switch-case', () => {
           {
             data: {
               left: 'default',
-              right: 'x',
+              right: 'y',
             },
             messageId: 'unexpectedSwitchCaseOrder',
           },
@@ -929,7 +977,7 @@ describe('sort-switch-case', () => {
           },
           {
             messageId: 'unexpectedSwitchCaseOrder',
-            data: { right: 'a', left: 'b' },
+            data: { left: 'default', right: 'a' },
           },
         ],
         output: dedent`
@@ -982,6 +1030,34 @@ describe('sort-switch-case', () => {
             case 'b':
               break
             // A
+            case 'a':
+              break
+          }
+        `,
+        errors: [
+          {
+            messageId: 'unexpectedSwitchCaseOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        options: [options],
+      })
+    })
+
+    it('moves comments above case labels with the sorted labels', async () => {
+      await invalid({
+        output: dedent`
+          switch (x) {
+            case 'a':
+            // B
+            case 'b':
+              break
+          }
+        `,
+        code: dedent`
+          switch (x) {
+            // B
+            case 'b':
             case 'a':
               break
           }
@@ -1529,7 +1605,7 @@ describe('sort-switch-case', () => {
           },
           {
             messageId: 'unexpectedSwitchCaseOrder',
-            data: { right: 'bbbbb', left: 'f' },
+            data: { right: 'bbbbb', left: 'ee' },
           },
         ],
         options: [options],
@@ -1581,7 +1657,7 @@ describe('sort-switch-case', () => {
         errors: [
           {
             messageId: 'unexpectedSwitchCaseOrder',
-            data: { right: 'wwww', left: 'z' },
+            data: { right: 'wwww', left: 'yy' },
           },
         ],
         options: [options],
@@ -1659,7 +1735,7 @@ describe('sort-switch-case', () => {
           },
           {
             messageId: 'unexpectedSwitchCaseOrder',
-            data: { right: 'CCC', left: 'DD' },
+            data: { right: 'CCC', left: 'E' },
           },
           {
             messageId: 'unexpectedSwitchCaseOrder',
@@ -1973,7 +2049,7 @@ describe('sort-switch-case', () => {
           {
             data: {
               left: 'default',
-              right: 'x',
+              right: 'y',
             },
             messageId: 'unexpectedSwitchCaseOrder',
           },
@@ -1983,7 +2059,7 @@ describe('sort-switch-case', () => {
           },
           {
             messageId: 'unexpectedSwitchCaseOrder',
-            data: { right: 'a', left: 'b' },
+            data: { left: 'default', right: 'a' },
           },
         ],
         output: dedent`
@@ -2551,7 +2627,7 @@ describe('sort-switch-case', () => {
           },
           {
             messageId: 'unexpectedSwitchCaseOrder',
-            data: { right: 'bbbbb', left: 'f' },
+            data: { right: 'bbbbb', left: 'ee' },
           },
         ],
         options: [options],
@@ -2603,7 +2679,7 @@ describe('sort-switch-case', () => {
         errors: [
           {
             messageId: 'unexpectedSwitchCaseOrder',
-            data: { right: 'wwww', left: 'z' },
+            data: { right: 'wwww', left: 'yy' },
           },
         ],
         options: [options],
@@ -2681,7 +2757,7 @@ describe('sort-switch-case', () => {
           },
           {
             messageId: 'unexpectedSwitchCaseOrder',
-            data: { right: 'CCC', left: 'DD' },
+            data: { right: 'CCC', left: 'E' },
           },
           {
             messageId: 'unexpectedSwitchCaseOrder',
@@ -2995,7 +3071,7 @@ describe('sort-switch-case', () => {
           {
             data: {
               left: 'default',
-              right: 'x',
+              right: 'y',
             },
             messageId: 'unexpectedSwitchCaseOrder',
           },
@@ -3005,7 +3081,7 @@ describe('sort-switch-case', () => {
           },
           {
             messageId: 'unexpectedSwitchCaseOrder',
-            data: { right: 'a', left: 'b' },
+            data: { left: 'default', right: 'a' },
           },
         ],
         output: dedent`
@@ -3179,6 +3255,38 @@ describe('sort-switch-case', () => {
       })
     })
 
+    it('uses the fallback sort for case labels', async () => {
+      await invalid({
+        options: [
+          {
+            fallbackSort: { type: 'alphabetical' },
+            type: 'line-length',
+            order: 'asc',
+          },
+        ],
+        errors: [
+          {
+            messageId: 'unexpectedSwitchCaseOrder',
+            data: { right: 'a', left: 'b' },
+          },
+        ],
+        output: dedent`
+          switch (value) {
+            case 'a':
+            case 'b':
+              break
+          }
+        `,
+        code: dedent`
+          switch (value) {
+            case 'b':
+            case 'a':
+              break
+          }
+        `,
+      })
+    })
+
     it('sorts even when literals share the same runtime value', async () => {
       await invalid({
         output: dedent`
@@ -3312,7 +3420,7 @@ describe('sort-switch-case', () => {
           },
           {
             messageId: 'unexpectedSwitchCaseOrder',
-            data: { right: 'bbbbb', left: 'f' },
+            data: { right: 'bbbbb', left: 'ee' },
           },
         ],
         options: [options],

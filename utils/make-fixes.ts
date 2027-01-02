@@ -17,9 +17,9 @@ import { makeOrderFixes } from './make-order-fixes'
  */
 export interface MakeFixesParameters<T extends SortingNode> {
   /**
-   * Optional configuration for various sorting behaviors.
+   * Configuration for various sorting behaviors.
    */
-  options?: Pick<CommonPartitionOptions, 'partitionByComment'> &
+  options: Pick<CommonPartitionOptions, 'partitionByComment'> &
     CommonGroupsOptions<string, unknown, unknown>
 
   /**
@@ -146,48 +146,39 @@ export function makeFixes<T extends SortingNode>({
     return [...orderFixes, ...commentAfterFixes]
   }
 
-  if (options?.groups) {
-    let newlinesFixes = makeNewlinesBetweenFixes({
-      options: {
-        ...options,
-        newlinesBetween: options.newlinesBetween,
-        groups: options.groups,
-      },
-      newlinesBetweenValueGetter,
-      tokenValueToIgnoreBefore,
-      sortedNodes,
-      sourceCode,
-      fixer,
-      nodes,
+  let newlinesFixes = makeNewlinesBetweenFixes({
+    newlinesBetweenValueGetter,
+    tokenValueToIgnoreBefore,
+    sortedNodes,
+    sourceCode,
+    options,
+    fixer,
+    nodes,
+  })
+
+  if (tokenValueToIgnoreBefore) {
+    newlinesFixes = removeNewlinesFixesOverlappingOrderFixes({
+      newlinesFixes,
+      orderFixes,
     })
+  }
 
-    if (tokenValueToIgnoreBefore) {
-      newlinesFixes = removeNewlinesFixesOverlappingOrderFixes({
-        newlinesFixes,
-        orderFixes,
-      })
-    }
-
-    if (newlinesFixes.length > 0) {
-      return [...orderFixes, ...newlinesFixes]
-    }
+  if (newlinesFixes.length > 0) {
+    return [...orderFixes, ...newlinesFixes]
   }
 
   if (orderFixes.length > 0) {
     return orderFixes
   }
 
-  if (!hasCommentAboveMissing || !options?.groups) {
+  if (!hasCommentAboveMissing) {
     return []
   }
 
   return makeCommentAboveFixes({
-    options: {
-      ...options,
-      groups: options.groups,
-    },
     sortedNodes,
     sourceCode,
+    options,
     fixer,
   })
 }
